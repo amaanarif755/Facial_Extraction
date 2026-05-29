@@ -247,9 +247,6 @@ graph LR
 
 ---
 
-# 🎥 Demo & Technical Breakdown
-
-```markdown
 ## 🎥 Demo & Technical Breakdown
 
 📌 LinkedIn architecture walkthrough here:
@@ -259,8 +256,6 @@ graph LR
     <img src="https://img.shields.io/badge/▶-Watch%20Demo-blue?style=for-the-badge&logo=linkedin" />
   </a>
 </p>
-```
-
 
 ---
 
