@@ -198,14 +198,6 @@ cd Facial_Extraction
 
 ---
 
-## 2️⃣ Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
 ## 3️⃣ Add Event Images
 
 Place event folders inside the root directory:
@@ -241,15 +233,7 @@ graph LR
 
 ---
 
-# 🖥️ UI Preview
 
-> Add screenshots here for maximum GitHub impact.
-
-```markdown
-![UI Preview](assets/ui.png)
-```
-
----
 
 # 🧪 Future Roadmap
 
@@ -265,11 +249,18 @@ graph LR
 
 # 🎥 Demo & Technical Breakdown
 
-📌 Add your demo / LinkedIn architecture walkthrough here:
-
 ```markdown
-[Watch Demo](YOUR_LINK_HERE)
+## 🎥 Demo & Technical Breakdown
+
+📌 LinkedIn architecture walkthrough here:
+
+<p align="center">
+  <a href="https://www.linkedin.com/feed/update/urn:li:activity:7434643197529690112/">
+    <img src="https://img.shields.io/badge/▶-Watch%20Demo-blue?style=for-the-badge&logo=linkedin" />
+  </a>
+</p>
 ```
+
 
 ---
 
