@@ -821,12 +821,12 @@ def render_apple_hero() -> None:
         <div class="ff-hero-stage">
           <div class="ff-hero-top">
             <span class="ff-mhm-pill">MHM</span>
-            <span class="ff-eyebrow">Media House of MNNIT · Leftover Work</span>
+            <span class="ff-eyebrow">Culrav Photo Search</span>
           </div>
-          <h1 class="ff-hero-title">Your fest photos,<br/><span class="ff-sky-accent">found in seconds.</span></h1>
+          <h1 class="ff-hero-title">Media House of MNNIT (MHM)<br/>Leftover Work</h1>
           <p class="ff-hero-lead">
-            Drop one selfie—FaceFind finds every photo you're in across thousands of fest frames
-            so you never have to scroll through endless folders. Sab lite hai.
+            Your fest photos, found in seconds. Drop one selfie—FaceFind scans thousands of fest frames
+            so you stop looking like a background NPC. Sab lite hai.
           </p>
           <div class="ff-step-grid">
             <div class="ff-step-card">

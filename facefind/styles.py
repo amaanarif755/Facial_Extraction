@@ -2,7 +2,7 @@
 
 APPLE_CSS = """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;500&display=swap');
 
     :root {
         --bg-canvas: #03040a;
@@ -175,12 +175,15 @@ APPLE_CSS = """
         color: #94a3b8;
     }
     .ff-hero-title {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-size: clamp(1.9rem, 4.4vw, 3.2rem);
+        font-family: 'Share Tech Mono', monospace;
+        font-size: clamp(1.95rem, 4.3vw, 3.35rem);
         font-weight: 800;
-        letter-spacing: -0.04em;
-        line-height: 1.07;
-        color: #f8fafc;
+        letter-spacing: -1.5px;
+        line-height: 1.05;
+        text-transform: uppercase;
+        background: linear-gradient(90deg, #00e5ff, #7b61ff 45%, #ff4d6d);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
         margin: 0;
         animation: heroRiseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
     }
