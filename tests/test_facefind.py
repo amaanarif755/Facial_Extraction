@@ -1,4 +1,4 @@
-"""Smoke and unit tests for FaceFind core modules."""
+"""Smoke and unit tests for FaceFind core modules (InsightFace + FAISS + index I/O)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,12 @@ import cv2
 import numpy as np
 import pytest
 
-from facefind.config import CULRAV_25_NPZ_PATH, DEMO_INDEX_PATH
+from facefind.config import CULRAV_25_NPZ_PATH, DEMO_INDEX_PATH, LEGACY_ENGINE, PRIMARY_ENGINE
 from facefind.matcher import (
     FaceIndex,
     cosine_distance,
     find_matches,
+    infer_engine_from_embeddings,
     load_face_index,
     load_index_from_bytes,
     load_pickle_database,
@@ -24,15 +25,15 @@ from facefind.vision import decode_image_bytes, encode_thumbnail_jpeg, resize_im
 
 
 def test_resize_image_if_needed_downscales_large_image():
-    large = np.zeros((2000, 3000, 3), dtype=np.uint8)
-    resized = resize_image_if_needed(large, max_side=1024)
-    assert max(resized.shape[:2]) == 1024
+    large = np.zeros((2400, 3600, 3), dtype=np.uint8)
+    resized = resize_image_if_needed(large, max_side=1600)
+    assert max(resized.shape[:2]) == 1600
     assert resized.shape[0] < resized.shape[1]
 
 
 def test_resize_image_if_needed_preserves_small_image():
     small = np.zeros((480, 640, 3), dtype=np.uint8)
-    resized = resize_image_if_needed(small, max_side=1024)
+    resized = resize_image_if_needed(small, max_side=1600)
     assert resized.shape == (480, 640, 3)
 
 
@@ -75,6 +76,15 @@ def test_cosine_distance_properties():
         cosine_distance(v1, np.array([1.0, 2.0], dtype=np.float32))
 
 
+def test_infer_engine_from_embeddings():
+    unit = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float32)
+    legacy = np.array([[10.0, 5.0, 2.0], [12.0, 1.0, 3.0]], dtype=np.float32)
+
+    assert infer_engine_from_embeddings(unit) == PRIMARY_ENGINE
+    assert infer_engine_from_embeddings(legacy) == LEGACY_ENGINE
+    assert infer_engine_from_embeddings(unit, explicit_engine=LEGACY_ENGINE) == LEGACY_ENGINE
+
+
 def test_split_folder_and_name_handles_windows_and_posix_paths():
     assert split_folder_and_name(r"./Desi Sync\ARX00562.jpg") == ("Desi Sync", "ARX00562.jpg")
     assert split_folder_and_name("./Natyamanch/DSC_001.jpg") == ("Natyamanch", "DSC_001.jpg")
@@ -107,11 +117,25 @@ def test_find_matches_cloud_index_mode_without_local_images():
     index = FaceIndex(
         paths=["./Desi Sync/ARX00562.jpg", "./Nukkad/DSC_999.jpg"],
         embeddings=np.array([[0.98, 0.05, 0.0], [0.0, 1.0, 0.0]], dtype=np.float32),
+        engine=PRIMARY_ENGINE,
     )
     results = find_matches([target], index, threshold=0.40, verify_paths=False)
     assert len(results) == 1
     assert results[0]["path"] == "./Desi Sync/ARX00562.jpg"
     assert split_folder_and_name(results[0]["path"]) == ("Desi Sync", "ARX00562.jpg")
+
+
+def test_faiss_ivf_index_for_large_scale():
+    rng = np.random.default_rng(42)
+    vecs = rng.normal(size=(50_000, 16)).astype(np.float32)
+    vecs[12345] = np.array([10.0] + [0.0] * 15, dtype=np.float32)
+    paths = [f"event/img_{i}.jpg" for i in range(50_000)]
+
+    index = FaceIndex(paths=paths, embeddings=vecs, engine=PRIMARY_ENGINE)
+    query = np.array([1.0] + [0.0] * 15, dtype=np.float32)
+    matches = find_matches([query], index, threshold=0.10, top_n=5, verify_paths=False)
+    assert len(matches) >= 1
+    assert matches[0]["path"] == "event/img_12345.jpg"
 
 
 def test_find_matches_requires_selfie():
@@ -124,21 +148,24 @@ def test_npz_save_and_load_roundtrip(tmp_path: Path):
         {"file_path": r".\Hasyamanch\IMG_001.jpg", "embedding": [0.5, 0.5, 0.5, 0.5]},
         {"file_path": "./Pratibimb/IMG_002.jpg", "embedding": [1.0, 0.0, 0.0, 0.0]},
     ]
-    npz_path = save_npz_index(records, tmp_path / "test_index.npz")
+    npz_path = save_npz_index(records, tmp_path / "test_index.npz", engine=PRIMARY_ENGINE)
     loaded = load_face_index(npz_path)
     assert len(loaded) == 2
+    assert loaded.engine == PRIMARY_ENGINE
     assert loaded.paths == ["./Hasyamanch/IMG_001.jpg", "./Pratibimb/IMG_002.jpg"]
     assert loaded.embeddings.dtype == np.float32
 
     from_bytes = load_index_from_bytes(npz_path.read_bytes(), "test_index.npz")
     assert len(from_bytes) == 2
+    assert from_bytes.engine == PRIMARY_ENGINE
 
 
 def test_load_index_from_bytes_pkl_and_errors():
-    raw_pkl = pickle.dumps([{"file_path": "a/b.jpg", "embedding": [1.0, 2.0]}])
+    raw_pkl = pickle.dumps([{"file_path": "a/b.jpg", "embedding": [1.0, 0.0]}])
     loaded = load_index_from_bytes(raw_pkl, "custom.pkl")
     assert len(loaded) == 1
     assert loaded.paths == ["a/b.jpg"]
+    assert loaded.engine == PRIMARY_ENGINE
 
     with pytest.raises(ValueError):
         load_index_from_bytes(b"", "empty.pkl")
@@ -169,9 +196,11 @@ def test_sample_and_culrav25_indices_are_valid():
     if Path(DEMO_INDEX_PATH).exists():
         demo_idx = load_face_index(DEMO_INDEX_PATH)
         assert len(demo_idx) > 0
+        assert demo_idx.engine == PRIMARY_ENGINE
         assert demo_idx.embeddings.shape[1] == 512
 
     if Path(CULRAV_25_NPZ_PATH).exists():
         c25_idx = load_face_index(CULRAV_25_NPZ_PATH)
         assert len(c25_idx) == 10305
+        assert c25_idx.engine == LEGACY_ENGINE
         assert c25_idx.embeddings.shape == (10305, 512)

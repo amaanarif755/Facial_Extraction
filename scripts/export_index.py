@@ -24,10 +24,13 @@ def main() -> None:
     args = parser.parse_args()
 
     index = load_face_index(args.input_pkl)
-    out = save_npz_index(index, args.output_npz)
+    out = save_npz_index(index, args.output_npz, engine=index.engine)
     src_mb = Path(args.input_pkl).stat().st_size / (1024 * 1024)
     dst_mb = out.stat().st_size / (1024 * 1024)
-    print(f"Exported {len(index):,} faces: {src_mb:.2f} MB -> {dst_mb:.2f} MB ({out})")
+    print(
+        f"Exported {len(index):,} faces (engine={index.engine}): "
+        f"{src_mb:.2f} MB -> {dst_mb:.2f} MB ({out})"
+    )
 
 
 if __name__ == "__main__":

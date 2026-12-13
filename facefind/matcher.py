@@ -1,15 +1,19 @@
-"""Cosine-similarity matching and index loading utilities for FaceFind."""
+"""FAISS-accelerated cosine matching, engine detection, and memory-safe index I/O."""
 
 from __future__ import annotations
 
+import gc
 import io
 import os
 import pickle
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Sequence
 
+import faiss
 import numpy as np
+
+from facefind.config import LEGACY_ENGINE, PRIMARY_ENGINE
 
 
 def normalize_posix_path(path: str) -> str:
@@ -27,22 +31,62 @@ def split_folder_and_name(path: str, default_folder: str = "Gallery") -> tuple[s
     return parent_name, file_name
 
 
+def infer_engine_from_embeddings(embeddings: np.ndarray, explicit_engine: str | None = None) -> str:
+    """Infer whether embeddings came from InsightFace (unit-norm) or legacy DeepFace ArcFace."""
+    if explicit_engine in (PRIMARY_ENGINE, LEGACY_ENGINE):
+        return explicit_engine
+    if embeddings.size == 0:
+        return PRIMARY_ENGINE
+
+    sample = embeddings[: min(32, embeddings.shape[0])]
+    norms = np.linalg.norm(sample, axis=1)
+    median_norm = float(np.median(norms)) if norms.size else 1.0
+    # InsightFace normed_embedding vectors are L2-normalized (~1.0);
+    # DeepFace ArcFace raw vectors typically have norms around 10-25.
+    return PRIMARY_ENGINE if 0.90 <= median_norm <= 1.10 else LEGACY_ENGINE
+
+
 @dataclass
 class FaceIndex:
-    """Memory-efficient vectorized index of face paths and float32 embeddings."""
+    """Memory-efficient FAISS-backed index of face paths and L2-normalized float32 embeddings."""
 
     paths: list[str]
     embeddings: np.ndarray  # shape: (N, D), dtype: float32
+    engine: str = PRIMARY_ENGINE
+    _faiss_index: Any = field(default=None, init=False, repr=False, compare=False)
 
     def __len__(self) -> int:
         return len(self.paths)
 
+    def get_faiss_index(self) -> Any:
+        """Lazily build and cache a FAISS inner-product index over L2-normalized vectors."""
+        if self._faiss_index is not None:
+            return self._faiss_index
+        if self.embeddings.size == 0:
+            return None
+
+        dim = int(self.embeddings.shape[1])
+        vectors = np.ascontiguousarray(self.embeddings, dtype=np.float32).copy()
+        faiss.normalize_L2(vectors)
+
+        n_vecs = vectors.shape[0]
+        if n_vecs >= 50_000:
+            nlist = min(256, max(16, int(np.sqrt(n_vecs))))
+            quantizer = faiss.IndexFlatIP(dim)
+            index = faiss.IndexIVFFlat(quantizer, dim, nlist, faiss.METRIC_INNER_PRODUCT)
+            index.train(vectors)
+            index.add(vectors)
+            index.nprobe = min(32, nlist)
+        else:
+            index = faiss.IndexFlatIP(dim)
+            index.add(vectors)
+
+        self._faiss_index = index
+        return self._faiss_index
+
 
 def cosine_distance(vec_a: np.ndarray | Sequence[float], vec_b: np.ndarray | Sequence[float]) -> float:
-    """Return cosine distance (1 - cosine_similarity) in [0.0, 2.0].
-
-    Returns 1.0 safely if either vector has zero norm.
-    """
+    """Return cosine distance (1 - cosine_similarity) in [0.0, 2.0]."""
     a = np.asarray(vec_a, dtype=np.float32)
     b = np.asarray(vec_b, dtype=np.float32)
 
@@ -71,8 +115,11 @@ def _to_face_index(database: FaceIndex | Sequence[dict[str, Any]]) -> FaceIndex:
             vectors.append(np.asarray(entry["embedding"], dtype=np.float32))
 
     if not vectors:
-        return FaceIndex(paths=[], embeddings=np.empty((0, 0), dtype=np.float32))
-    return FaceIndex(paths=paths, embeddings=np.vstack(vectors).astype(np.float32, copy=False))
+        return FaceIndex(paths=[], embeddings=np.empty((0, 0), dtype=np.float32), engine=PRIMARY_ENGINE)
+
+    mat = np.ascontiguousarray(np.vstack(vectors), dtype=np.float32)
+    engine = infer_engine_from_embeddings(mat)
+    return FaceIndex(paths=paths, embeddings=mat, engine=engine)
 
 
 def find_matches(
@@ -82,7 +129,7 @@ def find_matches(
     top_n: int | None = 30,
     verify_paths: bool = True,
 ) -> list[dict[str, Any]]:
-    """Match selfie embeddings against indexed face entries and deduplicate by photo path."""
+    """Search FAISS cosine index across selfie embeddings and deduplicate by photo path."""
     if not selfie_embeddings:
         raise ValueError("At least one selfie embedding is required.")
 
@@ -90,50 +137,68 @@ def find_matches(
     if len(index) == 0:
         return []
 
-    queries = np.vstack([np.asarray(v, dtype=np.float32) for v in selfie_embeddings])
+    queries = np.ascontiguousarray(
+        np.vstack([np.asarray(v, dtype=np.float32) for v in selfie_embeddings]),
+        dtype=np.float32,
+    )
     if queries.ndim != 2 or queries.shape[1] != index.embeddings.shape[1]:
         raise ValueError(
             f"Embedding shape mismatch: query {queries.shape} vs index {index.embeddings.shape}"
         )
 
-    db_vecs = index.embeddings
-    db_norms = np.linalg.norm(db_vecs, axis=1, keepdims=True)
-    q_norms = np.linalg.norm(queries, axis=1, keepdims=True)
-
-    # Guard against zero-norm vectors without producing NaNs
-    safe_db = np.divide(db_vecs, np.where(db_norms == 0.0, 1.0, db_norms))
-    safe_q = np.divide(queries, np.where(q_norms == 0.0, 1.0, q_norms))
-
-    sims = safe_db @ safe_q.T  # shape: (N, Q)
-    sims = np.clip(sims, -1.0, 1.0)
-    dists = 1.0 - sims
-
-    # Zero-norm vectors always have distance 1.0
-    zero_db = (db_norms[:, 0] == 0.0)[:, None]
-    zero_q = (q_norms[:, 0] == 0.0)[None, :]
-    dists = np.where(zero_db | zero_q, 1.0, dists)
-
-    best_dists = np.min(dists, axis=1)
-    hit_indices = np.where(best_dists <= threshold)[0]
-    if hit_indices.size == 0:
+    # Track zero-norm queries so they never produce false positive 1.0 distances
+    q_norms = np.linalg.norm(queries, axis=1)
+    valid_mask = q_norms > 0.0
+    if not np.any(valid_mask):
         return []
 
-    sorted_hits = hit_indices[np.argsort(best_dists[hit_indices])]
+    valid_queries = np.ascontiguousarray(queries[valid_mask], dtype=np.float32).copy()
+    faiss.normalize_L2(valid_queries)
+
+    faiss_index = index.get_faiss_index()
+    if faiss_index is None:
+        return []
+
+    n_total = len(index)
+    search_k = n_total if n_total <= 5_000 else min(n_total, max(2_000, (top_n or 30) * 40))
+    sims_mat, idx_mat = faiss_index.search(valid_queries, search_k)
+
+    # Aggregate best (lowest) cosine distance per candidate index across all selfie queries
+    best_dist_by_idx: dict[int, float] = {}
+    for q_row in range(sims_mat.shape[0]):
+        for col in range(sims_mat.shape[1]):
+            cand_idx = int(idx_mat[q_row, col])
+            if cand_idx < 0:
+                continue
+            # Zero-norm stored embeddings get distance 1.0
+            if float(np.linalg.norm(index.embeddings[cand_idx])) == 0.0:
+                dist = 1.0
+            else:
+                sim = float(np.clip(sims_mat[q_row, col], -1.0, 1.0))
+                dist = 1.0 - sim
+            if dist <= threshold:
+                prev = best_dist_by_idx.get(cand_idx)
+                if prev is None or dist < prev:
+                    best_dist_by_idx[cand_idx] = dist
+
+    if not best_dist_by_idx:
+        return []
+
+    sorted_candidates = sorted(best_dist_by_idx.items(), key=lambda item: item[1])
 
     unique_matches: list[dict[str, Any]] = []
     seen_paths: set[str] = set()
-    for idx in sorted_hits:
-        path = index.paths[int(idx)]
+    for cand_idx, dist in sorted_candidates:
+        path = index.paths[cand_idx]
         if path in seen_paths:
             continue
         if verify_paths and not os.path.exists(path):
             continue
-        dist = float(best_dists[int(idx)])
         unique_matches.append(
             {
                 "path": path,
-                "distance": dist,
-                "score_percent": round(max(0.0, 1.0 - dist) * 100.0, 1),
+                "distance": float(dist),
+                "score_percent": round(max(0.0, 1.0 - float(dist)) * 100.0, 1),
             }
         )
         seen_paths.add(path)
@@ -156,6 +221,11 @@ def load_pickle_database(db_path: str | Path) -> list[dict[str, Any]]:
 
 
 def _normalize_pickle_records(data: Any, source: str) -> list[dict[str, Any]]:
+    if isinstance(data, dict) and "paths" in data and "embeddings" in data:
+        paths = [normalize_posix_path(p) for p in data["paths"]]
+        embs = np.asarray(data["embeddings"], dtype=np.float32)
+        return [{"file_path": p, "embedding": e} for p, e in zip(paths, embs)]
+
     if not isinstance(data, list):
         raise ValueError(f"Invalid index format in {source}: expected a list of face records.")
 
@@ -171,19 +241,52 @@ def _normalize_pickle_records(data: Any, source: str) -> list[dict[str, Any]]:
     return normalized
 
 
+def _pickle_payload_to_face_index(data: Any, source: str) -> FaceIndex:
+    """Convert raw pickle structure directly into a compact FaceIndex and free Python objects."""
+    if isinstance(data, dict) and "paths" in data and "embeddings" in data:
+        paths = [normalize_posix_path(p) for p in data["paths"]]
+        mat = np.ascontiguousarray(data["embeddings"], dtype=np.float32)
+        explicit_engine = data.get("engine")
+        engine = infer_engine_from_embeddings(mat, explicit_engine=explicit_engine)
+        return FaceIndex(paths=paths, embeddings=mat, engine=engine)
+
+    if not isinstance(data, list):
+        raise ValueError(f"Invalid index format in {source}: expected a list of face records.")
+
+    paths: list[str] = []
+    vectors: list[np.ndarray] = []
+    for item in data:
+        if isinstance(item, dict) and "file_path" in item and "embedding" in item:
+            paths.append(normalize_posix_path(item["file_path"]))
+            vectors.append(np.asarray(item["embedding"], dtype=np.float32))
+
+    if not vectors:
+        raise ValueError(f"No valid face embeddings found inside '{source}'.")
+
+    mat = np.ascontiguousarray(np.vstack(vectors), dtype=np.float32)
+    del vectors
+    gc.collect()
+    engine = infer_engine_from_embeddings(mat)
+    return FaceIndex(paths=paths, embeddings=mat, engine=engine)
+
+
 def _load_npz_from_fileobj(file_obj: Any, source: str) -> FaceIndex:
     with np.load(file_obj, allow_pickle=False) as data:
         if "embeddings" not in data or "paths" not in data:
             raise ValueError(f"Invalid .npz index in {source}: expected 'embeddings' and 'paths'.")
-        embeddings = np.asarray(data["embeddings"], dtype=np.float32)
+        embeddings = np.ascontiguousarray(data["embeddings"], dtype=np.float32)
         paths = [normalize_posix_path(p) for p in data["paths"].tolist()]
+        explicit_engine = str(data["engine"][0]) if "engine" in data and len(data["engine"]) > 0 else None
+
     if len(paths) != embeddings.shape[0]:
         raise ValueError(f"Corrupt .npz index in {source}: path/embedding count mismatch.")
-    return FaceIndex(paths=paths, embeddings=embeddings)
+
+    engine = infer_engine_from_embeddings(embeddings, explicit_engine=explicit_engine)
+    return FaceIndex(paths=paths, embeddings=embeddings, engine=engine)
 
 
 def load_face_index(db_path: str | Path) -> FaceIndex:
-    """Load either a compressed .npz or legacy .pkl face index into a compact FaceIndex."""
+    """Load either a compressed .npz or .pkl face index into a compact FAISS-ready FaceIndex."""
     path = Path(db_path)
     if not path.exists():
         raise FileNotFoundError(f"Index file not found: {path}")
@@ -191,12 +294,16 @@ def load_face_index(db_path: str | Path) -> FaceIndex:
     if path.suffix.lower() == ".npz":
         return _load_npz_from_fileobj(path, source=str(path))
 
-    records = load_pickle_database(path)
-    return _to_face_index(records)
+    with path.open("rb") as fh:
+        data = pickle.load(fh)
+    index = _pickle_payload_to_face_index(data, source=str(path))
+    del data
+    gc.collect()
+    return index
 
 
 def load_index_from_bytes(raw_bytes: bytes, filename: str) -> FaceIndex:
-    """Parse an uploaded .npz or .pkl training index file in memory."""
+    """Parse an uploaded .npz or .pkl training index file into compact memory."""
     if not raw_bytes:
         raise ValueError(f"Uploaded index file '{filename}' is empty.")
 
@@ -205,22 +312,28 @@ def load_index_from_bytes(raw_bytes: bytes, filename: str) -> FaceIndex:
         return _load_npz_from_fileobj(io.BytesIO(raw_bytes), source=filename)
     if lower.endswith(".pkl"):
         data = pickle.loads(raw_bytes)
-        records = _normalize_pickle_records(data, source=filename)
-        if not records:
-            raise ValueError(f"No valid face embeddings found inside '{filename}'.")
-        return _to_face_index(records)
+        index = _pickle_payload_to_face_index(data, source=filename)
+        del data
+        gc.collect()
+        return index
 
     raise ValueError("Unsupported training index format. Upload a .pkl or .npz file.")
 
 
-def save_npz_index(database: FaceIndex | Sequence[dict[str, Any]], output_path: str | Path) -> Path:
+def save_npz_index(
+    database: FaceIndex | Sequence[dict[str, Any]],
+    output_path: str | Path,
+    engine: str | None = None,
+) -> Path:
     """Export a face index to a compressed float16 .npz archive (~80% smaller than pickle)."""
     index = _to_face_index(database)
+    resolved_engine = engine or index.engine
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         out,
         embeddings=index.embeddings.astype(np.float16),
         paths=np.asarray(index.paths),
+        engine=np.asarray([resolved_engine]),
     )
     return out

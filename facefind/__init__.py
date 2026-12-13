@@ -1,4 +1,4 @@
-"""FaceFind core package for face detection, embedding extraction, and similarity search."""
+"""FaceFind core package for SCRFD/ArcFace detection, FAISS vector search, and index I/O."""
 
 from facefind.config import (
     CULRAV_25_NPZ_PATH,
@@ -9,16 +9,18 @@ from facefind.config import (
     DEMO_GALLERY_DIR,
     DEMO_INDEX_PATH,
     DEMO_SELFIE_PATH,
-    DETECTOR_BACKEND,
+    LEGACY_DEMO_INDEX_PATH,
+    LEGACY_ENGINE,
     MAX_CLOUD_GALLERY_FILES,
     MAX_IMAGE_SIDE,
     MAX_SELFIE_FILES,
-    MODEL_NAME,
+    PRIMARY_ENGINE,
 )
 from facefind.matcher import (
     FaceIndex,
     cosine_distance,
     find_matches,
+    infer_engine_from_embeddings,
     load_face_index,
     load_index_from_bytes,
     load_pickle_database,
@@ -36,14 +38,16 @@ __all__ = [
     "DEMO_GALLERY_DIR",
     "DEMO_INDEX_PATH",
     "DEMO_SELFIE_PATH",
-    "DETECTOR_BACKEND",
     "FaceIndex",
+    "LEGACY_DEMO_INDEX_PATH",
+    "LEGACY_ENGINE",
     "MAX_CLOUD_GALLERY_FILES",
     "MAX_IMAGE_SIDE",
     "MAX_SELFIE_FILES",
-    "MODEL_NAME",
+    "PRIMARY_ENGINE",
     "cosine_distance",
     "find_matches",
+    "infer_engine_from_embeddings",
     "load_face_index",
     "load_index_from_bytes",
     "load_pickle_database",

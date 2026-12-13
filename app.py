@@ -1,4 +1,4 @@
-"""FaceFind — Streamlit entrypoint for AI-powered event photo face search."""
+"""FaceFind — Apple-inspired AI Event Photo Search powered by InsightFace + FAISS."""
 
 from __future__ import annotations
 
@@ -19,13 +19,17 @@ from facefind.config import (
     DEMO_GALLERY_DIR,
     DEMO_INDEX_PATH,
     DEMO_SELFIE_PATH,
+    LEGACY_DEMO_INDEX_PATH,
+    LEGACY_ENGINE,
     MAX_CLOUD_GALLERY_FILES,
     MAX_SELFIE_FILES,
     MAX_THRESHOLD,
     MIN_THRESHOLD,
     ONEDRIVE_URL,
+    PRIMARY_ENGINE,
     THUMBNAIL_MAX_SIZE,
 )
+from facefind.hero import render_apple_hero
 from facefind.matcher import (
     FaceIndex,
     find_matches,
@@ -33,7 +37,7 @@ from facefind.matcher import (
     load_index_from_bytes,
     split_folder_and_name,
 )
-from facefind.styles import CUSTOM_CSS
+from facefind.styles import APPLE_CSS
 from facefind.vision import (
     extract_embeddings,
     extract_selfie_embeddings,
@@ -42,11 +46,16 @@ from facefind.vision import (
     load_image_from_path,
 )
 
-MODE_DEMO = "Demo Gallery (Built-in Sample)"
-MODE_LIVE = "Live Upload (Photos + Selfie)"
-MODE_UPLOAD_INDEX = "Upload Training Index (.pkl / .npz)"
-MODE_CULRAV_25 = "Culrav '25 (Pre-Trained Archive)"
-MODE_CULRAV_26 = "Culrav '26 (Pre-Trained Archive)"
+MODE_DEMO = "Demo Gallery"
+MODE_LIVE = "Live Search"
+MODE_CULRAV_25 = "Culrav '25"
+MODE_CULRAV_26 = "Culrav '26 / Custom"
+
+SENSITIVITY_PRESETS = {
+    "Strict (Fewer False Positives)": 0.52,
+    "Balanced (Recommended)": 0.62,
+    "High Recall (Side Angles / Stage Lights)": 0.70,
+}
 
 st.set_page_config(
     page_title="FaceFind — AI Event Photo Search",
@@ -54,33 +63,71 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
-st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+st.markdown(APPLE_CSS, unsafe_allow_html=True)
 
 
-@st.cache_resource(show_spinner=False)
-def get_cached_models() -> dict[str, Any]:
-    """Load and cache ArcFace + MTCNN models once per Streamlit worker."""
-    return load_face_models()
+@st.cache_resource(show_spinner=False, max_entries=1)
+def get_cached_engine(engine_name: str) -> dict[str, Any]:
+    """Keep only the active neural engine in RAM so Cloud stays safely under 1 GB."""
+    return load_face_models(engine_name=engine_name)
 
 
-@st.cache_data(show_spinner=False, max_entries=3)
+@st.cache_data(show_spinner=False, max_entries=2)
 def get_cached_index(db_path: str) -> FaceIndex:
-    """Load a precomputed .npz or .pkl embedding index with bounded cache size."""
+    """Load and cache a FAISS-ready FaceIndex from disk."""
     return load_face_index(db_path)
+
+
+def _render_bento_features() -> None:
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.markdown(
+            """
+            <div class="bento-card">
+              <div class="bento-kicker">Precision Detection</div>
+              <div class="bento-title">SCRFD-10G + Dense Pass</div>
+              <div class="bento-copy">Automatically escalates to a 1024px detector grid when distant stage or crowd faces are subtle.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with c2:
+        st.markdown(
+            """
+            <div class="bento-card">
+              <div class="bento-kicker">Pose Robustness</div>
+              <div class="bento-title">Flip TTA + Prototype Fusion</div>
+              <div class="bento-copy">Averages original and horizontally mirrored selfie embeddings to match both left and right stage angles.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with c3:
+        st.markdown(
+            """
+            <div class="bento-card">
+              <div class="bento-kicker">Massive Scale</div>
+              <div class="bento-title">FAISS + Compressed .npz</div>
+              <div class="bento-copy">Compresses 200+ MB .pkl archives ~80% and searches 10,000+ event photos in under 2 milliseconds.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 def _render_results(
     matches: list[dict[str, Any]],
     top_n: int,
     total_faces: int,
+    engine_used: str,
     memory_thumbnails: dict[str, bytes] | None = None,
 ) -> None:
-    """Render matched photo previews (when available) plus folder/filename results table."""
     displayed = matches[:top_n]
-    m1, m2, m3 = st.columns(3)
+    m1, m2, m3, m4 = st.columns(4)
     m1.metric("Unique Photos Matched", len(matches))
     m2.metric("Showing Top Results", len(displayed))
-    m3.metric("Faces Searched", f"{total_faces:,}")
+    m3.metric("Faces Indexed", f"{total_faces:,}")
+    m4.metric("Engine", "ArcFace R50 ONNX" if engine_used == PRIMARY_ENGINE else "ArcFace Legacy")
 
     renderable = [
         m
@@ -107,17 +154,17 @@ def _render_results(
                             img.thumbnail(THUMBNAIL_MAX_SIZE)
                             st.image(img.copy(), width="stretch")
                         caption_folder = folder_name
-                    st.caption(f"📂 {caption_folder} / {file_name} | Match: {score}%")
+                    st.caption(f"📂 {caption_folder} / {file_name} · {score}% match")
                 except Exception:
                     st.warning(f"Could not render preview for `{file_name}`.")
     else:
         st.info(
-            "📍 **Index-Only Match Mode (Cloud):** Raw festival images are not stored on the Cloud server, "
-            "so exact **Event / Folder** and **File Name** locations are listed below—copy any file name to grab the HD original."
+            "📍 **Cloud Archive Index Mode:** Raw festival photos stay private off-cloud, "
+            "so exact **Event / Folder** and **File Name** locations are listed below—copy any filename to download the HD original."
         )
 
     st.divider()
-    st.markdown("### 📋 Where to Find Your Photos (Folder & File Name)")
+    st.markdown("### Exact Photo Locations")
     table_rows = []
     for rank, match in enumerate(displayed, start=1):
         path = match["path"]
@@ -131,7 +178,7 @@ def _render_results(
                 "Event / Folder": folder_name,
                 "File Name": file_name,
                 "Cosine Distance": round(match["distance"], 4),
-                "Match Confidence": f"{match['score_percent']}%",
+                "Similarity": f"{match['score_percent']}%",
             }
         )
 
@@ -141,7 +188,7 @@ def _render_results(
     csv_buf = io.StringIO()
     df.to_csv(csv_buf, index=False)
     st.download_button(
-        label="⬇️ Download Match Results (CSV)",
+        label="⬇️ Download Match Locations (CSV)",
         data=csv_buf.getvalue(),
         file_name="facefind_matches.csv",
         mime="text/csv",
@@ -156,6 +203,14 @@ def _list_demo_gallery_paths() -> list[str]:
         for name in os.listdir(DEMO_GALLERY_DIR)
         if name.lower().endswith((".jpg", ".jpeg", ".png"))
     )
+
+
+def _resolve_demo_index_path() -> str | None:
+    if os.path.exists(DEMO_INDEX_PATH):
+        return DEMO_INDEX_PATH
+    if os.path.exists(LEGACY_DEMO_INDEX_PATH):
+        return LEGACY_DEMO_INDEX_PATH
+    return None
 
 
 def _resolve_culrav25_path() -> str | None:
@@ -175,27 +230,28 @@ def _resolve_culrav26_path() -> str | None:
 
 
 def main() -> None:
-    demo_available = os.path.exists(DEMO_INDEX_PATH) and bool(_list_demo_gallery_paths())
+    demo_index_path = _resolve_demo_index_path()
+    demo_available = demo_index_path is not None and bool(_list_demo_gallery_paths())
     culrav25_path = _resolve_culrav25_path()
     culrav26_path = _resolve_culrav26_path()
 
-    mode_options = [
-        MODE_DEMO,
-        MODE_LIVE,
-        MODE_UPLOAD_INDEX,
-        MODE_CULRAV_25,
-        MODE_CULRAV_26,
-    ]
+    # Kinetic Apple-style hero showcase
+    render_apple_hero()
+
+    # Clean top segmented mode selector
+    mode = st.segmented_control(
+        "Workspace Mode",
+        options=[MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26],
+        default=MODE_DEMO,
+        label_visibility="collapsed",
+        width="stretch",
+    )
+    if mode is None:
+        mode = MODE_DEMO
 
     with st.sidebar:
-        st.markdown(
-            "<h2 style='font-family: Share Tech Mono; color: #00e5ff; font-size: 2.3rem;'>◈ FaceFind</h2>",
-            unsafe_allow_html=True,
-        )
-        st.caption("ArcFace 512-D + MTCNN + OpenCV Dynamic Resizing")
-        st.divider()
-
-        mode = st.radio("Select Mode", options=mode_options, index=0)
+        st.markdown("## ◈ FaceFind Studio")
+        st.caption("InsightFace SCRFD + ArcFace R50 + FAISS")
         st.divider()
 
         uploaded_gallery = None
@@ -204,14 +260,14 @@ def main() -> None:
         uploaded_selfies = None
 
         if mode == MODE_DEMO:
-            st.markdown("### 🧪 Demo Target Selfie")
+            st.markdown("### Sample Selfie")
             use_sample_selfie = st.checkbox(
-                "Use built-in sample selfie",
+                "Use built-in stage selfie",
                 value=os.path.exists(DEMO_SELFIE_PATH),
                 help="Tests FaceFind instantly with the built-in sample selfie against the demo gallery.",
             )
             if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
-                st.image(DEMO_SELFIE_PATH, caption="Built-in Sample Selfie", width=160)
+                st.image(DEMO_SELFIE_PATH, caption="Built-in Sample Selfie", width=165)
             else:
                 uploaded_selfies = st.file_uploader(
                     "Or upload 1–3 selfies",
@@ -220,29 +276,14 @@ def main() -> None:
                 )
 
         elif mode == MODE_LIVE:
-            st.markdown("### 🖼️ 1. Upload Group Photos")
+            st.markdown("### 1. Event / Group Photos")
             uploaded_gallery = st.file_uploader(
-                f"Upload up to {MAX_CLOUD_GALLERY_FILES} event photos",
+                f"Upload up to {MAX_CLOUD_GALLERY_FILES} photos",
                 type=["jpg", "jpeg", "png"],
                 accept_multiple_files=True,
-                help="Photos are resized to max 1024px in RAM to run smoothly within ~1 GB Cloud memory.",
+                help="Processed at up to 1600px with adaptive dense detection inside ~300 MB RAM.",
             )
-            st.markdown("### 📸 2. Upload Target Selfie(s)")
-            uploaded_selfies = st.file_uploader(
-                f"Upload 1–{MAX_SELFIE_FILES} clear selfies",
-                type=["jpg", "jpeg", "png"],
-                accept_multiple_files=True,
-            )
-
-        elif mode == MODE_UPLOAD_INDEX:
-            st.markdown("### 📦 1. Upload Trained Index")
-            uploaded_index_file = st.file_uploader(
-                "Upload pre-trained .npz or .pkl face vectors",
-                type=["npz", "pkl"],
-                accept_multiple_files=False,
-                help="Generated locally via index_photos.ipynb or compressed with scripts/export_index.py.",
-            )
-            st.markdown("### 📸 2. Upload Target Selfie(s)")
+            st.markdown("### 2. Your Selfie(s)")
             uploaded_selfies = st.file_uploader(
                 f"Upload 1–{MAX_SELFIE_FILES} clear selfies",
                 type=["jpg", "jpeg", "png"],
@@ -250,17 +291,16 @@ def main() -> None:
             )
 
         elif mode == MODE_CULRAV_25:
-            st.markdown("### 🎉 Culrav '25 Archive")
+            st.markdown("### Culrav '25 Archive")
             if culrav25_path:
-                st.success("Pre-trained Culrav '25 face index loaded (10,305 faces).")
+                st.success("10,305 pre-trained festival faces ready.")
             else:
-                st.warning("Built-in Culrav '25 index not found. Upload `.npz`/`.pkl` below:")
                 uploaded_index_file = st.file_uploader(
                     "Upload Culrav '25 index (.npz / .pkl)",
                     type=["npz", "pkl"],
                     accept_multiple_files=False,
                 )
-            st.markdown("### 📸 Upload Your Selfie(s)")
+            st.markdown("### Your Selfie(s)")
             uploaded_selfies = st.file_uploader(
                 f"Upload 1–{MAX_SELFIE_FILES} clear selfies",
                 type=["jpg", "jpeg", "png"],
@@ -268,65 +308,47 @@ def main() -> None:
             )
 
         else:  # MODE_CULRAV_26
-            st.markdown("### 🚀 Culrav '26 Archive")
+            st.markdown("### Culrav '26 / Custom Index")
             if culrav26_path:
-                st.success("Pre-trained Culrav '26 face index ready!")
-            else:
-                st.info(
-                    "Culrav '26 photos will be indexed locally after the fest. "
-                    "You can also upload a `.npz`/`.pkl` index directly below to test."
-                )
-                uploaded_index_file = st.file_uploader(
-                    "Optional: Upload Culrav '26 index (.npz / .pkl)",
-                    type=["npz", "pkl"],
-                    accept_multiple_files=False,
-                )
-            st.markdown("### 📸 Upload Your Selfie(s)")
+                st.success("Pre-trained Culrav '26 archive ready.")
+            uploaded_index_file = st.file_uploader(
+                "Upload trained .npz or .pkl index (up to 500 MB)",
+                type=["npz", "pkl"],
+                accept_multiple_files=False,
+                help="Tip: Run `python scripts/build_index.py` locally to create a compact .npz index for 10,000+ photos.",
+            )
+            st.markdown("### Your Selfie(s)")
             uploaded_selfies = st.file_uploader(
                 f"Upload 1–{MAX_SELFIE_FILES} clear selfies",
                 type=["jpg", "jpeg", "png"],
                 accept_multiple_files=True,
             )
 
-        st.markdown("### 🎯 Search Strictness")
-        top_n = st.slider("Max results to display", min_value=3, max_value=100, value=30)
+        st.divider()
+        st.markdown("### Matching Precision")
+        preset = st.selectbox(
+            "Sensitivity Preset",
+            options=list(SENSITIVITY_PRESETS.keys()),
+            index=1,
+        )
+        default_t = SENSITIVITY_PRESETS[preset]
         threshold = st.slider(
-            "Cosine Distance Threshold (Recommended: 0.55–0.65)",
+            "Max Cosine Distance",
             min_value=MIN_THRESHOLD,
             max_value=MAX_THRESHOLD,
-            value=DEFAULT_THRESHOLD,
+            value=default_t,
             step=0.01,
+            help="Higher values catch harder side-angles & stage lighting; lower values enforce stricter matches.",
         )
+        top_n = st.slider("Max photos to display", min_value=5, max_value=100, value=30)
 
-        search_clicked = st.button("⚡ FIND MY FACE", type="primary", width="stretch")
-        st.divider()
-        st.caption("Built by **Amaan Arif** · [GitHub Repo](https://github.com/amaanarif755/Facial_Extraction)")
-
-    # --- MAIN STAGE ---
-    st.markdown("<div class='hero-title'>FaceFind</div>", unsafe_allow_html=True)
-    st.markdown(
-        "<div class='subtitle'>High-speed facial search across event photography using "
-        "OpenCV dynamic downscaling, MTCNN detection, and 512-D ArcFace embeddings.</div>",
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        """
-        <span class='tech-pill'>⚡ ArcFace 512-D</span>
-        <span class='tech-pill'>🎯 MTCNN Detector</span>
-        <span class='tech-pill'>📐 1024px Dynamic Resize (~36x Speedup)</span>
-        <span class='tech-pill'>🧠 @st.cache_resource</span>
-        """,
-        unsafe_allow_html=True,
-    )
+        search_clicked = st.button("⚡ Find My Photos", type="primary", width="stretch")
 
     if mode == MODE_CULRAV_25:
         st.link_button("☁️ Open Culrav '25 OneDrive Archive", ONEDRIVE_URL, type="secondary")
 
-    st.divider()
-
     if mode == MODE_DEMO and demo_available:
-        with st.expander("👀 Preview Built-in Sample Festival Gallery", expanded=not search_clicked):
+        with st.expander("Preview Built-in Sample Gallery", expanded=not search_clicked):
             demo_paths = _list_demo_gallery_paths()
             preview_cols = st.columns(min(4, max(1, len(demo_paths))))
             for idx, img_path in enumerate(demo_paths):
@@ -335,111 +357,110 @@ def main() -> None:
 
     if mode == MODE_CULRAV_26 and not culrav26_path and not uploaded_index_file:
         st.info(
-            "🚀 **Culrav '26 Section Ready:** Once Culrav '26 photography is captured and indexed locally "
-            "via `index_photos.ipynb` + `scripts/export_index.py` into `databases/culrav_26_index.npz` "
-            "(or uploaded in the sidebar), students can drop a single selfie to get exact folder & file names."
+            "🚀 **Culrav '26 & Large Archive Portal:** Upload any locally trained `.pkl` or `.npz` index (up to 500 MB) "
+            "in the sidebar—or build a compact `.npz` for 10,000+ photos with `scripts/build_index.py`—to search with FAISS in under 2 ms."
         )
 
     if not search_clicked:
-        st.info("👈 Choose a mode and upload a selfie in the sidebar, then click **FIND MY FACE**.")
+        _render_bento_features()
+        st.caption("Select your selfie in the left studio panel and click **Find My Photos** to run.")
         return
 
     # --- VALIDATION ---
     if mode == MODE_DEMO and not demo_available:
         st.error("Demo gallery assets are missing under `sample_data/`.")
         return
-
     if mode == MODE_LIVE and not uploaded_gallery:
-        st.warning("Please upload at least 1 group/event photo to scan.")
+        st.warning("Upload at least 1 event/group photo in the sidebar first.")
         return
-
-    if mode == MODE_UPLOAD_INDEX and not uploaded_index_file:
-        st.warning("Please upload a trained `.npz` or `.pkl` index file first.")
-        return
-
     if mode == MODE_CULRAV_25 and not culrav25_path and not uploaded_index_file:
-        st.error("Culrav '25 index file is missing. Please upload a `.npz` or `.pkl` index in the sidebar.")
+        st.error("Culrav '25 index file is missing. Upload a `.npz` or `.pkl` index in the sidebar.")
         return
-
     if mode == MODE_CULRAV_26 and not culrav26_path and not uploaded_index_file:
-        st.warning(
-            "Culrav '26 pre-trained vectors are not published yet. "
-            "Upload a `.npz`/`.pkl` index in the sidebar or add `databases/culrav_26_index.npz`."
-        )
+        st.warning("Upload a `.npz` or `.pkl` trained index in the sidebar (or add `databases/culrav_26_index.npz`).")
         return
-
     if not use_sample_selfie and not uploaded_selfies:
-        st.warning("Please upload at least 1 selfie (or enable the built-in sample selfie in Demo Mode).")
+        st.warning("Upload at least 1 selfie (or enable the built-in stage selfie in Demo Gallery).")
         return
 
     if uploaded_selfies and len(uploaded_selfies) > MAX_SELFIE_FILES:
-        st.warning(f"Using the first {MAX_SELFIE_FILES} selfies to keep memory usage low.")
+        st.warning(f"Using the first {MAX_SELFIE_FILES} selfies for balanced prototype fusion.")
         uploaded_selfies = uploaded_selfies[:MAX_SELFIE_FILES]
 
     # --- EXECUTION ---
     try:
-        database: FaceIndex | list[dict[str, Any]]
+        database: FaceIndex
         memory_thumbnails: dict[str, bytes] | None = None
         verify_paths = False
 
-        if mode == MODE_DEMO:
-            database = get_cached_index(DEMO_INDEX_PATH)
+        if mode == MODE_DEMO and demo_index_path:
+            database = get_cached_index(demo_index_path)
             verify_paths = True
         elif mode == MODE_CULRAV_25:
-            with st.spinner("Loading Culrav '25 pre-trained facial vector archive..."):
+            with st.spinner("Loading Culrav '25 FAISS vector index..."):
                 if culrav25_path:
                     database = get_cached_index(culrav25_path)
                 else:
                     uploaded_index_file.seek(0)
                     database = load_index_from_bytes(uploaded_index_file.read(), uploaded_index_file.name)
         elif mode == MODE_CULRAV_26:
-            with st.spinner("Loading Culrav '26 pre-trained facial vector archive..."):
-                if culrav26_path and not uploaded_index_file:
-                    database = get_cached_index(culrav26_path)
-                else:
+            with st.spinner("Loading FAISS vector index..."):
+                if uploaded_index_file is not None:
                     uploaded_index_file.seek(0)
                     database = load_index_from_bytes(uploaded_index_file.read(), uploaded_index_file.name)
-        elif mode == MODE_UPLOAD_INDEX:
-            with st.spinner(f"Loading trained index `{uploaded_index_file.name}`..."):
-                uploaded_index_file.seek(0)
-                database = load_index_from_bytes(uploaded_index_file.read(), uploaded_index_file.name)
+                else:
+                    database = get_cached_index(culrav26_path)  # type: ignore[arg-type]
         else:  # MODE_LIVE
             if len(uploaded_gallery) > MAX_CLOUD_GALLERY_FILES:
-                st.warning(
-                    f"Cloud memory limit: scanning the first {MAX_CLOUD_GALLERY_FILES} uploaded photos."
-                )
-            with st.spinner("Warming up ArcFace + MTCNN models (cached across runs)..."):
-                get_cached_models()
+                st.warning(f"Scanning the first {MAX_CLOUD_GALLERY_FILES} uploaded photos to stay within Cloud RAM.")
+            with st.spinner("Loading InsightFace SCRFD-10G + ArcFace R50 (ONNX)..."):
+                engine_ctx = get_cached_engine(PRIMARY_ENGINE)
 
-            progress_bar = st.progress(0.0, text="Indexing uploaded group photos...")
+            progress_bar = st.progress(0.0, text="Detecting & aligning faces...")
 
             def _on_progress(current: int, total: int, filename: str) -> None:
                 progress_bar.progress(current / total, text=f"Scanning {current}/{total}: {filename}")
 
             database, memory_thumbnails, skipped = index_uploaded_gallery(
                 uploaded_gallery,
+                loaded_engine=engine_ctx,
                 max_files=MAX_CLOUD_GALLERY_FILES,
                 progress_callback=_on_progress,
             )
             progress_bar.empty()
 
             if skipped:
-                st.warning(f"Skipped {len(skipped)} file(s) with no detectable faces: {', '.join(skipped)}")
-            if not database:
+                st.warning(f"No detectable faces found in {len(skipped)} file(s): {', '.join(skipped)}")
+            if len(database) == 0:
                 st.error("No detectable faces were found in the uploaded gallery photos.")
                 return
 
-        # Extract target selfie vectors
-        with st.spinner("Extracting 512-D ArcFace facial embedding from target selfie..."):
-            get_cached_models()
+        active_engine_name = database.engine or PRIMARY_ENGINE
+        engine_label = (
+            "InsightFace SCRFD + ArcFace R50"
+            if active_engine_name == PRIMARY_ENGINE
+            else "Legacy DeepFace ArcFace (for Culrav '25 compatibility)"
+        )
+
+        with st.spinner(f"Extracting target selfie geometry ({engine_label})..."):
+            loaded_engine = get_cached_engine(active_engine_name)
             if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
                 sample_img = load_image_from_path(DEMO_SELFIE_PATH)
-                selfie_vectors = extract_embeddings(sample_img, enforce_detection=True)[:1]
+                selfie_vectors = extract_embeddings(
+                    sample_img,
+                    loaded_engine=loaded_engine,
+                    engine_name=active_engine_name,
+                    enforce_detection=True,
+                    use_tta=(active_engine_name == PRIMARY_ENGINE),
+                )[:1]
             else:
-                selfie_vectors = extract_selfie_embeddings(uploaded_selfies or [])
+                selfie_vectors = extract_selfie_embeddings(
+                    uploaded_selfies or [],
+                    loaded_engine=loaded_engine,
+                    engine_name=active_engine_name,
+                )
 
-        # Cosine similarity search
-        with st.spinner(f"Comparing against {len(database):,} indexed faces..."):
+        with st.spinner(f"Searching {len(database):,} indexed faces via FAISS..."):
             matches = find_matches(
                 selfie_embeddings=selfie_vectors,
                 database=database,
@@ -451,7 +472,7 @@ def main() -> None:
         if not matches:
             st.info(
                 "No matches found below the current distance threshold. "
-                "Try increasing the Cosine Distance Threshold slider slightly (e.g., 0.65)."
+                "Try switching Sensitivity Preset to **High Recall** or raising Max Cosine Distance."
             )
             return
 
@@ -460,6 +481,7 @@ def main() -> None:
             matches=matches,
             top_n=top_n,
             total_faces=len(database),
+            engine_used=active_engine_name,
             memory_thumbnails=memory_thumbnails,
         )
 

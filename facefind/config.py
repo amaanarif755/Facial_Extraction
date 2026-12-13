@@ -2,21 +2,28 @@
 
 import os
 
-MODEL_NAME = "ArcFace"
-DETECTOR_BACKEND = "mtcnn"
+PRIMARY_ENGINE = "insightface_buffalo_l"
+LEGACY_ENGINE = "deepface_arcface"
 
-# Downscaling high-res DSLR images (e.g., 6000x4000 -> 1024px max side) reduces
-# pixel area by ~35-36x while preserving facial geometry for MTCNN & ArcFace.
-MAX_IMAGE_SIDE = 1024
+INSIGHTFACE_MODEL = "buffalo_l"
+LEGACY_MODEL_NAME = "ArcFace"
+LEGACY_DETECTOR_BACKEND = "mtcnn"
+
+# Higher resolution preserves small/distant faces in group shots while still
+# running fast in ONNXRuntime (~15x fewer pixels than 24 MP DSLR originals).
+MAX_IMAGE_SIDE = 1600
+DET_SIZE_DEFAULT = (640, 640)
+DET_SIZE_DENSE = (1024, 1024)
+INSIGHTFACE_DET_THRESH = 0.40
 
 DEFAULT_THRESHOLD = 0.60
-MIN_THRESHOLD = 0.40
-MAX_THRESHOLD = 0.75
+MIN_THRESHOLD = 0.35
+MAX_THRESHOLD = 0.78
 
 # Guardrails for Streamlit Community Cloud (~1 GB RAM tier)
-MAX_CLOUD_GALLERY_FILES = 12
+MAX_CLOUD_GALLERY_FILES = 20
 MAX_SELFIE_FILES = 3
-THUMBNAIL_MAX_SIZE = (600, 600)
+THUMBNAIL_MAX_SIZE = (640, 640)
 
 DEFAULT_DB_PATH = "master_fest_database.pkl"
 DATABASES_DIR = "databases"
@@ -27,7 +34,8 @@ CULRAV_26_PKL_PATH = "culrav_26_database.pkl"
 DEMO_DIR = "sample_data"
 DEMO_GALLERY_DIR = os.path.join(DEMO_DIR, "gallery")
 DEMO_SELFIE_PATH = os.path.join(DEMO_DIR, "demo_selfie.jpg")
-DEMO_INDEX_PATH = os.path.join(DEMO_DIR, "demo_index.pkl")
+DEMO_INDEX_PATH = os.path.join(DEMO_DIR, "demo_index.npz")
+LEGACY_DEMO_INDEX_PATH = os.path.join(DEMO_DIR, "demo_index.pkl")
 
 ONEDRIVE_URL = (
     "https://mnnitedu-my.sharepoint.com/personal/"
