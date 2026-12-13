@@ -1,15 +1,39 @@
-# Environments
-.venv/
+# Python & Virtual Environments
 __pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+myenv/
+ENV/
+.pytest_cache/
 
-# Large Data & Media Files
-*.pkl
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Large video / screen-recording artifacts (~180-196 MB)
 *.mp4
-*.jpg
-*.png
+*.mov
+*.avi
+*.mkv
+
+# Private festival photo folders & match exports
+Desi Sync/
+Hasyamanch/
 My_Matches/
 Natyamanch/
-Desi Sync/
 Nukkad/
-Hasyamanch/
 Pratibimb/
+
+# Heavy precomputed festival embedding pickles (10k+ private faces)
+*.pkl
+!sample_data/*.pkl
+
+# DeepFace local weights cache (downloaded automatically at runtime)
+.deepface/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
