@@ -1,7 +1,10 @@
 """High-speed parallel local indexer using InsightFace buffalo_l (SCRFD + ArcFace R50).
 
+Optionally generates a compact SQLite preview thumbnail pack (~10-20 KB/photo) alongside
+the compressed .npz vector index so hosted web apps can preview matches without 25 MB RAWs.
+
 Usage:
-    python scripts/build_index.py --input ./Culrav26 --output databases/culrav_26_index.npz --workers 4
+    python scripts/build_index.py --input ./Culrav26 --output databases/culrav_26_index.npz --thumbs-out databases/culrav_26_thumbs.db --workers 4
 """
 
 from __future__ import annotations
@@ -19,7 +22,7 @@ if str(ROOT_DIR) not in sys.path:
 
 import numpy as np
 
-from facefind.config import MAX_IMAGE_SIDE, PRIMARY_ENGINE
+from facefind.config import ARCHIVE_PREVIEW_MAX_SIZE, MAX_IMAGE_SIDE, PRIMARY_ENGINE
 from facefind.matcher import FaceIndex, normalize_posix_path, save_npz_index
 
 ALLOWED_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
@@ -37,21 +40,29 @@ def _init_worker(threads_per_worker: int) -> None:
     _WORKER_ENGINE = load_face_models(engine_name=PRIMARY_ENGINE)
 
 
-def _process_image(img_path: str) -> tuple[str, list[np.ndarray]]:
-    from facefind.vision import extract_embeddings, load_image_from_path
+def _process_image(task: tuple[str, bool]) -> tuple[str, list[np.ndarray], list[list[int] | None], bytes | None]:
+    img_path, make_thumb = task
+    from facefind.vision import encode_thumbnail_jpeg, extract_faces_with_boxes, load_image_from_path
 
     try:
         img = load_image_from_path(img_path, max_side=MAX_IMAGE_SIDE)
-        vecs = extract_embeddings(
+        pairs = extract_faces_with_boxes(
             img,
             loaded_engine=_WORKER_ENGINE,
             engine_name=PRIMARY_ENGINE,
             enforce_detection=False,
             dense_fallback=True,
         )
-        return normalize_posix_path(img_path), vecs
+        vecs = [v for v, _ in pairs]
+        boxes = [b for _, b in pairs]
+        thumb = (
+            encode_thumbnail_jpeg(img, max_size=ARCHIVE_PREVIEW_MAX_SIZE, quality=72)
+            if (make_thumb and vecs)
+            else None
+        )
+        return normalize_posix_path(img_path), vecs, boxes, thumb
     except Exception:
-        return normalize_posix_path(img_path), []
+        return normalize_posix_path(img_path), [], [], None
 
 
 def collect_image_paths(root_dir: Path) -> list[str]:
@@ -68,6 +79,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build compressed FaceFind .npz index with InsightFace")
     parser.add_argument("--input", default=".", help="Root folder containing event photo directories")
     parser.add_argument("--output", required=True, help="Output .npz path (e.g. databases/culrav_26_index.npz)")
+    parser.add_argument(
+        "--thumbs-out",
+        default=None,
+        help="Optional output SQLite thumbnail DB (e.g. databases/culrav_26_thumbs.db)",
+    )
     parser.add_argument("--workers", type=int, default=max(1, min(4, (os.cpu_count() or 4) // 4)))
     args = parser.parse_args()
 
@@ -82,31 +98,60 @@ def main() -> None:
 
     out_paths: list[str] = []
     out_vecs: list[np.ndarray] = []
+    out_boxes: list[list[int] | None] = []
 
-    with ProcessPoolExecutor(
-        max_workers=args.workers,
-        initializer=_init_worker,
-        initargs=(threads,),
-    ) as pool:
-        futures = [pool.submit(_process_image, p) for p in image_paths]
-        for idx, fut in enumerate(as_completed(futures), start=1):
-            rel_path, vecs = fut.result()
-            for v in vecs:
-                out_paths.append(rel_path)
-                out_vecs.append(v)
-            if idx % 50 == 0 or idx == len(image_paths):
-                elapsed = time.time() - t0
-                print(f"Processed {idx:,}/{len(image_paths):,} | Faces: {len(out_paths):,} | {elapsed:.1f}s")
+    thumb_conn = None
+    if args.thumbs_out:
+        from facefind.vision import init_thumbnail_db
+
+        thumb_conn = init_thumbnail_db(args.thumbs_out)
+
+    try:
+        with ProcessPoolExecutor(
+            max_workers=args.workers,
+            initializer=_init_worker,
+            initargs=(threads,),
+        ) as pool:
+            futures = [pool.submit(_process_image, (p, thumb_conn is not None)) for p in image_paths]
+            for idx, fut in enumerate(as_completed(futures), start=1):
+                rel_path, vecs, boxes, thumb_bytes = fut.result()
+                for v, b in zip(vecs, boxes):
+                    out_paths.append(rel_path)
+                    out_vecs.append(v)
+                    out_boxes.append(b)
+                if thumb_conn is not None and thumb_bytes is not None:
+                    thumb_conn.execute(
+                        "INSERT OR REPLACE INTO thumbnails (file_path, thumb) VALUES (?, ?)",
+                        (rel_path, thumb_bytes),
+                    )
+                    if idx % 100 == 0:
+                        thumb_conn.commit()
+                if idx % 50 == 0 or idx == len(image_paths):
+                    elapsed = time.time() - t0
+                    print(f"Processed {idx:,}/{len(image_paths):,} | Faces: {len(out_paths):,} | {elapsed:.1f}s")
+    finally:
+        if thumb_conn is not None:
+            thumb_conn.commit()
+            thumb_conn.close()
 
     if not out_vecs:
         print("No faces detected across input folder.")
         return
 
     mat = np.ascontiguousarray(np.vstack(out_vecs), dtype=np.float32)
-    index = FaceIndex(paths=out_paths, embeddings=mat, engine=PRIMARY_ENGINE)
+    has_all_boxes = all(b is not None for b in out_boxes)
+    index = FaceIndex(
+        paths=out_paths,
+        embeddings=mat,
+        engine=PRIMARY_ENGINE,
+        bboxes=out_boxes if has_all_boxes else None,
+    )
     saved = save_npz_index(index, args.output, engine=PRIMARY_ENGINE)
     size_mb = saved.stat().st_size / (1024 * 1024)
     print(f"Saved {len(index):,} faces to {saved} ({size_mb:.2f} MB) in {time.time() - t0:.1f}s")
+    if args.thumbs_out:
+        t_mb = Path(args.thumbs_out).stat().st_size / (1024 * 1024)
+        print(f"Saved preview thumbnail pack to {args.thumbs_out} ({t_mb:.2f} MB)")
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pytest
 
-from facefind.config import CULRAV_25_NPZ_PATH, DEMO_INDEX_PATH, LEGACY_ENGINE, PRIMARY_ENGINE
+from facefind.config import CULRAV_25_NPZ_PATH, DEMO_INDEX_PATH, DEMO_SELFIE_PATH, LEGACY_ENGINE, PRIMARY_ENGINE
 from facefind.hero import build_live_pipeline_html
 from facefind.matcher import (
     FaceIndex,
@@ -23,11 +23,16 @@ from facefind.matcher import (
     split_folder_and_name,
 )
 from facefind.vision import (
+    assess_selfie_quality,
     build_matches_zip,
     decode_image_bytes,
     draw_face_box_overlay,
     encode_thumbnail_jpeg,
+    enhance_low_light_bgr,
+    init_thumbnail_db,
+    load_thumbnails_from_sqlite,
     resize_image_if_needed,
+    save_thumbnail_record,
 )
 
 
@@ -262,3 +267,36 @@ def test_live_pipeline_html_renders_all_stages():
         )
         assert "live-pipe-shell" in markup
         assert "12" in markup
+
+
+def test_sqlite_thumbnail_pack_roundtrip(tmp_path: Path):
+    db_path = tmp_path / "thumbs.db"
+    conn = init_thumbnail_db(db_path)
+    img = np.full((600, 800, 3), 90, dtype=np.uint8)
+    save_thumbnail_record(conn, r".\Culrav26\EventA\IMG_101.jpg", img)
+    save_thumbnail_record(conn, "./Culrav26/EventB/IMG_202.jpg", img)
+    conn.commit()
+    conn.close()
+
+    loaded = load_thumbnails_from_sqlite(db_path, ["./Culrav26/EventA/IMG_101.jpg", "./missing.jpg"])
+    assert list(loaded.keys()) == ["./Culrav26/EventA/IMG_101.jpg"]
+    assert 0 < len(loaded["./Culrav26/EventA/IMG_101.jpg"]) < 50_000
+
+
+def test_enhance_low_light_and_selfie_quality_gate():
+    dark = np.full((120, 160, 3), 15, dtype=np.uint8)
+    brightened = enhance_low_light_bgr(dark)
+    assert brightened.shape == dark.shape
+    assert brightened.dtype == np.uint8
+
+    ok, enc = cv2.imencode(".jpg", dark)
+    assert ok
+    blank_report = assess_selfie_quality(enc.tobytes())
+    assert blank_report["ok"] is False
+    assert blank_report["face_count"] == 0
+
+    if Path(DEMO_SELFIE_PATH).exists():
+        good_report = assess_selfie_quality(Path(DEMO_SELFIE_PATH).read_bytes())
+        assert good_report["ok"] is True
+        assert good_report["face_count"] >= 1
+        assert good_report["face_width"] >= 80

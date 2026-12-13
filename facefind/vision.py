@@ -1,10 +1,11 @@
-"""Image preprocessing, InsightFace SCRFD + ArcFace inference, box overlays, and ZIP export."""
+"""Image preprocessing, selfie quality gate, InsightFace inference, and SQLite preview store."""
 
 from __future__ import annotations
 
 import gc
 import io
 import os
+import sqlite3
 import warnings
 import zipfile
 from pathlib import Path
@@ -15,6 +16,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from facefind.config import (
+    ARCHIVE_PREVIEW_MAX_SIZE,
     DET_SIZE_DEFAULT,
     DET_SIZE_DENSE,
     INSIGHTFACE_DET_THRESH,
@@ -27,7 +29,7 @@ from facefind.config import (
     PRIMARY_ENGINE,
     THUMBNAIL_MAX_SIZE,
 )
-from facefind.matcher import FaceIndex, split_folder_and_name
+from facefind.matcher import FaceIndex, normalize_posix_path, split_folder_and_name
 
 warnings.filterwarnings("ignore", category=FutureWarning, module="insightface")
 
@@ -95,6 +97,62 @@ def encode_thumbnail_jpeg(
     return buf.getvalue()
 
 
+def enhance_low_light_bgr(image_bgr: np.ndarray) -> np.ndarray:
+    """Apply gentle CLAHE luminance enhancement for dark stage/concert photography."""
+    lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)
+    l_chan, a_chan, b_chan = cv2.split(lab)
+    clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
+    l_eq = clahe.apply(l_chan)
+    merged = cv2.merge((l_eq, a_chan, b_chan))
+    return cv2.cvtColor(merged, cv2.COLOR_LAB2BGR)
+
+
+def init_thumbnail_db(db_path: str | Path) -> sqlite3.Connection:
+    """Create or open a SQLite thumbnail archive storing tiny compressed preview JPEGs."""
+    path = Path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path))
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS thumbnails (file_path TEXT PRIMARY KEY, thumb BLOB NOT NULL)"
+    )
+    conn.commit()
+    return conn
+
+
+def save_thumbnail_record(conn: sqlite3.Connection, file_path: str, image_bgr: np.ndarray) -> None:
+    """Store a compact ~10-20 KB preview thumbnail for a given archive path."""
+    thumb = encode_thumbnail_jpeg(image_bgr, max_size=ARCHIVE_PREVIEW_MAX_SIZE, quality=72)
+    conn.execute(
+        "INSERT OR REPLACE INTO thumbnails (file_path, thumb) VALUES (?, ?)",
+        (normalize_posix_path(file_path), thumb),
+    )
+
+
+def load_thumbnails_from_sqlite(db_path: str | Path, paths: Sequence[str]) -> dict[str, bytes]:
+    """Fetch only the requested matched thumbnails from SQLite without loading the whole archive."""
+    path = Path(db_path)
+    if not path.exists() or not paths:
+        return {}
+
+    norm_paths = list({normalize_posix_path(p) for p in paths})
+    result: dict[str, bytes] = {}
+    conn = sqlite3.connect(str(path))
+    try:
+        chunk_size = 200
+        for i in range(0, len(norm_paths), chunk_size):
+            batch = norm_paths[i : i + chunk_size]
+            placeholders = ",".join("?" for _ in batch)
+            rows = conn.execute(
+                f"SELECT file_path, thumb FROM thumbnails WHERE file_path IN ({placeholders})",
+                batch,
+            ).fetchall()
+            for fpath, blob in rows:
+                result[fpath] = bytes(blob)
+    finally:
+        conn.close()
+    return result
+
+
 def draw_face_box_overlay(
     image_rgb: Image.Image,
     bbox_norm_or_px: Sequence[int] | None,
@@ -121,7 +179,7 @@ def draw_face_box_overlay(
     x2 = max(x1 + 1, min(w_cur - 1, x2))
     y2 = max(y1 + 1, min(h_cur - 1, y2))
 
-    accent = (255, 151, 41)  # BGR for #2997ff
+    accent = (255, 151, 41)
     thickness = max(2, int(round(min(w_cur, h_cur) / 220)))
     cv2.rectangle(bgr_arr, (x1, y1), (x2, y2), accent, thickness, lineType=cv2.LINE_AA)
 
@@ -170,7 +228,6 @@ def build_matches_zip(
                 if file_size <= 10 * 1024 * 1024 and written_bytes + file_size <= max_zip_bytes:
                     payload = Path(path).read_bytes()
                 else:
-                    # Downscale oversized local RAW-like JPEGs safely for zip export
                     img = load_image_from_path(path, max_side=MAX_IMAGE_SIDE)
                     payload = encode_thumbnail_jpeg(img, max_size=(1600, 1600), quality=90)
 
@@ -234,6 +291,9 @@ def _detect_insightface(
         face_app.prepare(ctx_id=-1, det_size=DET_SIZE_DENSE, det_thresh=max(0.30, INSIGHTFACE_DET_THRESH - 0.08))
         try:
             faces = face_app.get(image_bgr)
+            if not faces:
+                # Third fallback: CLAHE boost for dark stage/concert shadows
+                faces = face_app.get(enhance_low_light_bgr(image_bgr))
         finally:
             face_app.prepare(ctx_id=-1, det_size=DET_SIZE_DEFAULT, det_thresh=INSIGHTFACE_DET_THRESH)
 
@@ -242,6 +302,82 @@ def _detect_insightface(
         return float(max(0.0, bbox[2] - bbox[0]) * max(0.0, bbox[3] - bbox[1]))
 
     return sorted(faces, key=_bbox_area, reverse=True)
+
+
+def assess_selfie_quality(
+    raw_bytes: bytes,
+    loaded_engine: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Validate a selfie before search and return clear quality metrics & user tips."""
+    image = decode_image_bytes(raw_bytes, max_side=MAX_IMAGE_SIDE)
+    if loaded_engine is None:
+        loaded_engine = load_face_models(engine_name=PRIMARY_ENGINE)
+
+    if loaded_engine.get("engine") != PRIMARY_ENGINE:
+        return {
+            "ok": True,
+            "face_count": 1,
+            "face_width": 0,
+            "face_height": 0,
+            "file_kb": round(len(raw_bytes) / 1024.0, 1),
+            "warnings": [],
+            "message": "Selfie decoded and ready.",
+        }
+
+    faces = _detect_insightface(image, loaded_engine["app"], dense_fallback=True)
+    file_kb = round(len(raw_bytes) / 1024.0, 1)
+
+    if not faces:
+        return {
+            "ok": False,
+            "face_count": 0,
+            "face_width": 0,
+            "face_height": 0,
+            "file_kb": file_kb,
+            "warnings": ["No clear face detected."],
+            "message": "No face detected — try a brighter, front-facing selfie or use the Camera tab.",
+        }
+
+    primary = faces[0]
+    x1, y1, x2, y2 = [int(round(v)) for v in primary.bbox[:4]]
+    fw, fh = max(1, x2 - x1), max(1, y2 - y1)
+    warnings_list: list[str] = []
+
+    if fw < 80 or fh < 80:
+        warnings_list.append(
+            f"Small face region ({fw}×{fh} px, {file_kb} KB) — avoid compressed profile icons for best accuracy."
+        )
+    elif file_kb < 35.0:
+        warnings_list.append(
+            f"Heavily compressed image ({file_kb} KB) — adding a crisp camera snap or side-angle selfie helps!"
+        )
+
+    if len(faces) > 1:
+        warnings_list.append(
+            f"Detected {len(faces)} faces in your selfie; automatically using the largest foreground face."
+        )
+
+    crop = image[max(0, y1) : min(image.shape[0], y2), max(0, x1) : min(image.shape[1], x2)]
+    if crop.size > 0:
+        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+        sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+        if sharpness < 35.0:
+            warnings_list.append("Selfie appears slightly blurry — sharper lighting improves stage matching.")
+
+    msg = (
+        f"Great selfie! Clear face locked ({fw}×{fh} px)."
+        if not warnings_list
+        else f"Face detected ({fw}×{fh} px), with tips to boost recall."
+    )
+    return {
+        "ok": True,
+        "face_count": len(faces),
+        "face_width": fw,
+        "face_height": fh,
+        "file_kb": file_kb,
+        "warnings": warnings_list,
+        "message": msg,
+    }
 
 
 def extract_faces_with_boxes(

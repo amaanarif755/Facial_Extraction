@@ -25,9 +25,11 @@ Natyamanch/
 Nukkad/
 Pratibimb/
 
-# Heavy precomputed festival embedding pickles (use compressed databases/*.npz for Cloud)
+# Heavy precomputed festival embedding pickles & thumbnail DBs
 *.pkl
 !sample_data/*.pkl
+*.db
+*.sqlite
 
 # DeepFace local weights cache (downloaded automatically at runtime)
 .deepface/
