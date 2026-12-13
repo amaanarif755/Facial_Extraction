@@ -1,4 +1,4 @@
-"""Image preprocessing, InsightFace SCRFD + ArcFace inference, and legacy fallback."""
+"""Image preprocessing, InsightFace SCRFD + ArcFace inference, box overlays, and ZIP export."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import gc
 import io
 import os
 import warnings
+import zipfile
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -26,11 +27,10 @@ from facefind.config import (
     PRIMARY_ENGINE,
     THUMBNAIL_MAX_SIZE,
 )
-from facefind.matcher import FaceIndex
+from facefind.matcher import FaceIndex, split_folder_and_name
 
 warnings.filterwarnings("ignore", category=FutureWarning, module="insightface")
 
-# Configure TensorFlow runtime cleanly in case legacy DeepFace fallback is invoked.
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
 os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
@@ -58,8 +58,6 @@ def decode_image_bytes(raw_bytes: bytes, max_side: int = MAX_IMAGE_SIDE) -> np.n
 
     try:
         with Image.open(io.BytesIO(raw_bytes)) as pil_img:
-            # For huge JPEGs (e.g. 25 MB DSLR), libjpeg draft() decodes at reduced DCT scale
-            # above max_side to avoid full 48 MP bitmap spikes while preserving full 1600px detail.
             if pil_img.format == "JPEG" and max(pil_img.size) > max_side * 2:
                 pil_img.draft("RGB", (max_side * 2, max_side * 2))
             pil_img = ImageOps.exif_transpose(pil_img).convert("RGB")
@@ -94,6 +92,95 @@ def encode_thumbnail_jpeg(
     pil_img.thumbnail(max_size)
     buf = io.BytesIO()
     pil_img.save(buf, format="JPEG", quality=quality, optimize=True)
+    return buf.getvalue()
+
+
+def draw_face_box_overlay(
+    image_rgb: Image.Image,
+    bbox_norm_or_px: Sequence[int] | None,
+    score_percent: float,
+    source_shape: tuple[int, int] | None = None,
+) -> Image.Image:
+    """Draw a clean Apple-blue bounding box and match % pill on a PIL RGB preview image."""
+    if bbox_norm_or_px is None or len(bbox_norm_or_px) != 4:
+        return image_rgb
+
+    rgb_arr = np.array(image_rgb, dtype=np.uint8)
+    bgr_arr = cv2.cvtColor(rgb_arr, cv2.COLOR_RGB2BGR)
+    h_cur, w_cur = bgr_arr.shape[:2]
+
+    x1, y1, x2, y2 = [int(v) for v in bbox_norm_or_px]
+    if source_shape is not None and source_shape[0] > 0 and source_shape[1] > 0:
+        sx = w_cur / float(source_shape[1])
+        sy = h_cur / float(source_shape[0])
+        x1, x2 = int(x1 * sx), int(x2 * sx)
+        y1, y2 = int(y1 * sy), int(y2 * sy)
+
+    x1 = max(0, min(w_cur - 1, x1))
+    y1 = max(0, min(h_cur - 1, y1))
+    x2 = max(x1 + 1, min(w_cur - 1, x2))
+    y2 = max(y1 + 1, min(h_cur - 1, y2))
+
+    accent = (255, 151, 41)  # BGR for #2997ff
+    thickness = max(2, int(round(min(w_cur, h_cur) / 220)))
+    cv2.rectangle(bgr_arr, (x1, y1), (x2, y2), accent, thickness, lineType=cv2.LINE_AA)
+
+    label = f"{score_percent:.0f}%"
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    font_scale = max(0.45, min(0.75, w_cur / 900.0))
+    (tw, th), baseline = cv2.getTextSize(label, font, font_scale, 1)
+    pill_y1 = max(0, y1 - th - baseline - 8)
+    pill_y2 = pill_y1 + th + baseline + 6
+    pill_x2 = min(w_cur - 1, x1 + tw + 12)
+    cv2.rectangle(bgr_arr, (x1, pill_y1), (pill_x2, pill_y2), accent, -1)
+    cv2.putText(
+        bgr_arr,
+        label,
+        (x1 + 6, pill_y2 - baseline - 2),
+        font,
+        font_scale,
+        (255, 255, 255),
+        1,
+        cv2.LINE_AA,
+    )
+
+    out_rgb = cv2.cvtColor(bgr_arr, cv2.COLOR_BGR2RGB)
+    return Image.fromarray(out_rgb)
+
+
+def build_matches_zip(
+    matches: Sequence[dict[str, Any]],
+    memory_thumbnails: dict[str, bytes] | None = None,
+    max_zip_bytes: int = 80 * 1024 * 1024,
+) -> bytes:
+    """Package matched photos into an in-memory ZIP archive within Cloud RAM limits."""
+    buf = io.BytesIO()
+    written_bytes = 0
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for rank, match in enumerate(matches, start=1):
+            path = match["path"]
+            _, fname = split_folder_and_name(path)
+            arcname = f"Rank_{rank:02d}_{fname}"
+
+            payload: bytes | None = None
+            if memory_thumbnails and path in memory_thumbnails:
+                payload = memory_thumbnails[path]
+            elif os.path.exists(path):
+                file_size = os.path.getsize(path)
+                if file_size <= 10 * 1024 * 1024 and written_bytes + file_size <= max_zip_bytes:
+                    payload = Path(path).read_bytes()
+                else:
+                    # Downscale oversized local RAW-like JPEGs safely for zip export
+                    img = load_image_from_path(path, max_side=MAX_IMAGE_SIDE)
+                    payload = encode_thumbnail_jpeg(img, max_size=(1600, 1600), quality=90)
+
+            if payload is None:
+                continue
+            if written_bytes + len(payload) > max_zip_bytes:
+                break
+            zf.writestr(arcname, payload)
+            written_bytes += len(payload)
+
     return buf.getvalue()
 
 
@@ -157,15 +244,15 @@ def _detect_insightface(
     return sorted(faces, key=_bbox_area, reverse=True)
 
 
-def extract_embeddings(
+def extract_faces_with_boxes(
     image: np.ndarray,
     loaded_engine: dict[str, Any] | None = None,
     engine_name: str = PRIMARY_ENGINE,
     enforce_detection: bool = True,
     use_tta: bool = False,
     dense_fallback: bool = True,
-) -> list[np.ndarray]:
-    """Detect faces in a BGR image and extract 512-D float32 facial embeddings."""
+) -> list[tuple[np.ndarray, list[int] | None]]:
+    """Detect faces in a BGR image and return (512-D embedding, [x1, y1, x2, y2]) pairs."""
     resized = resize_image_if_needed(image, max_side=MAX_IMAGE_SIDE)
 
     if loaded_engine is None:
@@ -191,7 +278,16 @@ def extract_embeddings(
             key=_face_area,
             reverse=True,
         )
-        return [np.asarray(item["embedding"], dtype=np.float32) for item in sorted_results]
+        out: list[tuple[np.ndarray, list[int] | None]] = []
+        for item in sorted_results:
+            area = item.get("facial_area") or {}
+            box = (
+                [int(area["x"]), int(area["y"]), int(area["x"] + area["w"]), int(area["y"] + area["h"])]
+                if all(k in area for k in ("x", "y", "w", "h"))
+                else None
+            )
+            out.append((np.asarray(item["embedding"], dtype=np.float32), box))
+        return out
 
     face_app = loaded_engine["app"]
     faces = _detect_insightface(resized, face_app, dense_fallback=dense_fallback)
@@ -200,16 +296,39 @@ def extract_embeddings(
             raise ValueError("No face could be detected in the provided photo. Try a clearer, well-lit photo.")
         return []
 
-    embeddings = [_l2_normalize(face.normed_embedding) for face in faces]
+    pairs: list[tuple[np.ndarray, list[int] | None]] = []
+    for face in faces:
+        box = [int(round(v)) for v in face.bbox[:4]]
+        pairs.append((_l2_normalize(face.normed_embedding), box))
 
-    if use_tta and embeddings:
+    if use_tta and pairs:
         flipped = cv2.flip(resized, 1)
         flip_faces = _detect_insightface(flipped, face_app, dense_fallback=False)
         if flip_faces:
-            tta_primary = _l2_normalize(embeddings[0] + _l2_normalize(flip_faces[0].normed_embedding))
-            embeddings[0] = tta_primary
+            tta_primary = _l2_normalize(pairs[0][0] + _l2_normalize(flip_faces[0].normed_embedding))
+            pairs[0] = (tta_primary, pairs[0][1])
 
-    return embeddings
+    return pairs
+
+
+def extract_embeddings(
+    image: np.ndarray,
+    loaded_engine: dict[str, Any] | None = None,
+    engine_name: str = PRIMARY_ENGINE,
+    enforce_detection: bool = True,
+    use_tta: bool = False,
+    dense_fallback: bool = True,
+) -> list[np.ndarray]:
+    """Detect faces in a BGR image and extract 512-D float32 facial embeddings."""
+    pairs = extract_faces_with_boxes(
+        image=image,
+        loaded_engine=loaded_engine,
+        engine_name=engine_name,
+        enforce_detection=enforce_detection,
+        use_tta=use_tta,
+        dense_fallback=dense_fallback,
+    )
+    return [vec for vec, _ in pairs]
 
 
 def extract_selfie_embeddings(
@@ -251,28 +370,32 @@ def index_uploaded_gallery(
     uploaded_files: Sequence[Any],
     loaded_engine: dict[str, Any] | None = None,
     max_files: int = MAX_CLOUD_GALLERY_FILES,
-    progress_callback: Callable[[int, int, str], None] | None = None,
-) -> tuple[FaceIndex, dict[str, bytes], list[str]]:
-    """Index uploaded group photos in memory using InsightFace SCRFD + ArcFace ONNX."""
+    progress_callback: Callable[[int, int, str, int], None] | None = None,
+) -> tuple[FaceIndex, dict[str, bytes], dict[str, tuple[int, int]], list[str], dict[str, Any]]:
+    """Index uploaded group photos in memory and return FaceIndex, thumbnails, shapes, skipped, stats."""
     if loaded_engine is None:
         loaded_engine = load_face_models(engine_name=PRIMARY_ENGINE)
 
     limited_files = list(uploaded_files)[:max_files]
     paths: list[str] = []
     vectors: list[np.ndarray] = []
+    bboxes: list[list[int] | None] = []
     thumbnails: dict[str, bytes] = {}
+    source_shapes: dict[str, tuple[int, int]] = {}
     skipped: list[str] = []
+
+    raw_bytes_total = 0
+    thumb_bytes_total = 0
 
     total = len(limited_files)
     for idx, file_obj in enumerate(limited_files, start=1):
         filename = getattr(file_obj, "name", f"photo_{idx}.jpg")
-        if progress_callback is not None:
-            progress_callback(idx, total, filename)
-
         try:
             file_obj.seek(0)
-            image = decode_image_bytes(file_obj.read(), max_side=MAX_IMAGE_SIDE)
-            faces = extract_embeddings(
+            raw_bytes = file_obj.read()
+            raw_bytes_total += len(raw_bytes)
+            image = decode_image_bytes(raw_bytes, max_side=MAX_IMAGE_SIDE)
+            pairs = extract_faces_with_boxes(
                 image,
                 loaded_engine=loaded_engine,
                 engine_name=PRIMARY_ENGINE,
@@ -280,17 +403,22 @@ def index_uploaded_gallery(
                 use_tta=False,
                 dense_fallback=True,
             )
-            if not faces:
+            if not pairs:
                 skipped.append(filename)
-                continue
-
-            thumbnails[filename] = encode_thumbnail_jpeg(image)
-            for vec in faces:
-                paths.append(filename)
-                vectors.append(vec)
+            else:
+                thumb_bytes = encode_thumbnail_jpeg(image)
+                thumbnails[filename] = thumb_bytes
+                thumb_bytes_total += len(thumb_bytes)
+                source_shapes[filename] = image.shape[:2]
+                for vec, box in pairs:
+                    paths.append(filename)
+                    vectors.append(vec)
+                    bboxes.append(box)
         except Exception:
             skipped.append(filename)
         finally:
+            if progress_callback is not None:
+                progress_callback(idx, total, filename, len(vectors))
             gc.collect()
 
     mat = (
@@ -298,4 +426,16 @@ def index_uploaded_gallery(
         if vectors
         else np.empty((0, 0), dtype=np.float32)
     )
-    return FaceIndex(paths=paths, embeddings=mat, engine=PRIMARY_ENGINE), thumbnails, skipped
+    stats = {
+        "photos_scanned": total,
+        "faces_detected": len(vectors),
+        "raw_mb": round(raw_bytes_total / (1024 * 1024), 2),
+        "optimized_mb": round(thumb_bytes_total / (1024 * 1024), 2),
+    }
+    return (
+        FaceIndex(paths=paths, embeddings=mat, engine=PRIMARY_ENGINE, bboxes=bboxes),
+        thumbnails,
+        source_shapes,
+        skipped,
+        stats,
+    )

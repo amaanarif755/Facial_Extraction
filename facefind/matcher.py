@@ -41,18 +41,17 @@ def infer_engine_from_embeddings(embeddings: np.ndarray, explicit_engine: str | 
     sample = embeddings[: min(32, embeddings.shape[0])]
     norms = np.linalg.norm(sample, axis=1)
     median_norm = float(np.median(norms)) if norms.size else 1.0
-    # InsightFace normed_embedding vectors are L2-normalized (~1.0);
-    # DeepFace ArcFace raw vectors typically have norms around 10-25.
     return PRIMARY_ENGINE if 0.90 <= median_norm <= 1.10 else LEGACY_ENGINE
 
 
 @dataclass
 class FaceIndex:
-    """Memory-efficient FAISS-backed index of face paths and L2-normalized float32 embeddings."""
+    """Memory-efficient FAISS-backed index of face paths, embeddings, and optional bboxes."""
 
     paths: list[str]
     embeddings: np.ndarray  # shape: (N, D), dtype: float32
     engine: str = PRIMARY_ENGINE
+    bboxes: list[list[int] | None] | None = None
     _faiss_index: Any = field(default=None, init=False, repr=False, compare=False)
 
     def __len__(self) -> int:
@@ -109,17 +108,20 @@ def _to_face_index(database: FaceIndex | Sequence[dict[str, Any]]) -> FaceIndex:
 
     paths: list[str] = []
     vectors: list[np.ndarray] = []
+    bboxes: list[list[int] | None] = []
     for entry in database:
         if isinstance(entry, dict) and "embedding" in entry and "file_path" in entry:
             paths.append(normalize_posix_path(entry["file_path"]))
             vectors.append(np.asarray(entry["embedding"], dtype=np.float32))
+            bboxes.append(entry.get("bbox"))
 
     if not vectors:
         return FaceIndex(paths=[], embeddings=np.empty((0, 0), dtype=np.float32), engine=PRIMARY_ENGINE)
 
     mat = np.ascontiguousarray(np.vstack(vectors), dtype=np.float32)
     engine = infer_engine_from_embeddings(mat)
-    return FaceIndex(paths=paths, embeddings=mat, engine=engine)
+    has_boxes = any(b is not None for b in bboxes)
+    return FaceIndex(paths=paths, embeddings=mat, engine=engine, bboxes=bboxes if has_boxes else None)
 
 
 def find_matches(
@@ -146,7 +148,6 @@ def find_matches(
             f"Embedding shape mismatch: query {queries.shape} vs index {index.embeddings.shape}"
         )
 
-    # Track zero-norm queries so they never produce false positive 1.0 distances
     q_norms = np.linalg.norm(queries, axis=1)
     valid_mask = q_norms > 0.0
     if not np.any(valid_mask):
@@ -163,14 +164,12 @@ def find_matches(
     search_k = n_total if n_total <= 5_000 else min(n_total, max(2_000, (top_n or 30) * 40))
     sims_mat, idx_mat = faiss_index.search(valid_queries, search_k)
 
-    # Aggregate best (lowest) cosine distance per candidate index across all selfie queries
     best_dist_by_idx: dict[int, float] = {}
     for q_row in range(sims_mat.shape[0]):
         for col in range(sims_mat.shape[1]):
             cand_idx = int(idx_mat[q_row, col])
             if cand_idx < 0:
                 continue
-            # Zero-norm stored embeddings get distance 1.0
             if float(np.linalg.norm(index.embeddings[cand_idx])) == 0.0:
                 dist = 1.0
             else:
@@ -194,11 +193,17 @@ def find_matches(
             continue
         if verify_paths and not os.path.exists(path):
             continue
+        bbox = (
+            index.bboxes[cand_idx]
+            if (index.bboxes is not None and cand_idx < len(index.bboxes))
+            else None
+        )
         unique_matches.append(
             {
                 "path": path,
                 "distance": float(dist),
                 "score_percent": round(max(0.0, 1.0 - float(dist)) * 100.0, 1),
+                "bbox": bbox,
             }
         )
         seen_paths.add(path)
@@ -277,12 +282,13 @@ def _load_npz_from_fileobj(file_obj: Any, source: str) -> FaceIndex:
         embeddings = np.ascontiguousarray(data["embeddings"], dtype=np.float32)
         paths = [normalize_posix_path(p) for p in data["paths"].tolist()]
         explicit_engine = str(data["engine"][0]) if "engine" in data and len(data["engine"]) > 0 else None
+        bboxes = data["bboxes"].tolist() if "bboxes" in data else None
 
     if len(paths) != embeddings.shape[0]:
         raise ValueError(f"Corrupt .npz index in {source}: path/embedding count mismatch.")
 
     engine = infer_engine_from_embeddings(embeddings, explicit_engine=explicit_engine)
-    return FaceIndex(paths=paths, embeddings=embeddings, engine=engine)
+    return FaceIndex(paths=paths, embeddings=embeddings, engine=engine, bboxes=bboxes)
 
 
 def load_face_index(db_path: str | Path) -> FaceIndex:
@@ -330,10 +336,12 @@ def save_npz_index(
     resolved_engine = engine or index.engine
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        out,
-        embeddings=index.embeddings.astype(np.float16),
-        paths=np.asarray(index.paths),
-        engine=np.asarray([resolved_engine]),
-    )
+    kwargs: dict[str, Any] = {
+        "embeddings": index.embeddings.astype(np.float16),
+        "paths": np.asarray(index.paths),
+        "engine": np.asarray([resolved_engine]),
+    }
+    if index.bboxes is not None and all(b is not None for b in index.bboxes):
+        kwargs["bboxes"] = np.asarray(index.bboxes, dtype=np.int32)
+    np.savez_compressed(out, **kwargs)
     return out

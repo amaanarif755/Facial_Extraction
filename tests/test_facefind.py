@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from facefind.config import CULRAV_25_NPZ_PATH, DEMO_INDEX_PATH, LEGACY_ENGINE, PRIMARY_ENGINE
+from facefind.hero import build_live_pipeline_html
 from facefind.matcher import (
     FaceIndex,
     cosine_distance,
@@ -21,7 +22,13 @@ from facefind.matcher import (
     save_npz_index,
     split_folder_and_name,
 )
-from facefind.vision import decode_image_bytes, encode_thumbnail_jpeg, resize_image_if_needed
+from facefind.vision import (
+    build_matches_zip,
+    decode_image_bytes,
+    draw_face_box_overlay,
+    encode_thumbnail_jpeg,
+    resize_image_if_needed,
+)
 
 
 def test_resize_image_if_needed_downscales_large_image():
@@ -218,3 +225,40 @@ def test_sample_and_culrav25_indices_are_valid():
         assert len(c25_idx) == 10305
         assert c25_idx.engine == LEGACY_ENGINE
         assert c25_idx.embeddings.shape == (10305, 512)
+
+
+def test_face_box_overlay_and_zip_export():
+    import io
+    import zipfile
+    from PIL import Image
+
+    img = Image.new("RGB", (320, 240), color=(30, 40, 50))
+    boxed = draw_face_box_overlay(img, [50, 40, 150, 160], score_percent=88.5, source_shape=(240, 320))
+    assert boxed.size == (320, 240)
+
+    buf = io.BytesIO()
+    boxed.save(buf, format="JPEG")
+    zip_bytes = build_matches_zip(
+        [{"path": "Desi Sync/photo_1.jpg", "distance": 0.2, "score_percent": 80.0}],
+        memory_thumbnails={"Desi Sync/photo_1.jpg": buf.getvalue()},
+    )
+    with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
+        assert zf.namelist() == ["Rank_01_photo_1.jpg"]
+
+
+def test_live_pipeline_html_renders_all_stages():
+    for stage in (1, 2, 3, 4, 5):
+        markup = build_live_pipeline_html(
+            stage,
+            {
+                "raw_mb": 24.5,
+                "optimized_mb": 1.1,
+                "photos_done": 3,
+                "photos_total": 5,
+                "faces_detected": 12,
+                "vectors_total": 12,
+                "search_ms": 1.4,
+            },
+        )
+        assert "live-pipe-shell" in markup
+        assert "12" in markup

@@ -1,6 +1,9 @@
-"""Apple-style kinetic hero and bottom interactive Neural Network deep-dive showcase."""
+"""Apple-style kinetic hero, live backend pipeline visualizer, and bottom Neural Network deep-dive."""
 
 from __future__ import annotations
+
+import html
+from typing import Any
 
 import streamlit.components.v1 as components
 
@@ -19,18 +22,16 @@ HERO_HTML = """
     background: transparent;
     color: #f5f5f7;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    overflow: hidden;
   }
 
   .stage {
     position: relative;
     width: 100%;
-    min-height: 355px;
     border-radius: 26px;
     background: radial-gradient(circle at 50% 0%, rgba(41,151,255,0.16), rgba(10,10,13,0.96) 62%);
     border: 1px solid rgba(255,255,255,0.10);
     overflow: hidden;
-    padding: 36px 40px 28px;
+    padding: 32px 36px 26px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -62,7 +63,6 @@ HERO_HTML = """
     backdrop-filter: blur(12px);
     font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.02em;
     color: #e5e5ea;
     opacity: 0;
     transform: translateY(14px);
@@ -77,12 +77,12 @@ HERO_HTML = """
   }
 
   h1 {
-    margin-top: 16px;
+    margin-top: 14px;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+    font-size: clamp(1.95rem, 4.2vw, 3.2rem);
     font-weight: 800;
     letter-spacing: -0.04em;
-    line-height: 1.05;
+    line-height: 1.06;
     background: linear-gradient(180deg, #ffffff 0%, #c7c7cc 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -92,9 +92,9 @@ HERO_HTML = """
   }
 
   .lead {
-    margin-top: 12px;
-    font-size: 16px;
-    line-height: 1.55;
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.5;
     color: #a1a1a6;
     max-width: 600px;
     opacity: 0;
@@ -107,15 +107,15 @@ HERO_HTML = """
     z-index: 2;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 24px;
+    gap: 10px;
+    margin-top: 22px;
   }
 
   .step-card {
     background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 16px;
-    padding: 13px 15px;
+    border-radius: 15px;
+    padding: 12px 13px;
     backdrop-filter: blur(18px);
     opacity: 0;
     transform: translateY(22px) scale(0.96);
@@ -135,7 +135,7 @@ HERO_HTML = """
   }
 
   .step-num {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
     color: #2997ff;
     letter-spacing: 0.06em;
@@ -145,14 +145,14 @@ HERO_HTML = """
   .step-name {
     margin-top: 4px;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     color: #f5f5f7;
   }
 
   .step-desc {
     margin-top: 3px;
-    font-size: 12px;
+    font-size: 11.5px;
     color: #86868b;
   }
 
@@ -165,7 +165,7 @@ HERO_HTML = """
   }
 
   @media (max-width: 720px) {
-    .stage { padding: 24px 20px; min-height: 430px; }
+    .stage { padding: 20px 18px; }
     .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
@@ -187,27 +187,39 @@ HERO_HTML = """
       <div class="step-card" style="transition-delay: 0.08s">
         <div class="step-num">Step 01</div>
         <div class="step-name">Add a Selfie</div>
-        <div class="step-desc">One clear photo of your face</div>
+        <div class="step-desc">Upload or snap with camera</div>
       </div>
       <div class="step-card" style="transition-delay: 0.16s">
         <div class="step-num">Step 02</div>
         <div class="step-name">Spot Every Face</div>
-        <div class="step-desc">Works in stage lights & crowds</div>
+        <div class="step-desc">Works in stage lights &amp; crowds</div>
       </div>
       <div class="step-card" style="transition-delay: 0.24s">
         <div class="step-num">Step 03</div>
         <div class="step-name">Match Angles</div>
-        <div class="step-desc">Finds side profiles & candids</div>
+        <div class="step-desc">Finds side profiles &amp; candids</div>
       </div>
       <div class="step-card" style="transition-delay: 0.32s">
         <div class="step-num">Step 04</div>
-        <div class="step-name">Grab Your Shots</div>
-        <div class="step-desc">Exact folder & file name ready</div>
+        <div class="step-name">Download Fast</div>
+        <div class="step-desc">One-click ZIP or exact filename</div>
       </div>
     </div>
   </div>
 
 <script>
+  function syncHeight() {
+    try {
+      if (window.frameElement) {
+        const h = document.documentElement.scrollHeight;
+        if (h > 100) window.frameElement.style.height = (h + 4) + 'px';
+      }
+    } catch (_) {}
+  }
+  const ro = new ResizeObserver(syncHeight);
+  ro.observe(document.body);
+  window.addEventListener('load', syncHeight);
+
   const cards = document.querySelectorAll('.step-card');
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add('visible'); });
@@ -219,7 +231,7 @@ HERO_HTML = """
   const stage = document.getElementById('stage');
   let w = 0, h = 0, mx = 0.5, my = 0.4, tx = 0.5, ty = 0.4;
 
-  const nodes = Array.from({ length: 30 }, (_, i) => ({
+  const nodes = Array.from({ length: 28 }, (_, i) => ({
     x: Math.random(),
     y: Math.random(),
     vx: (Math.random() - 0.5) * 0.0005,
@@ -234,6 +246,7 @@ HERO_HTML = """
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    syncHeight();
   }
   window.addEventListener('resize', resize);
   stage.addEventListener('mousemove', (e) => {
@@ -313,9 +326,8 @@ NEURAL_DEEP_DIVE_HTML = """
     border-radius: 26px;
     background: linear-gradient(180deg, rgba(16, 18, 26, 0.95) 0%, rgba(7, 8, 12, 0.98) 100%);
     border: 1px solid rgba(255, 255, 255, 0.09);
-    padding: 32px;
+    padding: 26px 28px;
     position: relative;
-    overflow: hidden;
   }
 
   .lab-header {
@@ -323,8 +335,8 @@ NEURAL_DEEP_DIVE_HTML = """
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
-    gap: 16px;
-    margin-bottom: 22px;
+    gap: 12px;
+    margin-bottom: 18px;
   }
 
   .lab-tag {
@@ -333,35 +345,35 @@ NEURAL_DEEP_DIVE_HTML = """
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #64d2ff;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
 
   .lab-title {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 1.75rem;
+    font-size: clamp(1.3rem, 2.5vw, 1.7rem);
     font-weight: 800;
     letter-spacing: -0.03em;
     color: #f5f5f7;
   }
 
   .lab-sub {
-    font-size: 13.5px;
+    font-size: 13px;
     color: #86868b;
     max-width: 560px;
-    margin-top: 6px;
-    line-height: 1.5;
+    margin-top: 5px;
+    line-height: 1.45;
   }
 
   .spec-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
 
   .spec-badge {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    padding: 6px 11px;
+    font-size: 10.5px;
+    padding: 5px 10px;
     border-radius: 999px;
     background: rgba(41, 151, 255, 0.10);
     border: 1px solid rgba(41, 151, 255, 0.28);
@@ -371,12 +383,12 @@ NEURAL_DEEP_DIVE_HTML = """
   .net-wrap {
     position: relative;
     width: 100%;
-    height: 230px;
-    border-radius: 20px;
+    height: 205px;
+    border-radius: 18px;
     background: radial-gradient(circle at 50% 50%, rgba(41,151,255,0.09), rgba(0,0,0,0.55) 75%);
     border: 1px solid rgba(255,255,255,0.08);
     overflow: hidden;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
 
   canvas#nn {
@@ -388,15 +400,15 @@ NEURAL_DEEP_DIVE_HTML = """
   .stage-tabs {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: 8px;
+    margin-bottom: 14px;
   }
 
   .stage-btn {
     text-align: left;
     cursor: pointer;
-    padding: 12px 13px;
-    border-radius: 14px;
+    padding: 10px 11px;
+    border-radius: 13px;
     background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.08);
     color: #a1a1a6;
@@ -417,63 +429,65 @@ NEURAL_DEEP_DIVE_HTML = """
 
   .sb-kicker {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 9.5px;
     color: #2997ff;
     letter-spacing: 0.08em;
   }
 
   .sb-title {
-    margin-top: 4px;
+    margin-top: 3px;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
   }
 
   .detail-panel {
-    border-radius: 18px;
+    border-radius: 16px;
     background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.08);
-    padding: 18px 22px;
+    padding: 16px 18px;
     display: grid;
-    grid-template-columns: 1.5fr 1fr;
-    gap: 20px;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 16px;
     align-items: center;
   }
 
   .dp-title {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     color: #ffffff;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
 
   .dp-text {
-    font-size: 13.5px;
-    line-height: 1.6;
+    font-size: 13px;
+    line-height: 1.55;
     color: #a1a1a6;
   }
 
   .dp-math {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11.5px;
-    line-height: 1.65;
+    font-size: 11px;
+    line-height: 1.6;
     color: #7dd3fc;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.48);
     border: 1px solid rgba(41, 151, 255, 0.22);
     border-radius: 12px;
-    padding: 12px 14px;
+    padding: 11px 13px;
+    overflow-x: auto;
   }
 
   @media (max-width: 820px) {
+    .lab-shell { padding: 18px 16px; }
+    .net-wrap { height: 170px; }
     .stage-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .detail-panel { grid-template-columns: 1fr; }
-    .lab-shell { padding: 20px; }
+    .detail-panel { grid-template-columns: 1fr; gap: 12px; }
   }
 </style>
 </head>
 <body>
-  <div class="lab-shell">
+  <div class="lab-shell" id="lab-shell">
     <div class="lab-header">
       <div>
         <div class="lab-tag">Under the Hood · Neural Architecture &amp; Vector Manifold</div>
@@ -527,20 +541,29 @@ NEURAL_DEEP_DIVE_HTML = """
   </div>
 
 <script>
+  function syncHeight() {
+    try {
+      if (window.frameElement) {
+        const h = document.getElementById('lab-shell').getBoundingClientRect().height;
+        if (h > 100) window.frameElement.style.height = Math.ceil(h + 8) + 'px';
+      }
+    } catch (_) {}
+  }
+
   const STAGES = [
     {
       title: "Stage 1 · EXIF Auto-Rotation & Adaptive Tensor Scaling",
-      text: "Raw 24–48 MP camera JPEGs are decoded with DCT draft scaling and EXIF orientation correction so sideways phone selfies stay upright. Images are normalized to <= 1600px on the longest side—cutting pixel load ~15x while keeping distant crowd faces sharp.",
+      text: "Raw 24–48 MP camera JPEGs are decoded with DCT draft scaling and EXIF orientation correction so sideways phone selfies stay upright. Images normalize to <= 1600px on the longest side—cutting pixel load ~15x while keeping distant crowd faces sharp.",
       math: "Input: X_raw ∈ ℝ^(H×W×3)\\nEXIF:  X' = Transpose(DraftJPEG(X_raw))\\nScale: s = min(1, 1600 / max(H, W))\\nOut:   X_in ∈ ℝ^(H'×W'×3)"
     },
     {
       title: "Stage 2 · SCRFD-10G Feature Pyramid + Dense Fallback",
-      text: "Sample and Computation Redistribution (SCRFD) scans multi-scale feature maps to detect faces across dramatic stage lighting and occlusion. If a crowded stage photo yields zero hits at 640x640, the engine automatically escalates to a 1024x1024 dense pass.",
+      text: "Sample and Computation Redistribution (SCRFD) scans multi-scale feature maps to detect faces across dramatic stage lighting and occlusion. If a crowded stage photo yields zero hits at 640x640, it automatically escalates to a 1024x1024 dense pass.",
       math: "Pass 1: det_size=(640, 640), τ=0.40\\nPass 2: det_size=(1024, 1024), τ=0.32\\nOutput: BBoxes + 5 facial landmarks"
     },
     {
       title: "Stage 3 · 5-Point Similarity Transform Alignment",
-      text: "Raw bounding boxes vary wildly with head tilt. Using the 5 detected landmarks (left/right eyes, nose tip, mouth corners), an optimal similarity transform warps every face into a canonical 112x112 frontal reference frame.",
+      text: "Raw bounding boxes vary wildly with head tilt. Using 5 detected landmarks (left/right eyes, nose tip, mouth corners), an optimal similarity transform warps every face into a canonical 112x112 frontal reference frame.",
       math: "M* = argmin || M · L_det - L_ref ||₂\\nCrop: I_face = WarpAffine(X_in, M*)\\nTensor: I_face ∈ ℝ^(112×112×3)"
     },
     {
@@ -567,11 +590,15 @@ NEURAL_DEEP_DIVE_HTML = """
     titleEl.textContent = STAGES[idx].title;
     textEl.innerHTML = STAGES[idx].text;
     mathEl.innerHTML = STAGES[idx].math.replaceAll('\\n', '<br/>');
+    syncHeight();
   }
   btns.forEach((b) => b.addEventListener('click', () => selectStage(Number(b.dataset.idx))));
   selectStage(0);
 
-  // Interactive animated Neural Network layer topology
+  const ro = new ResizeObserver(syncHeight);
+  ro.observe(document.getElementById('lab-shell'));
+  window.addEventListener('load', syncHeight);
+
   const canvas = document.getElementById('nn');
   const ctx = canvas.getContext('2d');
   const layers = [
@@ -598,13 +625,14 @@ NEURAL_DEEP_DIVE_HTML = """
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    syncHeight();
   }
   window.addEventListener('resize', resize);
   resize();
 
   function nodePos(layerIdx, nodeIdx) {
     const L = layers[layerIdx];
-    const padY = 36;
+    const padY = 30;
     const usableH = h - padY * 2;
     const step = L.count > 1 ? usableH / (L.count - 1) : 0;
     const y = L.count > 1 ? padY + nodeIdx * step : h / 2;
@@ -616,7 +644,6 @@ NEURAL_DEEP_DIVE_HTML = """
     tick += 0.02;
     ctx.clearRect(0, 0, w, h);
 
-    // Draw synaptic edges
     for (let li = 0; li < layers.length - 1; li++) {
       const aL = layers[li], bL = layers[li + 1];
       const highlightEdge = (li === activeLayer || li + 1 === activeLayer);
@@ -634,7 +661,6 @@ NEURAL_DEEP_DIVE_HTML = """
       }
     }
 
-    // Draw traveling signal pulses
     for (const p of pulses) {
       p.t += p.speed;
       if (p.t >= 1) {
@@ -654,12 +680,11 @@ NEURAL_DEEP_DIVE_HTML = """
       ctx.fill();
     }
 
-    // Draw neurons + layer labels
     for (let li = 0; li < layers.length; li++) {
       const isAct = li === activeLayer;
       for (let i = 0; i < layers[li].count; i++) {
         const pt = nodePos(li, i);
-        const pulseR = isAct ? 5.2 + Math.sin(tick * 2.2 + i) * 0.9 : 3.8;
+        const pulseR = isAct ? 5.0 + Math.sin(tick * 2.2 + i) * 0.9 : 3.6;
         if (isAct) {
           ctx.fillStyle = 'rgba(41, 151, 255, 0.22)';
           ctx.beginPath();
@@ -672,9 +697,9 @@ NEURAL_DEEP_DIVE_HTML = """
         ctx.fill();
       }
       ctx.fillStyle = isAct ? '#64d2ff' : '#86868b';
-      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.font = '600 10.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(layers[li].name, layers[li].x * w, h - 10);
+      ctx.fillText(layers[li].name, layers[li].x * w, h - 9);
     }
 
     requestAnimationFrame(animate);
@@ -686,11 +711,92 @@ NEURAL_DEEP_DIVE_HTML = """
 """
 
 
+def build_live_pipeline_html(active_stage: int, stats: dict[str, Any] | None = None) -> str:
+    """Return animated 4-stage HTML for the live inference pipeline (stages 1..4, or 5=complete)."""
+    s = stats or {}
+    raw_mb = s.get("raw_mb")
+    opt_mb = s.get("optimized_mb")
+    photos_done = s.get("photos_done", 0)
+    photos_total = s.get("photos_total", 0)
+    faces_found = s.get("faces_detected", 0)
+    vectors_total = s.get("vectors_total", faces_found)
+    search_ms = s.get("search_ms")
+    current_file = html.escape(str(s.get("current_file", "")))
+
+    if raw_mb is not None and opt_mb is not None:
+        stage1_detail = f"{raw_mb} MB → {opt_mb} MB optimized (1600px max)"
+    elif photos_total:
+        stage1_detail = f"EXIF orient &amp; scale · {photos_done}/{photos_total} ready"
+    else:
+        stage1_detail = "EXIF orient &amp; adaptive 1600px scale"
+
+    if photos_total:
+        stage2_detail = f"{faces_found} face(s) found across {photos_done}/{photos_total} photos"
+    elif current_file:
+        stage2_detail = f"Scanning {current_file}..."
+    else:
+        stage2_detail = "Scanning photos for all faces"
+
+    stage3_detail = (
+        f"5-point align + 512-D vectors ({faces_found} faces)"
+        if faces_found
+        else "5-point align + 512-D embedding"
+    )
+
+    if search_ms is not None:
+        stage4_detail = f"Scanned {vectors_total:,} vectors in {search_ms:.1f} ms"
+    elif vectors_total:
+        stage4_detail = f"Matching against {vectors_total:,} vectors..."
+    else:
+        stage4_detail = "FAISS cosine similarity match"
+
+    steps = [
+        ("Stage 01", "EXIF + Tensor Resize", stage1_detail),
+        ("Stage 02", "SCRFD Face Detection", stage2_detail),
+        ("Stage 03", "Align + ArcFace 512-D", stage3_detail),
+        ("Stage 04", "FAISS Vector Search", stage4_detail),
+    ]
+
+    cards_html = []
+    for idx, (kicker, name, detail) in enumerate(steps, start=1):
+        if active_stage > idx:
+            cls, status_txt = "lp-step done", "Complete"
+        elif active_stage == idx:
+            cls, status_txt = "lp-step active", "Running"
+        else:
+            cls, status_txt = "lp-step", "Queued"
+
+        cards_html.append(
+            f'<div class="{cls}">'
+            f'<div class="lp-status"><span class="lp-dot"></span>{kicker} · {status_txt}</div>'
+            f'<div class="lp-name">{name}</div>'
+            f'<div class="lp-detail">{detail}</div>'
+            f"</div>"
+        )
+
+    headline = (
+        "Pipeline Complete · Ready"
+        if active_stage >= 5
+        else f"Live AI Pipeline · {current_file or 'Processing...'}"
+    )
+    meta = f"{vectors_total:,} faces indexed" if vectors_total else "ONNX + FAISS"
+
+    return (
+        '<div class="live-pipe-shell">'
+        '<div class="live-pipe-head">'
+        f'<div class="live-pipe-title">{headline}</div>'
+        f'<div class="live-pipe-meta">{meta}</div>'
+        "</div>"
+        f'<div class="live-pipe-grid">{"".join(cards_html)}</div>'
+        "</div>"
+    )
+
+
 def render_apple_hero() -> None:
     """Render the user-friendly kinetic HTML5 canvas hero inside Streamlit."""
-    components.html(HERO_HTML, height=375, scrolling=False)
+    components.html(HERO_HTML, height=405, scrolling=False)
 
 
 def render_neural_deep_dive() -> None:
-    """Render the interactive bottom Neural Network architecture explorer."""
-    components.html(NEURAL_DEEP_DIVE_HTML, height=585, scrolling=False)
+    """Render the responsive bottom Neural Network architecture explorer without clipping."""
+    components.html(NEURAL_DEEP_DIVE_HTML, height=760, scrolling=False)
