@@ -18,6 +18,7 @@ from facefind.config import (
 )
 from facefind.matcher import (
     FaceIndex,
+    calibrate_threshold_for_engine,
     cosine_distance,
     find_matches,
     infer_engine_from_embeddings,
@@ -45,6 +46,7 @@ __all__ = [
     "MAX_IMAGE_SIDE",
     "MAX_SELFIE_FILES",
     "PRIMARY_ENGINE",
+    "calibrate_threshold_for_engine",
     "cosine_distance",
     "find_matches",
     "infer_engine_from_embeddings",

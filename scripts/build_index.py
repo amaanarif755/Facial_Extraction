@@ -52,6 +52,7 @@ def _process_image(task: tuple[str, bool]) -> tuple[str, list[np.ndarray], list[
             engine_name=PRIMARY_ENGINE,
             enforce_detection=False,
             dense_fallback=True,
+            group_mode=True,
         )
         vecs = [v for v, _ in pairs]
         boxes = [b for _, b in pairs]

@@ -44,6 +44,20 @@ def infer_engine_from_embeddings(embeddings: np.ndarray, explicit_engine: str | 
     return PRIMARY_ENGINE if 0.90 <= median_norm <= 1.10 else LEGACY_ENGINE
 
 
+def calibrate_threshold_for_engine(threshold: float, engine_name: str) -> float:
+    """Map UI slider threshold cleanly to the active model's calibrated cosine distance scale.
+
+    InsightFace ArcFace R50 produces ~0.00-0.24 similarity on strangers (>0.76 distance),
+    supporting 0.55-0.72 distances cleanly. Legacy DeepFace ArcFace clusters strangers tighter
+    around 0.62-0.70, so we remap to [0.44, 0.61] to prevent false-positive spikes.
+    """
+    if engine_name != LEGACY_ENGINE:
+        return float(threshold)
+    # Linear map: 0.55 -> 0.50, 0.66 -> 0.56, 0.72 -> 0.60 (clamped to [0.44, 0.61])
+    mapped = 0.50 + (float(threshold) - 0.55) * (0.10 / 0.17)
+    return round(max(0.44, min(0.61, mapped)), 4)
+
+
 @dataclass
 class FaceIndex:
     """Memory-efficient FAISS-backed index of face paths, embeddings, and optional bboxes."""

@@ -13,6 +13,7 @@ from facefind.config import CULRAV_25_NPZ_PATH, DEMO_INDEX_PATH, DEMO_SELFIE_PAT
 from facefind.hero import build_live_pipeline_html
 from facefind.matcher import (
     FaceIndex,
+    calibrate_threshold_for_engine,
     cosine_distance,
     find_matches,
     infer_engine_from_embeddings,
@@ -109,6 +110,15 @@ def test_infer_engine_from_embeddings():
     assert infer_engine_from_embeddings(unit) == PRIMARY_ENGINE
     assert infer_engine_from_embeddings(legacy) == LEGACY_ENGINE
     assert infer_engine_from_embeddings(unit, explicit_engine=LEGACY_ENGINE) == LEGACY_ENGINE
+
+
+def test_calibrate_threshold_for_engine():
+    assert calibrate_threshold_for_engine(0.66, PRIMARY_ENGINE) == 0.66
+    assert calibrate_threshold_for_engine(0.72, PRIMARY_ENGINE) == 0.72
+    # Legacy DeepFace ArcFace scales tighter to prevent false positives
+    assert 0.54 <= calibrate_threshold_for_engine(0.66, LEGACY_ENGINE) <= 0.58
+    assert calibrate_threshold_for_engine(0.72, LEGACY_ENGINE) <= 0.61
+    assert calibrate_threshold_for_engine(0.55, LEGACY_ENGINE) == 0.50
 
 
 def test_split_folder_and_name_handles_windows_and_posix_paths():

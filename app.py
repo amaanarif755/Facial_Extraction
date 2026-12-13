@@ -39,6 +39,7 @@ from facefind.hero import (
 )
 from facefind.matcher import (
     FaceIndex,
+    calibrate_threshold_for_engine,
     find_matches,
     load_face_index,
     split_folder_and_name,
@@ -273,7 +274,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         if (memory_thumbnails and m["path"] in memory_thumbnails) or os.path.exists(m["path"])
     ]
 
-    high_conf_cutoff = max(0.50, threshold_used - 0.10)
+    high_conf_cutoff = max(0.42, threshold_used - 0.10)
     high_conf = [m for m in filtered if m["distance"] <= high_conf_cutoff]
     possible = [m for m in filtered if m["distance"] > high_conf_cutoff]
 
@@ -655,11 +656,12 @@ def main() -> None:
                         )
 
                     pipe_box.markdown(build_live_pipeline_html(4, live_stats), unsafe_allow_html=True)
+                    effective_threshold = calibrate_threshold_for_engine(threshold, active_engine_name)
                     t_search0 = time.perf_counter()
                     matches = find_matches(
                         selfie_embeddings=selfie_vectors,
                         database=database,
-                        threshold=threshold,
+                        threshold=effective_threshold,
                         top_n=DEFAULT_MAX_RESULTS,
                         verify_paths=verify_paths,
                     )
@@ -681,7 +683,7 @@ def main() -> None:
                         st.session_state["last_results"] = {
                             "mode": mode,
                             "matches": matches,
-                            "threshold": threshold,
+                            "threshold": effective_threshold,
                             "memory_thumbnails": memory_thumbnails,
                             "source_shapes": source_shapes,
                             "pipeline_stats": live_stats,
