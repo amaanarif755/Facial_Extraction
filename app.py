@@ -1,10 +1,9 @@
-"""FaceFind — Mobile-first AI Event Photo Search with Guided 3-Angle Capture & Live Visualizer."""
+"""FaceFind — Clean AI Event Photo Search with Color-Shifting Neural Backdrop."""
 
 from __future__ import annotations
 
 import io
 import os
-import tempfile
 import time
 from typing import Any
 
@@ -18,6 +17,7 @@ from facefind.config import (
     CULRAV_26_NPZ_PATH,
     CULRAV_26_PKL_PATH,
     CULRAV_26_THUMBS_PATH,
+    DATABASES_DIR,
     DEFAULT_DB_PATH,
     DEMO_GALLERY_DIR,
     DEMO_INDEX_PATH,
@@ -40,7 +40,6 @@ from facefind.matcher import (
     FaceIndex,
     find_matches,
     load_face_index,
-    load_index_from_bytes,
     split_folder_and_name,
 )
 from facefind.styles import APPLE_CSS
@@ -59,7 +58,9 @@ from facefind.vision import (
 MODE_DEMO = "Demo Gallery"
 MODE_LIVE = "Live Search"
 MODE_CULRAV_25 = "Culrav '25"
-MODE_CULRAV_26 = "Culrav '26 / Custom"
+MODE_CULRAV_26 = "Culrav '26"
+
+DEFAULT_MAX_RESULTS = 40
 
 SENSITIVITY_PRESETS = {
     "Strict (Closest Matches Only)": 0.55,
@@ -78,7 +79,7 @@ st.markdown(APPLE_CSS, unsafe_allow_html=True)
 
 @st.cache_resource(show_spinner=False, max_entries=1)
 def get_cached_engine(engine_name: str) -> dict[str, Any]:
-    """Keep only the active AI engine in memory so Cloud stays fast and reliable."""
+    """Keep only the active AI engine in memory."""
     return load_face_models(engine_name=engine_name)
 
 
@@ -89,8 +90,8 @@ def get_cached_index(db_path: str) -> FaceIndex:
 
 
 def _render_selfie_guide() -> None:
-    """Display a clean, beginner-friendly visual guide for getting maximum match accuracy."""
-    with st.expander("✨ How to get the best matches (30-second guide)", expanded=False):
+    """Display a clean, beginner-friendly visual guide for getting the best matches."""
+    with st.expander("✨ Tips for the best matches", expanded=False):
         g1, g2, g3 = st.columns(3)
         with g1:
             st.markdown(
@@ -98,7 +99,7 @@ def _render_selfie_guide() -> None:
                 <div class="bento-card">
                   <div class="bento-kicker">Tip 01 · Clear Photo</div>
                   <div class="bento-title">Use a Crisp Selfie</div>
-                  <div class="bento-copy">Avoid tiny compressed WhatsApp profile icons (&lt;35 KB). A quick phone camera snap works best.</div>
+                  <div class="bento-copy">Avoid tiny compressed profile icons. A sharp phone photo or live camera snap works best.</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -108,8 +109,8 @@ def _render_selfie_guide() -> None:
                 """
                 <div class="bento-card">
                   <div class="bento-kicker">Tip 02 · Stage &amp; Drama</div>
-                  <div class="bento-title">Add Left &amp; Right Angles</div>
-                  <div class="bento-copy">Performing on stage? Adding optional side-angle selfies helps catch candids and dramatic expressions.</div>
+                  <div class="bento-title">Optional Extra Angles</div>
+                  <div class="bento-copy">Drop 1–3 photos of yourself (including a side look or smile) to catch candid stage moments.</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -146,7 +147,7 @@ def _render_bento_features() -> None:
             <div class="bento-card">
               <div class="bento-kicker">Angle Aware</div>
               <div class="bento-title">Catches Candid Shots</div>
-              <div class="bento-copy">Guided Front, Left, and Right selfie angles find your face across smiles, glasses, and side profiles.</div>
+              <div class="bento-copy">Recognizes your face across smiles, glasses, microphones, and side-profile expressions.</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -157,7 +158,7 @@ def _render_bento_features() -> None:
             <div class="bento-card">
               <div class="bento-kicker">Zero Scrolling</div>
               <div class="bento-title">One-Click ZIP &amp; Previews</div>
-              <div class="bento-copy">Preview matched shots immediately and download them in one ZIP or jump straight to the exact file name.</div>
+              <div class="bento-copy">Preview matched shots immediately and download them together or jump straight to the exact file name.</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -216,7 +217,6 @@ def _render_photo_grid(
 
 def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> None:
     all_matches: list[dict[str, Any]] = payload["matches"]
-    total_faces: int = payload["total_faces"]
     threshold_used: float = payload["threshold"]
     memory_thumbnails: dict[str, bytes] | None = payload.get("memory_thumbnails")
     source_shapes: dict[str, tuple[int, int]] | None = payload.get("source_shapes")
@@ -265,12 +265,6 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         st.info("No photos match the selected event folder filter.")
         return
 
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Photos Found", len(filtered))
-    m2.metric("Faces Checked", f"{total_faces:,}")
-    search_ms = pipeline_stats.get("search_ms")
-    m3.metric("Search Speed", f"{search_ms:.1f} ms" if search_ms is not None else "Instant")
-
     renderable = [
         m
         for m in filtered
@@ -286,19 +280,18 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         renderable_possible = [m for m in possible if m in renderable]
 
         if renderable_high:
-            st.markdown(f"#### High-Confidence Matches ({len(renderable_high)})")
+            st.markdown("#### Best Matches")
             _render_photo_grid(renderable_high, show_boxes_inline, memory_thumbnails, source_shapes)
 
         if renderable_possible:
             with st.expander(
-                f"Possible Matches — Low-Light & Side-Profile ({len(renderable_possible)})",
+                "More Possible Matches (Low-Light & Side Angles)",
                 expanded=(len(renderable_high) == 0),
             ):
                 _render_photo_grid(renderable_possible, show_boxes_inline, memory_thumbnails, source_shapes)
     else:
         st.info(
-            "📍 **Where to grab your HD photos:** Raw festival photos aren't stored directly on this web page, "
-            "so we've listed the exact **Event Folder** and **File Name** below. Copy any file name to grab it from the drive!"
+            "📍 **Where to grab your HD photos:** Copy any file name below to jump straight to the full-resolution photo in the drive."
         )
 
     st.divider()
@@ -325,7 +318,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
             )
         return rows
 
-    rows = _to_rows(high_conf, "High Confidence") + _to_rows(possible, "Possible (Side/Stage)")
+    rows = _to_rows(high_conf, "Best Match") + _to_rows(possible, "Possible Match")
     df = pd.DataFrame(rows)
     st.dataframe(df, width="stretch", hide_index=True)
 
@@ -345,7 +338,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
             zip_bytes = build_matches_zip(renderable, memory_thumbnails=memory_thumbnails)
             if zip_bytes:
                 st.download_button(
-                    label=f"📦 Download All Matches ({len(renderable)} photos .zip)",
+                    label="📦 Download All Matched Photos (.zip)",
                     data=zip_bytes,
                     file_name="facefind_matched_photos.zip",
                     mime="application/zip",
@@ -380,39 +373,14 @@ def _resolve_culrav25_path() -> str | None:
 
 
 def _resolve_culrav26_path() -> str | None:
-    if os.path.exists(CULRAV_26_NPZ_PATH):
-        return CULRAV_26_NPZ_PATH
-    if os.path.exists(CULRAV_26_PKL_PATH):
-        return CULRAV_26_PKL_PATH
-    return None
-
-
-def _load_archive_match_thumbs(
-    matches: list[dict[str, Any]],
-    thumbs_db_path: str | None,
-    uploaded_thumbs_file: Any | None,
-) -> dict[str, bytes] | None:
-    """Fetch only the matched preview thumbnails (~10-20 KB each) from a SQLite pack."""
-    matched_paths = [m["path"] for m in matches]
-    if not matched_paths:
-        return None
-
-    if uploaded_thumbs_file is not None:
-        uploaded_thumbs_file.seek(0)
-        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
-            tmp.write(uploaded_thumbs_file.read())
-            tmp_path = tmp.name
-        try:
-            thumbs = load_thumbnails_from_sqlite(tmp_path, matched_paths)
-            return thumbs or None
-        finally:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
-
-    if thumbs_db_path and os.path.exists(thumbs_db_path):
-        thumbs = load_thumbnails_from_sqlite(thumbs_db_path, matched_paths)
-        return thumbs or None
-
+    candidates = [
+        CULRAV_26_NPZ_PATH,
+        os.path.join(DATABASES_DIR, CULRAV_26_PKL_PATH),
+        CULRAV_26_PKL_PATH,
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
     return None
 
 
@@ -434,7 +402,7 @@ def main() -> None:
 
     with st.sidebar:
         st.markdown("## ⚙️ Search Settings")
-        st.caption("Optional fine-tuning for tricky stage lighting or side angles.")
+        st.caption("Optional fine-tuning for stage lighting or side angles.")
         preset = st.selectbox(
             "Match Mode",
             options=list(SENSITIVITY_PRESETS.keys()),
@@ -449,38 +417,28 @@ def main() -> None:
             step=0.01,
             help="Slide right to catch harder side-angles & dim stage lighting; slide left for stricter matches.",
         )
-        top_n = st.slider("Max photos to show", min_value=5, max_value=100, value=30)
         default_show_boxes = st.toggle("Show Detected Face Boxes by default", value=True)
 
     uploaded_gallery = None
-    uploaded_index_file = None
-    uploaded_thumbs_file = None
     use_sample_selfie = False
-    selfie_front = None
-    selfie_left = None
-    selfie_right = None
+    uploaded_selfies: list[Any] = []
     camera_photo = None
 
     with st.container(border=True):
         if mode == MODE_LIVE:
             st.markdown("#### 1. Add Group / Event Photos")
             uploaded_gallery = st.file_uploader(
-                f"Drop up to {MAX_CLOUD_GALLERY_FILES} event photos to scan",
+                "Drop event or group photos to scan",
                 type=["jpg", "jpeg", "png"],
                 accept_multiple_files=True,
-                help="Photos are resized cleanly while keeping facial details sharp.",
             )
         elif mode == MODE_CULRAV_25:
             col_a, col_b = st.columns([2, 1])
             with col_a:
                 if culrav25_path:
-                    st.success("🎉 Culrav '25 Archive ready — 10,305 festival faces indexed.")
+                    st.success("🎉 Culrav '25 photos are ready—upload a selfie below to find yours.")
                 else:
-                    uploaded_index_file = st.file_uploader(
-                        "Upload Culrav '25 photo index (.npz / .pkl)",
-                        type=["npz", "pkl"],
-                        accept_multiple_files=False,
-                    )
+                    st.warning("Culrav '25 archive is currently unavailable on this server.")
             with col_b:
                 st.link_button(
                     "☁️ Open Culrav '25 Drive",
@@ -490,32 +448,17 @@ def main() -> None:
                 )
         elif mode == MODE_CULRAV_26:
             if culrav26_path:
-                st.success("🚀 Culrav '26 Archive ready!")
+                st.success("🚀 Culrav '26 photos are live—drop your selfie below to find every shot!")
             else:
                 st.info(
-                    "🚀 **Culrav '26 Archive Portal:** Once Culrav '26 photos are edited and scanned with "
-                    "`scripts/build_index.py`, students will drop their selfie here to get exact folders, file names, "
-                    "and instant compressed preview cards before grabbing the 25–30 MB originals."
-                )
-            u1, u2 = st.columns(2)
-            with u1:
-                uploaded_index_file = st.file_uploader(
-                    "Upload saved photo index (.npz or .pkl)",
-                    type=["npz", "pkl"],
-                    accept_multiple_files=False,
-                )
-            with u2:
-                uploaded_thumbs_file = st.file_uploader(
-                    "Optional: Upload preview thumbnail pack (.db)",
-                    type=["db", "sqlite"],
-                    accept_multiple_files=False,
-                    help="Tiny ~10-20 KB previews per photo so students can visually verify matches.",
+                    "🚀 **Culrav '26 — Coming Soon:** Once Culrav '26 photography is edited and indexed, "
+                    "simply drop your selfie here to preview your photos and get exact file names."
                 )
 
         st.markdown("#### Add Your Selfie")
         _render_selfie_guide()
 
-        tab_upload, tab_camera = st.tabs(["📤 Guided Multi-Angle Upload", "📷 Take Selfie (Camera)"])
+        tab_upload, tab_camera = st.tabs(["📤 Upload Photo", "📷 Take Selfie (Camera)"])
 
         with tab_upload:
             if mode == MODE_DEMO:
@@ -530,36 +473,19 @@ def main() -> None:
                         st.image(DEMO_SELFIE_PATH, caption="Sample Stage Selfie", width=130)
 
             if not use_sample_selfie:
-                s1, s2, s3 = st.columns(3)
-                with s1:
-                    selfie_front = st.file_uploader(
-                        "1. Front Face (Required)",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_front_slot",
-                        help="Clear, well-lit photo looking forward.",
-                    )
-                with s2:
-                    selfie_left = st.file_uploader(
-                        "2. Left Angle (Optional Boost)",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_left_slot",
-                        help="Helps match left-facing stage & drama shots.",
-                    )
-                with s3:
-                    selfie_right = st.file_uploader(
-                        "3. Right / Candid (Optional Boost)",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_right_slot",
-                        help="Helps match right-facing or smiling shots.",
-                    )
+                uploaded_selfies = st.file_uploader(
+                    "Drop 1–3 photos of yourself (clear front shot + optional side/candid angles)",
+                    type=["jpg", "jpeg", "png"],
+                    accept_multiple_files=True,
+                    key="main_selfie_uploader",
+                ) or []
 
         with tab_camera:
             camera_photo = st.camera_input("Snap a crisp selfie right from your phone or webcam")
             if camera_photo is not None:
                 use_sample_selfie = False
 
-        # Live Selfie Quality Check as soon as user provides a front/camera photo
-        primary_check_file = camera_photo or selfie_front
+        primary_check_file = camera_photo or (uploaded_selfies[0] if uploaded_selfies else None)
         if primary_check_file is not None and not use_sample_selfie:
             try:
                 primary_check_file.seek(0)
@@ -587,9 +513,11 @@ def main() -> None:
                 with preview_cols[idx % len(preview_cols)]:
                     st.image(img_path, caption=os.path.basename(img_path), width="stretch")
 
-    target_selfie_files = [
-        f for f in (camera_photo, selfie_front, selfie_left, selfie_right) if f is not None
-    ]
+    target_selfie_files = []
+    if camera_photo is not None:
+        target_selfie_files.append(camera_photo)
+    if uploaded_selfies:
+        target_selfie_files.extend(uploaded_selfies)
 
     if search_clicked:
         valid_to_run = True
@@ -599,11 +527,11 @@ def main() -> None:
         elif mode == MODE_LIVE and not uploaded_gallery:
             st.warning("Please add at least 1 group or event photo above first.")
             valid_to_run = False
-        elif mode == MODE_CULRAV_25 and not culrav25_path and not uploaded_index_file:
-            st.error("Culrav '25 index file is missing. Please upload a `.npz` or `.pkl` file.")
+        elif mode == MODE_CULRAV_25 and not culrav25_path:
+            st.error("Culrav '25 archive is not configured on this server.")
             valid_to_run = False
-        elif mode == MODE_CULRAV_26 and not culrav26_path and not uploaded_index_file:
-            st.warning("Upload a `.npz` or `.pkl` archive above (or wait for Culrav '26 to go live).")
+        elif mode == MODE_CULRAV_26 and not culrav26_path:
+            st.info("Culrav '26 photos haven't been published yet—check back soon!")
             valid_to_run = False
         elif not use_sample_selfie and not target_selfie_files:
             st.warning("Please upload or snap a selfie above (or check the sample selfie in Demo Gallery).")
@@ -629,22 +557,14 @@ def main() -> None:
                     verify_paths = True
                     live_stats["faces_detected"] = len(database)
                     live_stats["vectors_total"] = len(database)
-                elif mode == MODE_CULRAV_25:
+                elif mode == MODE_CULRAV_25 and culrav25_path:
                     pipe_box.markdown(build_live_pipeline_html(1, live_stats), unsafe_allow_html=True)
-                    if culrav25_path:
-                        database = get_cached_index(culrav25_path)
-                    else:
-                        uploaded_index_file.seek(0)
-                        database = load_index_from_bytes(uploaded_index_file.read(), uploaded_index_file.name)
+                    database = get_cached_index(culrav25_path)
                     thumbs_db_candidate = CULRAV_25_THUMBS_PATH
                     live_stats["vectors_total"] = len(database)
-                elif mode == MODE_CULRAV_26:
+                elif mode == MODE_CULRAV_26 and culrav26_path:
                     pipe_box.markdown(build_live_pipeline_html(1, live_stats), unsafe_allow_html=True)
-                    if uploaded_index_file is not None:
-                        uploaded_index_file.seek(0)
-                        database = load_index_from_bytes(uploaded_index_file.read(), uploaded_index_file.name)
-                    else:
-                        database = get_cached_index(culrav26_path)  # type: ignore[arg-type]
+                    database = get_cached_index(culrav26_path)
                     thumbs_db_candidate = CULRAV_26_THUMBS_PATH
                     live_stats["vectors_total"] = len(database)
                 else:  # MODE_LIVE
@@ -716,31 +636,27 @@ def main() -> None:
                         selfie_embeddings=selfie_vectors,
                         database=database,
                         threshold=threshold,
-                        top_n=top_n,
+                        top_n=DEFAULT_MAX_RESULTS,
                         verify_paths=verify_paths,
                     )
                     live_stats["search_ms"] = (time.perf_counter() - t_search0) * 1000.0
                     pipe_box.empty()
 
-                    if memory_thumbnails is None and matches:
-                        memory_thumbnails = _load_archive_match_thumbs(
-                            matches,
-                            thumbs_db_path=thumbs_db_candidate,
-                            uploaded_thumbs_file=uploaded_thumbs_file,
-                        )
+                    if memory_thumbnails is None and matches and thumbs_db_candidate and os.path.exists(thumbs_db_candidate):
+                        thumbs = load_thumbnails_from_sqlite(thumbs_db_candidate, [m["path"] for m in matches])
+                        memory_thumbnails = thumbs or None
 
                     if not matches:
                         st.session_state.pop("last_results", None)
                         st.markdown(build_live_pipeline_html(5, live_stats), unsafe_allow_html=True)
                         st.info(
                             "No matches found with the current setting. "
-                            "Open **Search Settings** (top-left `>>`) and try **Wide Search**, or add Left/Right selfie angles."
+                            "Open **Search Settings** (top-left `>>`) and try **Wide Search**, or add another angle."
                         )
                     else:
                         st.session_state["last_results"] = {
                             "mode": mode,
                             "matches": matches,
-                            "total_faces": len(database),
                             "threshold": threshold,
                             "memory_thumbnails": memory_thumbnails,
                             "source_shapes": source_shapes,
@@ -759,8 +675,8 @@ def main() -> None:
 
     cached_res = st.session_state.get("last_results")
     if cached_res and cached_res.get("mode") == mode:
-        st.success(f"Found {len(cached_res['matches'])} photo(s) with you in them!")
-        _render_results(cached_res, top_n=top_n, show_boxes=default_show_boxes)
+        st.success(f"Found {len(cached_res['matches'])} matching photo(s)!")
+        _render_results(cached_res, top_n=DEFAULT_MAX_RESULTS, show_boxes=default_show_boxes)
     elif not search_clicked:
         _render_bento_features()
 
