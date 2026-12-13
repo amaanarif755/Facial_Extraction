@@ -821,7 +821,7 @@ def render_apple_hero() -> None:
         <div class="ff-hero-stage">
           <div class="ff-hero-top">
             <span class="ff-mhm-pill">MHM</span>
-            <span class="ff-eyebrow">Culrav Photo Search</span>
+            <span class="ff-eyebrow">Media House of MNNIT · Leftover Work</span>
           </div>
           <h1 class="ff-hero-title">Your fest photos,<br/><span class="ff-sky-accent">found in seconds.</span></h1>
           <p class="ff-hero-lead">
@@ -854,6 +854,92 @@ def render_apple_hero() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+def render_old_vs_new_section() -> None:
+    """Render a clean Apple-minimal comparison between v1 (Culrav '25) and v2 (FaceFind)."""
+    import pandas as pd
+    import streamlit as st
+
+    st.markdown("### From Culrav '25 Prototype to FaceFind v2")
+    st.caption(
+        "What changed under the hood between last year's local script and today's mobile-first cloud engine."
+    )
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Stage Recall (Pratibimb)", "10 / 14", delta="+900% vs single PFP")
+    k2.metric("Cloud RAM Footprint", "~299 MB", delta="-60% vs TensorFlow")
+    k3.metric("Vector Archive Size", "9.4 MB", delta="-79% vs 45.5 MB .pkl")
+    k4.metric("Search Latency", "~1 ms", delta="FAISS inner-product")
+
+    tab_simple, tab_specs = st.tabs(["✨ Simple Breakdown", "⚙️ Engineering Comparison"])
+
+    with tab_simple:
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown(
+                """
+                <div class="bento-card">
+                  <div class="bento-kicker">Last Year · v1 (Culrav '25)</div>
+                  <div class="bento-title">Local Laptop Prototype</div>
+                  <div class="bento-copy">
+                    • Used <b>MTCNN + TensorFlow ArcFace</b> (~750 MB RAM, too heavy for free Cloud).<br/>
+                    • Missed dark stage &amp; side-angle drama shots or skipped frames completely.<br/>
+                    • Compared vectors one-by-one in a Python loop over a <b>45.5 MB</b> pickle file.<br/>
+                    • Required running a local notebook with desktop popups and manual Drive copy-paste.
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with c2:
+            st.markdown(
+                """
+                <div class="bento-card" style="border-color: rgba(56, 189, 248, 0.35);">
+                  <div class="bento-kicker">Today · v2 (FaceFind Engine)</div>
+                  <div class="bento-title">Mobile-First Cloud Architecture</div>
+                  <div class="bento-copy">
+                    • Uses <b>SCRFD-10G + CLAHE dark-stage rescue</b>, detecting 24/24 faces across 14 stage photos.<br/>
+                    • Runs <b>ONNX ArcFace ResNet-50 + Flip TTA</b> in ~299 MB RAM with live selfie quality checks.<br/>
+                    • Compresses archives <b>~80% (9.4 MB .npz)</b> and searches via <b>FAISS</b> in ~1 ms.<br/>
+                    • Built for phones: camera selfie, live pipeline animation, bounding boxes &amp; 1-click ZIP.
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    with tab_specs:
+        df = pd.DataFrame(
+            [
+                {
+                    "Layer": "Face Detection",
+                    "v1 (Culrav '25)": "MTCNN (1024px single pass)",
+                    "v2 (FaceFind)": "SCRFD-10G (1600px + 1024² dense + CLAHE rescue)",
+                },
+                {
+                    "Layer": "Face Alignment & Embedding",
+                    "v1 (Culrav '25)": "DeepFace TF Keras ArcFace (~750 MB RAM)",
+                    "v2 (FaceFind)": "ONNX ArcFace R50 WebFace600K + Flip TTA (~299 MB RAM)",
+                },
+                {
+                    "Layer": "Query Robustness",
+                    "v1 (Culrav '25)": "Single raw photo embedding",
+                    "v2 (FaceFind)": "1–3 angle prototype fusion + EXIF fix + quality gate",
+                },
+                {
+                    "Layer": "Storage & Search",
+                    "v1 (Culrav '25)": "45.5 MB .pkl + linear Python loop",
+                    "v2 (FaceFind)": "9.4 MB float16 .npz + FAISS IndexFlatIP / IndexIVFFlat",
+                },
+                {
+                    "Layer": "Preview & Delivery",
+                    "v1 (Culrav '25)": "Local copy to My_Matches + Drive filename table",
+                    "v2 (FaceFind)": "SQLite preview packs + face boxes + 1-click .zip & .csv",
+                },
+            ]
+        )
+        st.dataframe(df, width="stretch", hide_index=True)
 
 
 def render_neural_deep_dive() -> None:

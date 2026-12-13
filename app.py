@@ -35,6 +35,7 @@ from facefind.hero import (
     build_live_pipeline_html,
     render_apple_hero,
     render_neural_deep_dive,
+    render_old_vs_new_section,
 )
 from facefind.matcher import (
     FaceIndex,
@@ -59,6 +60,7 @@ MODE_DEMO = "Demo Gallery"
 MODE_LIVE = "Live Search"
 MODE_CULRAV_25 = "Culrav '25"
 MODE_CULRAV_26 = "Culrav '26"
+MODE_COMPARE = "Old vs New"
 
 DEFAULT_MAX_RESULTS = 40
 
@@ -392,12 +394,12 @@ def main() -> None:
 
     render_apple_hero()
 
-    modes = [MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26]
+    modes = [MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26, MODE_COMPARE]
     if st.session_state.get("active_mode") not in modes:
         st.session_state["active_mode"] = MODE_DEMO
 
     st.markdown('<div class="ff-mode-bar-marker"></div>', unsafe_allow_html=True)
-    nav_cols = st.columns(4)
+    nav_cols = st.columns(5)
     for idx, label in enumerate(modes):
         with nav_cols[idx]:
             is_active = st.session_state["active_mode"] == label
@@ -411,6 +413,12 @@ def main() -> None:
                 st.rerun()
 
     mode = st.session_state["active_mode"]
+
+    if mode == MODE_COMPARE:
+        render_old_vs_new_section()
+        st.divider()
+        render_neural_deep_dive()
+        return
 
     uploaded_gallery = None
     use_sample_selfie = False

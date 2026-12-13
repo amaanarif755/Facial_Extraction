@@ -251,10 +251,10 @@ APPLE_CSS = """
         display: none !important;
     }
 
-    /* Mode Selector Pill Bar (4x1 on desktop, 2x2 on mobile, ZERO radio dots) */
+    /* Mode Selector Pill Bar (5x1 on desktop, clean wrapped rows on mobile) */
     div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
         display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
         gap: 8px !important;
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid var(--border-hairline);
@@ -263,10 +263,13 @@ APPLE_CSS = """
         margin-bottom: 14px;
         backdrop-filter: blur(22px);
     }
-    @media (max-width: 640px) {
+    @media (max-width: 720px) {
         div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 6px !important;
+        }
+        div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:last-child {
+            grid-column: span 2;
         }
     }
     div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
