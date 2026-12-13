@@ -1,4 +1,4 @@
-"""Pinterest-meets-Apple artistic MHM hero, live pipeline visualizer, and neural deep-dive."""
+"""Apple-minimal dark glass hero, live pipeline visualizer, and neural deep-dive."""
 
 from __future__ import annotations
 
@@ -15,12 +15,12 @@ HERO_HTML = """
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     background: transparent;
-    color: #f5f5f7;
+    color: #f8fafc;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
@@ -29,11 +29,11 @@ HERO_HTML = """
     width: 100%;
     border-radius: 26px;
     background:
-      radial-gradient(circle at 82% 16%, rgba(255, 214, 10, 0.13), transparent 46%),
-      radial-gradient(circle at 18% 0%, rgba(41, 151, 255, 0.18), rgba(10, 11, 18, 0.94) 64%);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+      radial-gradient(circle at 78% 12%, rgba(56, 189, 248, 0.14), transparent 48%),
+      radial-gradient(circle at 18% 0%, rgba(41, 151, 255, 0.16), rgba(9, 12, 20, 0.96) 66%);
+    border: 1px solid rgba(148, 163, 184, 0.16);
     overflow: hidden;
-    padding: 28px 34px 24px;
+    padding: 30px 34px 26px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -45,109 +45,79 @@ HERO_HTML = """
     width: 100%;
     height: 100%;
     pointer-events: none;
-    opacity: 0.72;
+    opacity: 0.70;
   }
 
-  /* Pinterest-style Editorial MHM Stamp & Animated Strikethrough */
   .editorial-top {
     position: relative;
     z-index: 2;
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 16px;
+    gap: 10px;
     margin-bottom: 18px;
     opacity: 0;
     transform: translateY(14px);
-    animation: riseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+    animation: riseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
   }
 
-  .mhm-sticker {
+  .mhm-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 7px 14px;
-    background: #ffd60a;
-    color: #09090b;
-    font-family: 'Space Grotesk', sans-serif;
+    padding: 5px 12px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    color: #7dd3fc;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-weight: 700;
-    font-size: 13.5px;
-    letter-spacing: 0.10em;
+    font-size: 12px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    border-radius: 8px;
-    transform: rotate(-2.2deg);
-    box-shadow: 0 8px 22px -6px rgba(255, 214, 10, 0.55), 3px 3px 0px rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    backdrop-filter: blur(12px);
   }
 
-  .strike-wrap {
-    position: relative;
-    display: inline-block;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: clamp(1.15rem, 2.3vw, 1.65rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #7c7c85;
-  }
-
-  .strike-line {
-    position: absolute;
-    left: -4px;
-    right: -4px;
-    top: 52%;
-    height: 3.5px;
-    border-radius: 4px;
-    background: linear-gradient(90deg, #ffd60a, #ff9f0a);
-    transform: rotate(-1.1deg) scaleX(0);
-    transform-origin: left center;
-    animation: strikeSweep 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
-    box-shadow: 0 0 12px rgba(255, 214, 10, 0.5);
-  }
-
-  .sarcastic-tag {
-    font-family: 'Playfair Display', Georgia, serif;
-    font-style: italic;
-    font-size: clamp(1.02rem, 1.8vw, 1.25rem);
-    color: #ffe57f;
+  .eyebrow-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: #94a3b8;
     letter-spacing: 0.01em;
   }
 
   .hero-content {
     position: relative;
     z-index: 2;
-    max-width: 780px;
+    max-width: 740px;
   }
 
   h1 {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: clamp(2.05rem, 4.4vw, 3.3rem);
     font-weight: 800;
     letter-spacing: -0.04em;
-    line-height: 1.06;
-    color: #f5f5f7;
+    line-height: 1.07;
+    color: #f8fafc;
     opacity: 0;
     transform: translateY(20px) scale(0.98);
-    animation: riseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+    animation: riseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
   }
 
-  h1 .serif-accent {
-    font-family: 'Playfair Display', Georgia, serif;
-    font-style: italic;
-    font-weight: 700;
-    background: linear-gradient(90deg, #ffd60a 0%, #ffffff 55%, #70c0ff 100%);
+  h1 .sky-accent {
+    background: linear-gradient(90deg, #e0f2fe 0%, #7dd3fc 48%, #38bdf8 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    padding-right: 4px;
   }
 
   .lead {
-    margin-top: 10px;
+    margin-top: 12px;
     font-size: 15px;
-    line-height: 1.55;
-    color: #a1a1a6;
-    max-width: 610px;
+    line-height: 1.6;
+    color: #94a3b8;
+    max-width: 630px;
     opacity: 0;
     transform: translateY(16px);
-    animation: riseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.30s forwards;
+    animation: riseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
   }
 
   .pipeline {
@@ -156,14 +126,14 @@ HERO_HTML = """
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
-    margin-top: 22px;
+    margin-top: 24px;
   }
 
   .step-card {
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(148, 163, 184, 0.14);
     border-radius: 15px;
-    padding: 12px 13px;
+    padding: 13px 14px;
     backdrop-filter: blur(18px);
     opacity: 0;
     transform: translateY(20px) scale(0.96);
@@ -178,14 +148,15 @@ HERO_HTML = """
 
   .step-card:hover {
     transform: translateY(-4px) scale(1.02);
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 214, 10, 0.48);
+    background: rgba(56, 189, 248, 0.08);
+    border-color: rgba(56, 189, 248, 0.42);
   }
 
   .step-num {
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 10.5px;
-    font-weight: 600;
-    color: #ffd60a;
+    font-weight: 700;
+    color: #7dd3fc;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -195,25 +166,22 @@ HERO_HTML = """
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 13.5px;
     font-weight: 700;
-    color: #f5f5f7;
+    color: #f8fafc;
   }
 
   .step-desc {
     margin-top: 3px;
     font-size: 11.5px;
-    color: #8e8e93;
+    color: #94a3b8;
   }
 
   @keyframes riseIn {
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
-  @keyframes strikeSweep {
-    to { transform: rotate(-1.1deg) scaleX(1); }
-  }
 
   @media (max-width: 720px) {
     .stage { padding: 20px 18px 18px; border-radius: 20px; }
-    .editorial-top { gap: 8px 10px; margin-bottom: 14px; }
+    .editorial-top { gap: 8px; margin-bottom: 14px; }
     .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
   }
 </style>
@@ -223,19 +191,15 @@ HERO_HTML = """
     <canvas id="mesh"></canvas>
 
     <div class="editorial-top">
-      <span class="mhm-sticker">MHM</span>
-      <span class="strike-wrap">
-        MHM Leftover Worker
-        <span class="strike-line"></span>
-      </span>
-      <span class="sarcastic-tag">Fixed it—so you don't scroll like an extra.</span>
+      <span class="mhm-pill">MHM</span>
+      <span class="eyebrow-label">Culrav Photo Search</span>
     </div>
 
     <div class="hero-content">
-      <h1>Your fest photos,<br/><span class="serif-accent">actually found.</span></h1>
+      <h1>Your fest photos,<br/><span class="sky-accent">found in seconds.</span></h1>
       <p class="lead">
-        Media House of MNNIT clicked thousands of frames and dropped a giant folder.
-        Upload one selfie—FaceFind hunts down every shot you're in within seconds.
+        Drop one selfie—FaceFind finds every photo you're in across thousands of fest frames
+        so you never have to scroll through endless folders. Sab lite hai.
       </p>
     </div>
 
@@ -290,8 +254,8 @@ HERO_HTML = """
   const nodes = Array.from({ length: 28 }, (_, i) => ({
     x: Math.random(),
     y: Math.random(),
-    vx: (Math.random() - 0.5) * 0.0005,
-    vy: (Math.random() - 0.5) * 0.0005,
+    vx: (Math.random() - 0.5) * 0.00048,
+    vy: (Math.random() - 0.5) * 0.00048,
     r: 1.4 + (i % 3) * 0.7
   }));
 
@@ -318,8 +282,8 @@ HERO_HTML = """
     ctx.clearRect(0, 0, w, h);
 
     const grad = ctx.createRadialGradient(w * mx, h * my, 10, w * mx, h * my, Math.max(w, h) * 0.48);
-    grad.addColorStop(0, 'rgba(41, 151, 255, 0.14)');
-    grad.addColorStop(0.5, 'rgba(255, 214, 10, 0.06)');
+    grad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+    grad.addColorStop(0.5, 'rgba(41, 151, 255, 0.05)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
@@ -340,7 +304,7 @@ HERO_HTML = """
         const by = b.y * h + (my - 0.5) * 14;
         const dist = Math.hypot(ax - bx, ay - by);
         if (dist < 130) {
-          ctx.strokeStyle = `rgba(112, 192, 255, ${(1 - dist / 130) * 0.20})`;
+          ctx.strokeStyle = `rgba(125, 211, 252, ${(1 - dist / 130) * 0.20})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(ax, ay);
@@ -348,7 +312,7 @@ HERO_HTML = """
           ctx.stroke();
         }
       }
-      ctx.fillStyle = i % 5 === 0 ? 'rgba(255, 214, 10, 0.65)' : 'rgba(245, 245, 247, 0.50)';
+      ctx.fillStyle = i % 5 === 0 ? 'rgba(125, 211, 252, 0.65)' : 'rgba(248, 250, 252, 0.48)';
       ctx.beginPath();
       ctx.arc(ax, ay, a.r, 0, Math.PI * 2);
       ctx.fill();

@@ -2,16 +2,15 @@
 
 APPLE_CSS = """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=JetBrains+Mono:wght@400;500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 
     :root {
         --bg-canvas: #03040a;
         --bg-glass: rgba(255, 255, 255, 0.04);
-        --border-hairline: rgba(255, 255, 255, 0.10);
-        --text-primary: #f5f5f7;
-        --text-secondary: #8e8e93;
-        --accent-blue: #2997ff;
-        --accent-yellow: #ffd60a;
+        --border-hairline: rgba(148, 163, 184, 0.14);
+        --text-primary: #f8fafc;
+        --text-secondary: #94a3b8;
+        --accent-blue: #38bdf8;
     }
 
     html, body, [class*="css"] {
@@ -55,7 +54,7 @@ APPLE_CSS = """
         z-index: 0;
         background-image:
             radial-gradient(rgba(125, 211, 252, 0.18) 1px, transparent 1px),
-            radial-gradient(rgba(255, 214, 10, 0.10) 1px, transparent 1px);
+            radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px);
         background-size: 46px 46px, 78px 78px;
         background-position: 0 0, 23px 37px;
         animation: neuralGridDrift 18s ease-in-out infinite;
@@ -83,7 +82,7 @@ APPLE_CSS = """
     .aurora-orb.b {
         width: 52vw; height: 52vw; max-width: 660px; max-height: 660px;
         top: 28%; right: -14%;
-        background: radial-gradient(circle, rgba(191, 90, 242, 0.34), rgba(255, 214, 10, 0.10) 58%, transparent 74%);
+        background: radial-gradient(circle, rgba(94, 92, 230, 0.32), rgba(56, 189, 248, 0.12) 58%, transparent 74%);
         animation: orbFloatB 19s ease-in-out infinite;
     }
     .aurora-orb.c {
