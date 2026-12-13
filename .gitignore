@@ -25,7 +25,7 @@ Natyamanch/
 Nukkad/
 Pratibimb/
 
-# Heavy precomputed festival embedding pickles (10k+ private faces)
+# Heavy precomputed festival embedding pickles (use compressed databases/*.npz for Cloud)
 *.pkl
 !sample_data/*.pkl
 

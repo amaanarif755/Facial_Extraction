@@ -1,6 +1,9 @@
 """FaceFind core package for face detection, embedding extraction, and similarity search."""
 
 from facefind.config import (
+    CULRAV_25_NPZ_PATH,
+    CULRAV_26_NPZ_PATH,
+    CULRAV_26_PKL_PATH,
     DEFAULT_DB_PATH,
     DEFAULT_THRESHOLD,
     DEMO_GALLERY_DIR,
@@ -12,20 +15,39 @@ from facefind.config import (
     MAX_SELFIE_FILES,
     MODEL_NAME,
 )
-from facefind.matcher import cosine_distance, find_matches, load_pickle_database
+from facefind.matcher import (
+    FaceIndex,
+    cosine_distance,
+    find_matches,
+    load_face_index,
+    load_index_from_bytes,
+    load_pickle_database,
+    normalize_posix_path,
+    save_npz_index,
+    split_folder_and_name,
+)
 
 __all__ = [
+    "CULRAV_25_NPZ_PATH",
+    "CULRAV_26_NPZ_PATH",
+    "CULRAV_26_PKL_PATH",
     "DEFAULT_DB_PATH",
     "DEFAULT_THRESHOLD",
     "DEMO_GALLERY_DIR",
     "DEMO_INDEX_PATH",
     "DEMO_SELFIE_PATH",
     "DETECTOR_BACKEND",
+    "FaceIndex",
     "MAX_CLOUD_GALLERY_FILES",
     "MAX_IMAGE_SIDE",
     "MAX_SELFIE_FILES",
     "MODEL_NAME",
     "cosine_distance",
     "find_matches",
+    "load_face_index",
+    "load_index_from_bytes",
     "load_pickle_database",
+    "normalize_posix_path",
+    "save_npz_index",
+    "split_folder_and_name",
 ]

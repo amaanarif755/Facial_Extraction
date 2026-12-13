@@ -11,6 +11,9 @@ import streamlit as st
 from PIL import Image
 
 from facefind.config import (
+    CULRAV_25_NPZ_PATH,
+    CULRAV_26_NPZ_PATH,
+    CULRAV_26_PKL_PATH,
     DEFAULT_DB_PATH,
     DEFAULT_THRESHOLD,
     DEMO_GALLERY_DIR,
@@ -23,7 +26,13 @@ from facefind.config import (
     ONEDRIVE_URL,
     THUMBNAIL_MAX_SIZE,
 )
-from facefind.matcher import find_matches, load_pickle_database
+from facefind.matcher import (
+    FaceIndex,
+    find_matches,
+    load_face_index,
+    load_index_from_bytes,
+    split_folder_and_name,
+)
 from facefind.styles import CUSTOM_CSS
 from facefind.vision import (
     extract_embeddings,
@@ -32,6 +41,12 @@ from facefind.vision import (
     load_face_models,
     load_image_from_path,
 )
+
+MODE_DEMO = "Demo Gallery (Built-in Sample)"
+MODE_LIVE = "Live Upload (Photos + Selfie)"
+MODE_UPLOAD_INDEX = "Upload Training Index (.pkl / .npz)"
+MODE_CULRAV_25 = "Culrav '25 (Pre-Trained Archive)"
+MODE_CULRAV_26 = "Culrav '26 (Pre-Trained Archive)"
 
 st.set_page_config(
     page_title="FaceFind — AI Event Photo Search",
@@ -48,10 +63,10 @@ def get_cached_models() -> dict[str, Any]:
     return load_face_models()
 
 
-@st.cache_data(show_spinner=False, max_entries=2)
-def get_cached_database(db_path: str) -> list[dict[str, Any]]:
-    """Load a precomputed embedding index from disk with bounded cache size."""
-    return load_pickle_database(db_path)
+@st.cache_data(show_spinner=False, max_entries=3)
+def get_cached_index(db_path: str) -> FaceIndex:
+    """Load a precomputed .npz or .pkl embedding index with bounded cache size."""
+    return load_face_index(db_path)
 
 
 def _render_results(
@@ -60,46 +75,61 @@ def _render_results(
     total_faces: int,
     memory_thumbnails: dict[str, bytes] | None = None,
 ) -> None:
-    """Render matched photo grid, summary stats, and downloadable results table."""
+    """Render matched photo previews (when available) plus folder/filename results table."""
     displayed = matches[:top_n]
     m1, m2, m3 = st.columns(3)
     m1.metric("Unique Photos Matched", len(matches))
     m2.metric("Showing Top Results", len(displayed))
     m3.metric("Faces Searched", f"{total_faces:,}")
 
-    cols = st.columns(4)
-    for idx, match in enumerate(displayed):
-        path = match["path"]
-        score = match["score_percent"]
-        with cols[idx % 4]:
-            try:
-                if memory_thumbnails and path in memory_thumbnails:
-                    st.image(memory_thumbnails[path], width="stretch")
-                    label_dir = "Uploaded"
-                else:
-                    with Image.open(path) as img:
-                        img.thumbnail(THUMBNAIL_MAX_SIZE)
-                        st.image(img.copy(), width="stretch")
-                    label_dir = os.path.basename(os.path.dirname(path)) or "Gallery"
-                st.caption(f"📂 {label_dir} | Match: {score}%")
-            except Exception:
-                st.warning(f"Could not render preview for `{os.path.basename(path)}`.")
+    renderable = [
+        m
+        for m in displayed
+        if (memory_thumbnails and m["path"] in memory_thumbnails) or os.path.exists(m["path"])
+    ]
+
+    if renderable:
+        cols = st.columns(4)
+        for idx, match in enumerate(renderable):
+            path = match["path"]
+            score = match["score_percent"]
+            folder_name, file_name = split_folder_and_name(
+                path,
+                default_folder="Uploaded" if (memory_thumbnails and path in memory_thumbnails) else "Gallery",
+            )
+            with cols[idx % 4]:
+                try:
+                    if memory_thumbnails and path in memory_thumbnails:
+                        st.image(memory_thumbnails[path], width="stretch")
+                        caption_folder = "Uploaded"
+                    else:
+                        with Image.open(path) as img:
+                            img.thumbnail(THUMBNAIL_MAX_SIZE)
+                            st.image(img.copy(), width="stretch")
+                        caption_folder = folder_name
+                    st.caption(f"📂 {caption_folder} / {file_name} | Match: {score}%")
+                except Exception:
+                    st.warning(f"Could not render preview for `{file_name}`.")
+    else:
+        st.info(
+            "📍 **Index-Only Match Mode (Cloud):** Raw festival images are not stored on the Cloud server, "
+            "so exact **Event / Folder** and **File Name** locations are listed below—copy any file name to grab the HD original."
+        )
 
     st.divider()
-    st.markdown("### 📋 Match Results Table")
+    st.markdown("### 📋 Where to Find Your Photos (Folder & File Name)")
     table_rows = []
     for rank, match in enumerate(displayed, start=1):
         path = match["path"]
-        folder_name = (
-            "Uploaded"
-            if (memory_thumbnails and path in memory_thumbnails)
-            else (os.path.basename(os.path.dirname(path)) or "Gallery")
-        )
+        if memory_thumbnails and path in memory_thumbnails:
+            folder_name, file_name = "Uploaded", os.path.basename(path)
+        else:
+            folder_name, file_name = split_folder_and_name(path)
         table_rows.append(
             {
                 "Rank": rank,
                 "Event / Folder": folder_name,
-                "File Name": os.path.basename(path),
+                "File Name": file_name,
                 "Cosine Distance": round(match["distance"], 4),
                 "Match Confidence": f"{match['score_percent']}%",
             }
@@ -128,13 +158,34 @@ def _list_demo_gallery_paths() -> list[str]:
     )
 
 
-def main() -> None:
-    local_db_available = os.path.exists(DEFAULT_DB_PATH)
-    demo_available = os.path.exists(DEMO_INDEX_PATH) and bool(_list_demo_gallery_paths())
+def _resolve_culrav25_path() -> str | None:
+    if os.path.exists(CULRAV_25_NPZ_PATH):
+        return CULRAV_25_NPZ_PATH
+    if os.path.exists(DEFAULT_DB_PATH):
+        return DEFAULT_DB_PATH
+    return None
 
-    mode_options = ["Demo Gallery (Built-in Sample)", "Live Upload (Group Photos + Selfie)"]
-    if local_db_available:
-        mode_options.append("Local Master Index (Full Fest Archive)")
+
+def _resolve_culrav26_path() -> str | None:
+    if os.path.exists(CULRAV_26_NPZ_PATH):
+        return CULRAV_26_NPZ_PATH
+    if os.path.exists(CULRAV_26_PKL_PATH):
+        return CULRAV_26_PKL_PATH
+    return None
+
+
+def main() -> None:
+    demo_available = os.path.exists(DEMO_INDEX_PATH) and bool(_list_demo_gallery_paths())
+    culrav25_path = _resolve_culrav25_path()
+    culrav26_path = _resolve_culrav26_path()
+
+    mode_options = [
+        MODE_DEMO,
+        MODE_LIVE,
+        MODE_UPLOAD_INDEX,
+        MODE_CULRAV_25,
+        MODE_CULRAV_26,
+    ]
 
     with st.sidebar:
         st.markdown(
@@ -148,10 +199,11 @@ def main() -> None:
         st.divider()
 
         uploaded_gallery = None
+        uploaded_index_file = None
         use_sample_selfie = False
         uploaded_selfies = None
 
-        if mode == "Demo Gallery (Built-in Sample)":
+        if mode == MODE_DEMO:
             st.markdown("### 🧪 Demo Target Selfie")
             use_sample_selfie = st.checkbox(
                 "Use built-in sample selfie",
@@ -167,7 +219,7 @@ def main() -> None:
                     accept_multiple_files=True,
                 )
 
-        elif mode == "Live Upload (Group Photos + Selfie)":
+        elif mode == MODE_LIVE:
             st.markdown("### 🖼️ 1. Upload Group Photos")
             uploaded_gallery = st.file_uploader(
                 f"Upload up to {MAX_CLOUD_GALLERY_FILES} event photos",
@@ -182,8 +234,54 @@ def main() -> None:
                 accept_multiple_files=True,
             )
 
-        else:
-            st.markdown("### 📸 Upload Target Selfie(s)")
+        elif mode == MODE_UPLOAD_INDEX:
+            st.markdown("### 📦 1. Upload Trained Index")
+            uploaded_index_file = st.file_uploader(
+                "Upload pre-trained .npz or .pkl face vectors",
+                type=["npz", "pkl"],
+                accept_multiple_files=False,
+                help="Generated locally via index_photos.ipynb or compressed with scripts/export_index.py.",
+            )
+            st.markdown("### 📸 2. Upload Target Selfie(s)")
+            uploaded_selfies = st.file_uploader(
+                f"Upload 1–{MAX_SELFIE_FILES} clear selfies",
+                type=["jpg", "jpeg", "png"],
+                accept_multiple_files=True,
+            )
+
+        elif mode == MODE_CULRAV_25:
+            st.markdown("### 🎉 Culrav '25 Archive")
+            if culrav25_path:
+                st.success("Pre-trained Culrav '25 face index loaded (10,305 faces).")
+            else:
+                st.warning("Built-in Culrav '25 index not found. Upload `.npz`/`.pkl` below:")
+                uploaded_index_file = st.file_uploader(
+                    "Upload Culrav '25 index (.npz / .pkl)",
+                    type=["npz", "pkl"],
+                    accept_multiple_files=False,
+                )
+            st.markdown("### 📸 Upload Your Selfie(s)")
+            uploaded_selfies = st.file_uploader(
+                f"Upload 1–{MAX_SELFIE_FILES} clear selfies",
+                type=["jpg", "jpeg", "png"],
+                accept_multiple_files=True,
+            )
+
+        else:  # MODE_CULRAV_26
+            st.markdown("### 🚀 Culrav '26 Archive")
+            if culrav26_path:
+                st.success("Pre-trained Culrav '26 face index ready!")
+            else:
+                st.info(
+                    "Culrav '26 photos will be indexed locally after the fest. "
+                    "You can also upload a `.npz`/`.pkl` index directly below to test."
+                )
+                uploaded_index_file = st.file_uploader(
+                    "Optional: Upload Culrav '26 index (.npz / .pkl)",
+                    type=["npz", "pkl"],
+                    accept_multiple_files=False,
+                )
+            st.markdown("### 📸 Upload Your Selfie(s)")
             uploaded_selfies = st.file_uploader(
                 f"Upload 1–{MAX_SELFIE_FILES} clear selfies",
                 type=["jpg", "jpeg", "png"],
@@ -191,7 +289,7 @@ def main() -> None:
             )
 
         st.markdown("### 🎯 Search Strictness")
-        top_n = st.slider("Max results to display", min_value=3, max_value=100, value=24)
+        top_n = st.slider("Max results to display", min_value=3, max_value=100, value=30)
         threshold = st.slider(
             "Cosine Distance Threshold (Recommended: 0.55–0.65)",
             min_value=MIN_THRESHOLD,
@@ -222,12 +320,12 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    if local_db_available and mode == "Local Master Index (Full Fest Archive)":
+    if mode == MODE_CULRAV_25:
         st.link_button("☁️ Open Culrav '25 OneDrive Archive", ONEDRIVE_URL, type="secondary")
 
     st.divider()
 
-    if mode == "Demo Gallery (Built-in Sample)" and demo_available:
+    if mode == MODE_DEMO and demo_available:
         with st.expander("👀 Preview Built-in Sample Festival Gallery", expanded=not search_clicked):
             demo_paths = _list_demo_gallery_paths()
             preview_cols = st.columns(min(4, max(1, len(demo_paths))))
@@ -235,17 +333,39 @@ def main() -> None:
                 with preview_cols[idx % len(preview_cols)]:
                     st.image(img_path, caption=os.path.basename(img_path), width="stretch")
 
+    if mode == MODE_CULRAV_26 and not culrav26_path and not uploaded_index_file:
+        st.info(
+            "🚀 **Culrav '26 Section Ready:** Once Culrav '26 photography is captured and indexed locally "
+            "via `index_photos.ipynb` + `scripts/export_index.py` into `databases/culrav_26_index.npz` "
+            "(or uploaded in the sidebar), students can drop a single selfie to get exact folder & file names."
+        )
+
     if not search_clicked:
-        st.info("👈 Choose a mode and selfie in the sidebar, then click **FIND MY FACE**.")
+        st.info("👈 Choose a mode and upload a selfie in the sidebar, then click **FIND MY FACE**.")
         return
 
     # --- VALIDATION ---
-    if mode == "Demo Gallery (Built-in Sample)" and not demo_available:
+    if mode == MODE_DEMO and not demo_available:
         st.error("Demo gallery assets are missing under `sample_data/`.")
         return
 
-    if mode == "Live Upload (Group Photos + Selfie)" and not uploaded_gallery:
+    if mode == MODE_LIVE and not uploaded_gallery:
         st.warning("Please upload at least 1 group/event photo to scan.")
+        return
+
+    if mode == MODE_UPLOAD_INDEX and not uploaded_index_file:
+        st.warning("Please upload a trained `.npz` or `.pkl` index file first.")
+        return
+
+    if mode == MODE_CULRAV_25 and not culrav25_path and not uploaded_index_file:
+        st.error("Culrav '25 index file is missing. Please upload a `.npz` or `.pkl` index in the sidebar.")
+        return
+
+    if mode == MODE_CULRAV_26 and not culrav26_path and not uploaded_index_file:
+        st.warning(
+            "Culrav '26 pre-trained vectors are not published yet. "
+            "Upload a `.npz`/`.pkl` index in the sidebar or add `databases/culrav_26_index.npz`."
+        )
         return
 
     if not use_sample_selfie and not uploaded_selfies:
@@ -258,16 +378,32 @@ def main() -> None:
 
     # --- EXECUTION ---
     try:
-        database: list[dict[str, Any]] = []
+        database: FaceIndex | list[dict[str, Any]]
         memory_thumbnails: dict[str, bytes] | None = None
-        verify_paths = True
+        verify_paths = False
 
-        if mode == "Demo Gallery (Built-in Sample)":
-            database = get_cached_database(DEMO_INDEX_PATH)
-        elif mode == "Local Master Index (Full Fest Archive)":
-            with st.spinner("Loading local master face index..."):
-                database = get_cached_database(DEFAULT_DB_PATH)
-        else:
+        if mode == MODE_DEMO:
+            database = get_cached_index(DEMO_INDEX_PATH)
+            verify_paths = True
+        elif mode == MODE_CULRAV_25:
+            with st.spinner("Loading Culrav '25 pre-trained facial vector archive..."):
+                if culrav25_path:
+                    database = get_cached_index(culrav25_path)
+                else:
+                    uploaded_index_file.seek(0)
+                    database = load_index_from_bytes(uploaded_index_file.read(), uploaded_index_file.name)
+        elif mode == MODE_CULRAV_26:
+            with st.spinner("Loading Culrav '26 pre-trained facial vector archive..."):
+                if culrav26_path and not uploaded_index_file:
+                    database = get_cached_index(culrav26_path)
+                else:
+                    uploaded_index_file.seek(0)
+                    database = load_index_from_bytes(uploaded_index_file.read(), uploaded_index_file.name)
+        elif mode == MODE_UPLOAD_INDEX:
+            with st.spinner(f"Loading trained index `{uploaded_index_file.name}`..."):
+                uploaded_index_file.seek(0)
+                database = load_index_from_bytes(uploaded_index_file.read(), uploaded_index_file.name)
+        else:  # MODE_LIVE
             if len(uploaded_gallery) > MAX_CLOUD_GALLERY_FILES:
                 st.warning(
                     f"Cloud memory limit: scanning the first {MAX_CLOUD_GALLERY_FILES} uploaded photos."
@@ -286,7 +422,6 @@ def main() -> None:
                 progress_callback=_on_progress,
             )
             progress_bar.empty()
-            verify_paths = False
 
             if skipped:
                 st.warning(f"Skipped {len(skipped)} file(s) with no detectable faces: {', '.join(skipped)}")

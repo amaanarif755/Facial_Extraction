@@ -19,6 +19,11 @@ MAX_SELFIE_FILES = 3
 THUMBNAIL_MAX_SIZE = (600, 600)
 
 DEFAULT_DB_PATH = "master_fest_database.pkl"
+DATABASES_DIR = "databases"
+CULRAV_25_NPZ_PATH = os.path.join(DATABASES_DIR, "culrav_25_index.npz")
+CULRAV_26_NPZ_PATH = os.path.join(DATABASES_DIR, "culrav_26_index.npz")
+CULRAV_26_PKL_PATH = "culrav_26_database.pkl"
+
 DEMO_DIR = "sample_data"
 DEMO_GALLERY_DIR = os.path.join(DEMO_DIR, "gallery")
 DEMO_SELFIE_PATH = os.path.join(DEMO_DIR, "demo_selfie.jpg")

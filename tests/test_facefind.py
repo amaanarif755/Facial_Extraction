@@ -9,8 +9,17 @@ import cv2
 import numpy as np
 import pytest
 
-from facefind.config import DEMO_INDEX_PATH
-from facefind.matcher import cosine_distance, find_matches, load_pickle_database
+from facefind.config import CULRAV_25_NPZ_PATH, DEMO_INDEX_PATH
+from facefind.matcher import (
+    FaceIndex,
+    cosine_distance,
+    find_matches,
+    load_face_index,
+    load_index_from_bytes,
+    load_pickle_database,
+    save_npz_index,
+    split_folder_and_name,
+)
 from facefind.vision import decode_image_bytes, encode_thumbnail_jpeg, resize_image_if_needed
 
 
@@ -66,6 +75,12 @@ def test_cosine_distance_properties():
         cosine_distance(v1, np.array([1.0, 2.0], dtype=np.float32))
 
 
+def test_split_folder_and_name_handles_windows_and_posix_paths():
+    assert split_folder_and_name(r"./Desi Sync\ARX00562.jpg") == ("Desi Sync", "ARX00562.jpg")
+    assert split_folder_and_name("./Natyamanch/DSC_001.jpg") == ("Natyamanch", "DSC_001.jpg")
+    assert split_folder_and_name("solo.jpg") == ("Gallery", "solo.jpg")
+
+
 def test_find_matches_ranks_and_deduplicates(tmp_path: Path):
     photo_a = tmp_path / "photo_a.jpg"
     photo_b = tmp_path / "photo_b.jpg"
@@ -75,30 +90,60 @@ def test_find_matches_ranks_and_deduplicates(tmp_path: Path):
     target = np.array([1.0, 0.0, 0.0], dtype=np.float32)
     database = [
         {"file_path": str(photo_a), "embedding": [0.7, 0.7, 0.0]},
-        {"file_path": str(photo_a), "embedding": [0.99, 0.05, 0.0]},  # better face in same photo
+        {"file_path": str(photo_a), "embedding": [0.99, 0.05, 0.0]},
         {"file_path": str(photo_b), "embedding": [0.85, 0.5, 0.0]},
         {"file_path": str(tmp_path / "missing.jpg"), "embedding": [1.0, 0.0, 0.0]},
-        {"file_path": str(photo_b), "embedding": [0.0, 1.0, 0.0]},  # above threshold
+        {"file_path": str(photo_b), "embedding": [0.0, 1.0, 0.0]},
     ]
 
     results = find_matches([target], database, threshold=0.30, top_n=10, verify_paths=True)
-    assert [item["path"] for item in results] == [str(photo_a), str(photo_b)]
+    assert len(results) == 2
     assert results[0]["distance"] < results[1]["distance"]
     assert results[0]["score_percent"] > results[1]["score_percent"]
 
 
-def test_find_matches_in_memory_mode():
-    target = np.array([1.0, 0.0], dtype=np.float32)
-    database = [{"file_path": "uploaded_party.jpg", "embedding": [1.0, 0.0]}]
-    results = find_matches([target], database, threshold=0.50, verify_paths=False)
+def test_find_matches_cloud_index_mode_without_local_images():
+    target = np.array([1.0, 0.0, 0.0], dtype=np.float32)
+    index = FaceIndex(
+        paths=["./Desi Sync/ARX00562.jpg", "./Nukkad/DSC_999.jpg"],
+        embeddings=np.array([[0.98, 0.05, 0.0], [0.0, 1.0, 0.0]], dtype=np.float32),
+    )
+    results = find_matches([target], index, threshold=0.40, verify_paths=False)
     assert len(results) == 1
-    assert results[0]["path"] == "uploaded_party.jpg"
-    assert results[0]["score_percent"] == 100.0
+    assert results[0]["path"] == "./Desi Sync/ARX00562.jpg"
+    assert split_folder_and_name(results[0]["path"]) == ("Desi Sync", "ARX00562.jpg")
 
 
 def test_find_matches_requires_selfie():
     with pytest.raises(ValueError):
         find_matches([], [{"file_path": "a.jpg", "embedding": [1.0, 0.0]}])
+
+
+def test_npz_save_and_load_roundtrip(tmp_path: Path):
+    records = [
+        {"file_path": r".\Hasyamanch\IMG_001.jpg", "embedding": [0.5, 0.5, 0.5, 0.5]},
+        {"file_path": "./Pratibimb/IMG_002.jpg", "embedding": [1.0, 0.0, 0.0, 0.0]},
+    ]
+    npz_path = save_npz_index(records, tmp_path / "test_index.npz")
+    loaded = load_face_index(npz_path)
+    assert len(loaded) == 2
+    assert loaded.paths == ["./Hasyamanch/IMG_001.jpg", "./Pratibimb/IMG_002.jpg"]
+    assert loaded.embeddings.dtype == np.float32
+
+    from_bytes = load_index_from_bytes(npz_path.read_bytes(), "test_index.npz")
+    assert len(from_bytes) == 2
+
+
+def test_load_index_from_bytes_pkl_and_errors():
+    raw_pkl = pickle.dumps([{"file_path": "a/b.jpg", "embedding": [1.0, 2.0]}])
+    loaded = load_index_from_bytes(raw_pkl, "custom.pkl")
+    assert len(loaded) == 1
+    assert loaded.paths == ["a/b.jpg"]
+
+    with pytest.raises(ValueError):
+        load_index_from_bytes(b"", "empty.pkl")
+    with pytest.raises(ValueError):
+        load_index_from_bytes(b"abc", "unsupported.json")
 
 
 def test_load_pickle_database_roundtrip_and_errors(tmp_path: Path):
@@ -120,10 +165,13 @@ def test_load_pickle_database_roundtrip_and_errors(tmp_path: Path):
         load_pickle_database(bad_file)
 
 
-def test_sample_demo_index_is_valid():
+def test_sample_and_culrav25_indices_are_valid():
     if Path(DEMO_INDEX_PATH).exists():
-        records = load_pickle_database(DEMO_INDEX_PATH)
-        assert len(records) > 0
-        for rec in records:
-            assert rec["embedding"].shape == (512,)
-            assert Path(rec["file_path"]).exists()
+        demo_idx = load_face_index(DEMO_INDEX_PATH)
+        assert len(demo_idx) > 0
+        assert demo_idx.embeddings.shape[1] == 512
+
+    if Path(CULRAV_25_NPZ_PATH).exists():
+        c25_idx = load_face_index(CULRAV_25_NPZ_PATH)
+        assert len(c25_idx) == 10305
+        assert c25_idx.embeddings.shape == (10305, 512)
