@@ -54,6 +54,20 @@ def test_decode_image_bytes_and_thumbnail():
     assert len(thumb) > 0
 
 
+def test_decode_image_bytes_respects_exif_orientation():
+    import io
+    from PIL import Image
+
+    pil_img = Image.new("RGB", (400, 200), color=(20, 120, 220))
+    exif = pil_img.getexif()
+    exif[274] = 6  # Orientation 6 = Rotate 90 CW (turns 400x200 into 200x400)
+    buf = io.BytesIO()
+    pil_img.save(buf, format="JPEG", exif=exif.tobytes())
+
+    decoded = decode_image_bytes(buf.getvalue())
+    assert decoded.shape[:2] == (400, 200)
+
+
 def test_decode_image_bytes_rejects_invalid():
     with pytest.raises(ValueError):
         decode_image_bytes(b"")

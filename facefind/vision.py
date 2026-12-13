@@ -11,7 +11,7 @@ from typing import Any, Callable, Sequence
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 from facefind.config import (
     DET_SIZE_DEFAULT,
@@ -52,29 +52,35 @@ def resize_image_if_needed(image: np.ndarray, max_side: int = MAX_IMAGE_SIDE) ->
 
 
 def decode_image_bytes(raw_bytes: bytes, max_side: int = MAX_IMAGE_SIDE) -> np.ndarray:
-    """Decode uploaded image bytes into a resized OpenCV BGR ndarray."""
+    """Decode uploaded image bytes safely using EXIF auto-rotation and JPEG draft scaling."""
     if not raw_bytes:
         raise ValueError("Uploaded file is empty.")
 
-    arr = np.frombuffer(raw_bytes, dtype=np.uint8)
-    image = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    if image is None or image.size == 0:
-        raise ValueError("Could not decode image bytes (unsupported or corrupt file).")
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as pil_img:
+            # For huge JPEGs (e.g. 25 MB DSLR), libjpeg draft() decodes at reduced DCT scale
+            # above max_side to avoid full 48 MP bitmap spikes while preserving full 1600px detail.
+            if pil_img.format == "JPEG" and max(pil_img.size) > max_side * 2:
+                pil_img.draft("RGB", (max_side * 2, max_side * 2))
+            pil_img = ImageOps.exif_transpose(pil_img).convert("RGB")
+            rgb = np.asarray(pil_img)
+    except Exception as exc:
+        raise ValueError("Could not decode image bytes (unsupported or corrupt file).") from exc
 
-    return resize_image_if_needed(image, max_side=max_side)
+    if rgb.size == 0:
+        raise ValueError("Could not decode image bytes (empty image).")
+
+    bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    return resize_image_if_needed(bgr, max_side=max_side)
 
 
 def load_image_from_path(image_path: str | Path, max_side: int = MAX_IMAGE_SIDE) -> np.ndarray:
-    """Read an image from disk and downscale it for fast inference."""
+    """Read an image from disk with EXIF auto-rotation and resize for fast inference."""
     path = Path(image_path)
     if not path.exists():
         raise FileNotFoundError(f"Image file not found: {path}")
 
-    image = cv2.imread(str(path))
-    if image is None or image.size == 0:
-        raise ValueError(f"Could not read image from {path}")
-
-    return resize_image_if_needed(image, max_side=max_side)
+    return decode_image_bytes(path.read_bytes(), max_side=max_side)
 
 
 def encode_thumbnail_jpeg(
@@ -138,7 +144,6 @@ def _detect_insightface(
 ) -> list[Any]:
     faces = face_app.get(image_bgr)
     if not faces and dense_fallback:
-        # Second pass at higher detector resolution catches small/distant stage faces
         face_app.prepare(ctx_id=-1, det_size=DET_SIZE_DENSE, det_thresh=max(0.30, INSIGHTFACE_DET_THRESH - 0.08))
         try:
             faces = face_app.get(image_bgr)
@@ -192,7 +197,7 @@ def extract_embeddings(
     faces = _detect_insightface(resized, face_app, dense_fallback=dense_fallback)
     if not faces:
         if enforce_detection:
-            raise ValueError("No face could be detected in the provided image.")
+            raise ValueError("No face could be detected in the provided photo. Try a clearer, well-lit photo.")
         return []
 
     embeddings = [_l2_normalize(face.normed_embedding) for face in faces]
@@ -230,11 +235,10 @@ def extract_selfie_embeddings(
             dense_fallback=True,
         )
         if not faces:
-            raise ValueError(f"No face detected in {getattr(file_obj, 'name', 'selfie')}.")
+            raise ValueError(f"Could not find a clear face in {getattr(file_obj, 'name', 'your selfie')}.")
         embeddings.append(faces[0])
         del image
 
-    # Add an averaged L2-normalized multi-selfie prototype for cross-angle stability
     if len(embeddings) >= 2 and active_engine == PRIMARY_ENGINE:
         prototype = _l2_normalize(np.mean(np.vstack(embeddings), axis=0))
         embeddings.append(prototype)
