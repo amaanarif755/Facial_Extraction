@@ -208,7 +208,7 @@ def main() -> None:
             use_sample_selfie = st.checkbox(
                 "Use built-in sample selfie",
                 value=os.path.exists(DEMO_SELFIE_PATH),
-                help="Tests FaceFind instantly with a synthetic sample selfie against the demo gallery.",
+                help="Tests FaceFind instantly with the built-in sample selfie against the demo gallery.",
             )
             if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
                 st.image(DEMO_SELFIE_PATH, caption="Built-in Sample Selfie", width=160)
