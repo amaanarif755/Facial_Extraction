@@ -390,16 +390,6 @@ def main() -> None:
     culrav25_path = _resolve_culrav25_path()
     culrav26_path = _resolve_culrav26_path()
 
-    st.markdown(
-        """
-        <div class="mhm-eyebrow">
-          <div><span class="mhm-tag">MHM Leftover Work</span> &nbsp;·&nbsp; <strong>Media House of MNNIT</strong> took the photos; my AI is doing the actual finding.</div>
-          <div>Because scrolling through Drive like a background NPC is optional.</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
     render_apple_hero()
 
     mode = st.radio(
@@ -409,25 +399,6 @@ def main() -> None:
         horizontal=True,
         label_visibility="collapsed",
     )
-
-    with st.sidebar:
-        st.markdown("## ⚙️ Search Settings")
-        st.caption("Optional fine-tuning for stage lighting or side angles.")
-        preset = st.selectbox(
-            "Match Mode",
-            options=list(SENSITIVITY_PRESETS.keys()),
-            index=1,
-        )
-        default_t = SENSITIVITY_PRESETS[preset]
-        threshold = st.slider(
-            "Search Flexibility",
-            min_value=MIN_THRESHOLD,
-            max_value=MAX_THRESHOLD,
-            value=default_t,
-            step=0.01,
-            help="Slide right to catch harder side-angles & dim stage lighting; slide left for stricter matches.",
-        )
-        default_show_boxes = st.toggle("Show Detected Face Boxes by default", value=True)
 
     uploaded_gallery = None
     use_sample_selfie = False
@@ -491,9 +462,32 @@ def main() -> None:
                 ) or []
 
         with tab_camera:
+            st.caption(
+                "Opened from WhatsApp or Instagram? If the camera stays blank, tap **⋮ → Open in Chrome / Safari** or use **Upload Photo**."
+            )
             camera_photo = st.camera_input("Snap a crisp selfie right from your phone or webcam")
             if camera_photo is not None:
                 use_sample_selfie = False
+
+        with st.expander("⚙️ Tune Match Sensitivity (Optional)", expanded=False):
+            t_col1, t_col2 = st.columns([2, 1])
+            with t_col1:
+                preset = st.selectbox(
+                    "Match Mode",
+                    options=list(SENSITIVITY_PRESETS.keys()),
+                    index=1,
+                )
+            with t_col2:
+                default_show_boxes = st.toggle("Show Face Boxes", value=True)
+
+            threshold = st.slider(
+                "Search Flexibility",
+                min_value=MIN_THRESHOLD,
+                max_value=MAX_THRESHOLD,
+                value=SENSITIVITY_PRESETS[preset],
+                step=0.01,
+                help="Slide right to catch harder side-angles & dim stage lighting; slide left for stricter matches.",
+            )
 
         primary_check_file = camera_photo or (uploaded_selfies[0] if uploaded_selfies else None)
         if primary_check_file is not None and not use_sample_selfie:
@@ -661,7 +655,7 @@ def main() -> None:
                         st.markdown(build_live_pipeline_html(5, live_stats), unsafe_allow_html=True)
                         st.info(
                             "No matches found with the current setting. "
-                            "Open **Search Settings** (top-left `>>`) and try **Wide Search**, or add another angle."
+                            "Tap **⚙️ Tune Match Sensitivity** above and try **Wide Search**, or add another angle."
                         )
                     else:
                         st.session_state["last_results"] = {

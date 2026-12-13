@@ -1,17 +1,17 @@
-"""Apple-inspired kinetic dark UI with full-page color-shifting neural aurora backdrop."""
+"""Apple + Pinterest editorial dark UI with full-page color-shifting backdrop and mobile polish."""
 
 APPLE_CSS = """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=JetBrains+Mono:wght@400;500&display=swap');
 
     :root {
         --bg-canvas: #03040a;
-        --bg-glass: rgba(255, 255, 255, 0.038);
+        --bg-glass: rgba(255, 255, 255, 0.04);
         --border-hairline: rgba(255, 255, 255, 0.10);
         --text-primary: #f5f5f7;
-        --text-secondary: #86868b;
+        --text-secondary: #8e8e93;
         --accent-blue: #2997ff;
-        --accent-indigo: #5e5ce6;
+        --accent-yellow: #ffd60a;
     }
 
     html, body, [class*="css"] {
@@ -20,7 +20,6 @@ APPLE_CSS = """
         -webkit-font-smoothing: antialiased;
     }
 
-    /* Full-page living color-shifting background */
     @keyframes auroraHue {
         0%   { filter: blur(110px) hue-rotate(0deg); }
         50%  { filter: blur(125px) hue-rotate(55deg); }
@@ -37,9 +36,9 @@ APPLE_CSS = """
         100% { transform: translate3d(8%, 6%, 0) scale(1.06); }
     }
     @keyframes neuralGridDrift {
-        0%   { background-position: 0px 0px, 0px 0px; opacity: 0.42; }
-        50%  { background-position: 48px 36px, -32px 24px; opacity: 0.65; }
-        100% { background-position: 0px 0px, 0px 0px; opacity: 0.42; }
+        0%   { background-position: 0px 0px, 0px 0px; opacity: 0.40; }
+        50%  { background-position: 48px 36px, -32px 24px; opacity: 0.62; }
+        100% { background-position: 0px 0px, 0px 0px; opacity: 0.40; }
     }
 
     .stApp {
@@ -47,7 +46,7 @@ APPLE_CSS = """
         overflow-x: hidden;
     }
 
-    /* Subtle animated neural dot/lattice matrix across the entire page */
+    /* Animated subtle neural lattice across the full viewport */
     .stApp::before {
         content: "";
         position: fixed;
@@ -56,13 +55,12 @@ APPLE_CSS = """
         z-index: 0;
         background-image:
             radial-gradient(rgba(125, 211, 252, 0.18) 1px, transparent 1px),
-            radial-gradient(rgba(167, 139, 250, 0.14) 1px, transparent 1px);
-        background-size: 46px 46px, 74px 74px;
+            radial-gradient(rgba(255, 214, 10, 0.10) 1px, transparent 1px);
+        background-size: 46px 46px, 78px 78px;
         background-position: 0 0, 23px 37px;
         animation: neuralGridDrift 18s ease-in-out infinite;
     }
 
-    /* Fixed color-shifting aurora ribbons behind all frosted surfaces */
     .aurora-backdrop {
         position: fixed;
         inset: 0;
@@ -74,18 +72,18 @@ APPLE_CSS = """
     .aurora-orb {
         position: absolute;
         border-radius: 50%;
-        opacity: 0.42;
+        opacity: 0.40;
     }
     .aurora-orb.a {
         width: 56vw; height: 56vw; max-width: 720px; max-height: 720px;
         top: -16%; left: -12%;
-        background: radial-gradient(circle, rgba(41, 151, 255, 0.48), rgba(94, 92, 230, 0.16) 55%, transparent 72%);
+        background: radial-gradient(circle, rgba(41, 151, 255, 0.46), rgba(94, 92, 230, 0.16) 55%, transparent 72%);
         animation: orbFloatA 16s ease-in-out infinite;
     }
     .aurora-orb.b {
         width: 52vw; height: 52vw; max-width: 660px; max-height: 660px;
         top: 28%; right: -14%;
-        background: radial-gradient(circle, rgba(191, 90, 242, 0.36), rgba(48, 209, 88, 0.12) 58%, transparent 74%);
+        background: radial-gradient(circle, rgba(191, 90, 242, 0.34), rgba(255, 214, 10, 0.10) 58%, transparent 74%);
         animation: orbFloatB 19s ease-in-out infinite;
     }
     .aurora-orb.c {
@@ -95,41 +93,29 @@ APPLE_CSS = """
         animation: orbFloatA 22s ease-in-out infinite reverse;
     }
 
-    /* Keep Streamlit foreground cleanly above aurora layer & trim empty top gap */
+    /* Keep Streamlit top header translucent so it never looks like an ugly black bar */
+    header[data-testid="stHeader"] {
+        background: rgba(3, 4, 10, 0.45) !important;
+        backdrop-filter: blur(14px);
+    }
+
     section.main > div, [data-testid="stAppViewContainer"] > section.main {
         position: relative;
         z-index: 1;
     }
-    .block-container {
-        padding-top: 1.6rem !important;
-    }
 
-    .mhm-eyebrow {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 8px 16px;
-        margin-bottom: 14px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        backdrop-filter: blur(18px);
-        font-size: 0.82rem;
-        color: #8e8e93;
+    /* Generous top clearance below stHeader so zero content ever clips under >> / Fork */
+    .block-container {
+        padding-top: 3.9rem !important;
+        padding-bottom: 2.5rem !important;
+        max-width: 1100px !important;
     }
-    .mhm-eyebrow strong {
-        color: #e5e5ea;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-    }
-    .mhm-eyebrow span.mhm-tag {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.72rem;
-        color: #70c0ff;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+    @media (max-width: 640px) {
+        .block-container {
+            padding-top: 3.6rem !important;
+            padding-left: 0.85rem !important;
+            padding-right: 0.85rem !important;
+        }
     }
 
     #MainMenu { visibility: hidden; }
@@ -142,55 +128,72 @@ APPLE_CSS = """
     }
 
     section[data-testid="stSidebar"] {
-        background: rgba(8, 10, 18, 0.86) !important;
+        background: rgba(8, 10, 18, 0.90) !important;
         backdrop-filter: blur(26px) saturate(180%);
         border-right: 1px solid var(--border-hairline);
     }
 
-    /* Hide Streamlit's verbose "50MB per file • JPG, PNG" subtext */
+    /* Hide verbose file size string inside file uploader */
     div[data-testid="stFileUploaderDropzoneInstructions"] small {
         display: none !important;
     }
 
-    /* Apple-style segmented pill radio bar */
-    div[data-testid="stRadio"] > div[role="radiogroup"] {
-        display: flex;
-        flex-wrap: wrap;
+    /* True Segmented Pill Bar (descendant selectors, hides radio dots cleanly) */
+    div[data-testid="stRadio"] div[role="radiogroup"] {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 8px;
-        background: rgba(255, 255, 255, 0.04);
+        width: 100%;
+        background: rgba(255, 255, 255, 0.045);
         border: 1px solid var(--border-hairline);
-        border-radius: 16px;
+        border-radius: 18px;
         padding: 6px;
-        margin-bottom: 12px;
-        backdrop-filter: blur(20px);
+        margin-bottom: 14px;
+        backdrop-filter: blur(22px);
     }
-    div[data-testid="stRadio"] > div[role="radiogroup"] > label {
-        flex: 1 1 auto;
-        justify-content: center;
-        border-radius: 11px;
-        padding: 8px 14px !important;
+    @media (max-width: 640px) {
+        div[data-testid="stRadio"] div[role="radiogroup"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+        }
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] label {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-height: 44px;
+        border-radius: 12px;
+        padding: 8px 10px !important;
         margin: 0 !important;
         background: transparent;
         border: 1px solid transparent;
-        transition: all 0.25s ease;
+        cursor: pointer;
+        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    div[data-testid="stRadio"] > div[role="radiogroup"] > label:hover {
+    div[data-testid="stRadio"] div[role="radiogroup"] label:hover {
         background: rgba(255, 255, 255, 0.07);
     }
-    div[data-testid="stRadio"] > div[role="radiogroup"] > label:has(input:checked) {
-        background: rgba(41, 151, 255, 0.18);
-        border-color: rgba(41, 151, 255, 0.50);
-        box-shadow: 0 4px 16px -6px rgba(41, 151, 255, 0.45);
+    div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
+        background: linear-gradient(135deg, rgba(41, 151, 255, 0.24), rgba(94, 92, 230, 0.20));
+        border-color: rgba(41, 151, 255, 0.55);
+        box-shadow: 0 6px 18px -6px rgba(41, 151, 255, 0.45);
     }
-    div[data-testid="stRadio"] > div[role="radiogroup"] > label > div:first-child {
-        display: none;
+    div[data-testid="stRadio"] div[role="radiogroup"] label > div:first-child {
+        display: none !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] label p {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 600 !important;
+        font-size: 0.90rem !important;
+        text-align: center !important;
+        margin: 0 !important;
     }
 
     /* Main-page frosted glass studio container */
     div[data-testid="stVerticalBlockBorderWrapper"] {
-        background: rgba(14, 16, 24, 0.62);
-        border: 1px solid rgba(255, 255, 255, 0.10) !important;
-        border-radius: 22px !important;
+        background: rgba(14, 16, 24, 0.64);
+        border: 1px solid rgba(255, 255, 255, 0.11) !important;
+        border-radius: 24px !important;
         backdrop-filter: blur(24px) saturate(160%);
     }
 
@@ -205,11 +208,6 @@ APPLE_CSS = """
     div[data-testid="stMetric"]:hover {
         transform: translateY(-4px);
         border-color: rgba(41, 151, 255, 0.42);
-    }
-    div[data-testid="stMetricValue"] {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        font-weight: 700 !important;
-        letter-spacing: -0.03em;
     }
 
     div[data-testid="stImage"] {
@@ -226,7 +224,7 @@ APPLE_CSS = """
     }
 
     div[data-testid="stExpander"] {
-        background: rgba(16, 18, 28, 0.65) !important;
+        background: rgba(16, 18, 28, 0.66) !important;
         border: 1px solid var(--border-hairline) !important;
         border-radius: 18px !important;
         backdrop-filter: blur(18px);
@@ -238,28 +236,31 @@ APPLE_CSS = """
         overflow: hidden;
     }
 
+    /* Mobile-friendly >=48px touch CTA button */
     .stButton > button[kind="primary"] {
+        min-height: 50px;
         background: linear-gradient(135deg, #2997ff 0%, #5e5ce6 55%, #bf5af2 100%);
         background-size: 200% 200%;
         color: #ffffff !important;
         font-family: 'Plus Jakarta Sans', sans-serif;
-        font-weight: 600;
-        font-size: 0.98rem;
+        font-weight: 700;
+        font-size: 1rem;
         letter-spacing: -0.01em;
         border: none;
         border-radius: 999px;
-        padding: 0.72rem 1.5rem;
-        box-shadow: 0 8px 26px -6px rgba(41, 151, 255, 0.55);
+        padding: 0.78rem 1.5rem;
+        box-shadow: 0 10px 28px -6px rgba(41, 151, 255, 0.55);
         transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background-position 0.4s ease;
     }
     .stButton > button[kind="primary"]:hover {
         transform: translateY(-2px) scale(1.01);
         background-position: 100% 50%;
-        box-shadow: 0 14px 34px -6px rgba(94, 92, 230, 0.7);
+        box-shadow: 0 14px 34px -6px rgba(94, 92, 230, 0.72);
         border: none;
     }
 
     .stDownloadButton > button, .stLinkButton > a {
+        min-height: 44px !important;
         border-radius: 999px !important;
         border: 1px solid var(--border-hairline) !important;
         background: rgba(255, 255, 255, 0.06) !important;
@@ -274,8 +275,8 @@ APPLE_CSS = """
     /* Native CSS Scroll-Driven Viewport Reveal */
     @keyframes appleReveal {
         0% {
-            opacity: 0.15;
-            transform: translateY(34px) scale(0.95);
+            opacity: 0.18;
+            transform: translateY(30px) scale(0.95);
         }
         100% {
             opacity: 1;
@@ -291,7 +292,7 @@ APPLE_CSS = """
         .bento-card {
             animation: appleReveal linear both;
             animation-timeline: view();
-            animation-range: entry 0% cover 24%;
+            animation-range: entry 0% cover 22%;
         }
     }
 
@@ -405,7 +406,7 @@ APPLE_CSS = """
         background: rgba(16, 18, 28, 0.60);
         border: 1px solid rgba(255, 255, 255, 0.10);
         border-radius: 20px;
-        padding: 22px 24px;
+        padding: 20px 22px;
         margin-bottom: 12px;
         backdrop-filter: blur(22px);
         transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
@@ -424,7 +425,7 @@ APPLE_CSS = """
     }
     .bento-title {
         font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 1.15rem;
+        font-size: 1.12rem;
         font-weight: 700;
         color: #f5f5f7;
         margin-bottom: 6px;

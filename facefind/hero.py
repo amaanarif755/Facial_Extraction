@@ -1,4 +1,4 @@
-"""Apple-style kinetic hero, live backend pipeline visualizer, and bottom Neural Network deep-dive."""
+"""Pinterest-meets-Apple artistic MHM hero, live pipeline visualizer, and neural deep-dive."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ HERO_HTML = """
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -28,10 +28,12 @@ HERO_HTML = """
     position: relative;
     width: 100%;
     border-radius: 26px;
-    background: radial-gradient(circle at 50% 0%, rgba(41,151,255,0.16), rgba(10,10,13,0.96) 62%);
-    border: 1px solid rgba(255,255,255,0.10);
+    background:
+      radial-gradient(circle at 82% 16%, rgba(255, 214, 10, 0.13), transparent 46%),
+      radial-gradient(circle at 18% 0%, rgba(41, 151, 255, 0.18), rgba(10, 11, 18, 0.94) 64%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
     overflow: hidden;
-    padding: 32px 36px 26px;
+    padding: 28px 34px 24px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -46,60 +48,106 @@ HERO_HTML = """
     opacity: 0.72;
   }
 
+  /* Pinterest-style Editorial MHM Stamp & Animated Strikethrough */
+  .editorial-top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-bottom: 18px;
+    opacity: 0;
+    transform: translateY(14px);
+    animation: riseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+  }
+
+  .mhm-sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: #ffd60a;
+    color: #09090b;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 13.5px;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    border-radius: 8px;
+    transform: rotate(-2.2deg);
+    box-shadow: 0 8px 22px -6px rgba(255, 214, 10, 0.55), 3px 3px 0px rgba(255, 255, 255, 0.22);
+  }
+
+  .strike-wrap {
+    position: relative;
+    display: inline-block;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.15rem, 2.3vw, 1.65rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #7c7c85;
+  }
+
+  .strike-line {
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 52%;
+    height: 3.5px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #ffd60a, #ff9f0a);
+    transform: rotate(-1.1deg) scaleX(0);
+    transform-origin: left center;
+    animation: strikeSweep 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+    box-shadow: 0 0 12px rgba(255, 214, 10, 0.5);
+  }
+
+  .sarcastic-tag {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-size: clamp(1.02rem, 1.8vw, 1.25rem);
+    color: #ffe57f;
+    letter-spacing: 0.01em;
+  }
+
   .hero-content {
     position: relative;
     z-index: 2;
-    max-width: 740px;
-  }
-
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.12);
-    backdrop-filter: blur(12px);
-    font-size: 12px;
-    font-weight: 500;
-    color: #e5e5ea;
-    opacity: 0;
-    transform: translateY(14px);
-    animation: riseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
-  }
-
-  .dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: #30d158;
-    box-shadow: 0 0 10px #30d158;
-    animation: pulse 2s ease-in-out infinite;
+    max-width: 780px;
   }
 
   h1 {
-    margin-top: 14px;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: clamp(1.95rem, 4.2vw, 3.2rem);
+    font-size: clamp(2.05rem, 4.4vw, 3.3rem);
     font-weight: 800;
     letter-spacing: -0.04em;
     line-height: 1.06;
-    background: linear-gradient(180deg, #ffffff 0%, #c7c7cc 100%);
+    color: #f5f5f7;
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+    animation: riseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+  }
+
+  h1 .serif-accent {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-weight: 700;
+    background: linear-gradient(90deg, #ffd60a 0%, #ffffff 55%, #70c0ff 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    opacity: 0;
-    transform: translateY(22px) scale(0.98);
-    animation: riseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards;
+    padding-right: 4px;
   }
 
   .lead {
     margin-top: 10px;
     font-size: 15px;
-    line-height: 1.5;
+    line-height: 1.55;
     color: #a1a1a6;
-    max-width: 600px;
+    max-width: 610px;
     opacity: 0;
-    transform: translateY(18px);
-    animation: riseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+    transform: translateY(16px);
+    animation: riseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.30s forwards;
   }
 
   .pipeline {
@@ -112,13 +160,13 @@ HERO_HTML = """
   }
 
   .step-card {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.09);
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     border-radius: 15px;
     padding: 12px 13px;
     backdrop-filter: blur(18px);
     opacity: 0;
-    transform: translateY(22px) scale(0.96);
+    transform: translateY(20px) scale(0.96);
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, background 0.3s ease;
   }
 
@@ -130,15 +178,15 @@ HERO_HTML = """
 
   .step-card:hover {
     transform: translateY(-4px) scale(1.02);
-    background: rgba(255,255,255,0.07);
-    border-color: rgba(41,151,255,0.45);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 214, 10, 0.48);
   }
 
   .step-num {
     font-size: 10.5px;
     font-weight: 600;
-    color: #2997ff;
-    letter-spacing: 0.06em;
+    color: #ffd60a;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
@@ -153,20 +201,20 @@ HERO_HTML = """
   .step-desc {
     margin-top: 3px;
     font-size: 11.5px;
-    color: #86868b;
+    color: #8e8e93;
   }
 
   @keyframes riseIn {
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
-  @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.45; transform: scale(0.85); }
+  @keyframes strikeSweep {
+    to { transform: rotate(-1.1deg) scaleX(1); }
   }
 
   @media (max-width: 720px) {
-    .stage { padding: 20px 18px; }
-    .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stage { padding: 20px 18px 18px; border-radius: 20px; }
+    .editorial-top { gap: 8px 10px; margin-bottom: 14px; }
+    .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
   }
 </style>
 </head>
@@ -174,12 +222,20 @@ HERO_HTML = """
   <div class="stage" id="stage">
     <canvas id="mesh"></canvas>
 
+    <div class="editorial-top">
+      <span class="mhm-sticker">MHM</span>
+      <span class="strike-wrap">
+        MHM Leftover Worker
+        <span class="strike-line"></span>
+      </span>
+      <span class="sarcastic-tag">Fixed it—so you don't scroll like an extra.</span>
+    </div>
+
     <div class="hero-content">
-      <div class="pill"><span class="dot"></span> FaceFind · Instant Event Photo Finder</div>
-      <h1>Your photos.<br/>Found in seconds.</h1>
+      <h1>Your fest photos,<br/><span class="serif-accent">actually found.</span></h1>
       <p class="lead">
-        Drop one quick selfie and let FaceFind scan thousands of festival moments for you—no more
-        scrolling endlessly through crowded drive folders.
+        Media House of MNNIT clicked thousands of frames and dropped a giant folder.
+        Upload one selfie—FaceFind hunts down every shot you're in within seconds.
       </p>
     </div>
 
@@ -211,13 +267,13 @@ HERO_HTML = """
   function syncHeight() {
     try {
       if (window.frameElement) {
-        const h = document.documentElement.scrollHeight;
-        if (h > 100) window.frameElement.style.height = (h + 4) + 'px';
+        const h = document.getElementById('stage').getBoundingClientRect().height;
+        if (h > 100) window.frameElement.style.height = Math.ceil(h + 6) + 'px';
       }
     } catch (_) {}
   }
   const ro = new ResizeObserver(syncHeight);
-  ro.observe(document.body);
+  ro.observe(document.getElementById('stage'));
   window.addEventListener('load', syncHeight);
 
   const cards = document.querySelectorAll('.step-card');
@@ -262,8 +318,8 @@ HERO_HTML = """
     ctx.clearRect(0, 0, w, h);
 
     const grad = ctx.createRadialGradient(w * mx, h * my, 10, w * mx, h * my, Math.max(w, h) * 0.48);
-    grad.addColorStop(0, 'rgba(41, 151, 255, 0.15)');
-    grad.addColorStop(0.5, 'rgba(94, 92, 230, 0.06)');
+    grad.addColorStop(0, 'rgba(41, 151, 255, 0.14)');
+    grad.addColorStop(0.5, 'rgba(255, 214, 10, 0.06)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
@@ -284,7 +340,7 @@ HERO_HTML = """
         const by = b.y * h + (my - 0.5) * 14;
         const dist = Math.hypot(ax - bx, ay - by);
         if (dist < 130) {
-          ctx.strokeStyle = `rgba(41, 151, 255, ${(1 - dist / 130) * 0.20})`;
+          ctx.strokeStyle = `rgba(112, 192, 255, ${(1 - dist / 130) * 0.20})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(ax, ay);
@@ -292,7 +348,7 @@ HERO_HTML = """
           ctx.stroke();
         }
       }
-      ctx.fillStyle = 'rgba(245, 245, 247, 0.50)';
+      ctx.fillStyle = i % 5 === 0 ? 'rgba(255, 214, 10, 0.65)' : 'rgba(245, 245, 247, 0.50)';
       ctx.beginPath();
       ctx.arc(ax, ay, a.r, 0, Math.PI * 2);
       ctx.fill();
@@ -558,8 +614,8 @@ NEURAL_DEEP_DIVE_HTML = """
     },
     {
       title: "Stage 2 · SCRFD-10G Feature Pyramid + Dense Fallback",
-      text: "Sample and Computation Redistribution (SCRFD) scans multi-scale feature maps to detect faces across dramatic stage lighting and occlusion. If a crowded stage photo yields zero hits at 640x640, it automatically escalates to a 1024x1024 dense pass.",
-      math: "Pass 1: det_size=(640, 640), τ=0.40\\nPass 2: det_size=(1024, 1024), τ=0.32\\nOutput: BBoxes + 5 facial landmarks"
+      text: "Sample and Computation Redistribution (SCRFD) scans multi-scale feature maps to detect faces across dramatic stage lighting and occlusion. If a crowded stage photo yields zero hits at 640x640, it automatically escalates to a 1024x1024 dense pass + CLAHE luminance boost.",
+      math: "Pass 1: det_size=(640, 640), τ=0.40\\nPass 2: det_size=(1024, 1024), τ=0.32\\nPass 3: CLAHE(L) luminance rescue"
     },
     {
       title: "Stage 3 · 5-Point Similarity Transform Alignment",
@@ -724,29 +780,29 @@ def build_live_pipeline_html(active_stage: int, stats: dict[str, Any] | None = N
     current_file = html.escape(str(s.get("current_file", "")))
 
     if raw_mb is not None and opt_mb is not None:
-        stage1_detail = f"{raw_mb} MB → {opt_mb} MB optimized (1600px max)"
+        stage1_detail = f"{raw_mb} MB → {opt_mb} MB optimized"
     elif photos_total:
-        stage1_detail = f"EXIF orient &amp; scale · {photos_done}/{photos_total} ready"
+        stage1_detail = f"Orient &amp; scale · {photos_done}/{photos_total} ready"
     else:
-        stage1_detail = "EXIF orient &amp; adaptive 1600px scale"
+        stage1_detail = "EXIF orient &amp; adaptive scale"
 
     if photos_total:
-        stage2_detail = f"{faces_found} face(s) found across {photos_done}/{photos_total} photos"
+        stage2_detail = f"{faces_found} face(s) spotted across {photos_done}/{photos_total}"
     elif current_file:
         stage2_detail = f"Scanning {current_file}..."
     else:
         stage2_detail = "Scanning photos for all faces"
 
     stage3_detail = (
-        f"5-point align + 512-D vectors ({faces_found} faces)"
+        f"Aligned &amp; mapped ({faces_found} faces)"
         if faces_found
         else "5-point align + 512-D embedding"
     )
 
     if search_ms is not None:
-        stage4_detail = f"Scanned {vectors_total:,} vectors in {search_ms:.1f} ms"
+        stage4_detail = f"Matched in {search_ms:.1f} ms"
     elif vectors_total:
-        stage4_detail = f"Matching against {vectors_total:,} vectors..."
+        stage4_detail = "Comparing facial geometry..."
     else:
         stage4_detail = "FAISS cosine similarity match"
 
@@ -779,7 +835,7 @@ def build_live_pipeline_html(active_stage: int, stats: dict[str, Any] | None = N
         if active_stage >= 5
         else f"Live AI Pipeline · {current_file or 'Processing...'}"
     )
-    meta = f"{vectors_total:,} faces indexed" if vectors_total else "ONNX + FAISS"
+    meta = "ONNX + FAISS"
 
     return (
         '<div class="live-pipe-shell">'
@@ -793,8 +849,8 @@ def build_live_pipeline_html(active_stage: int, stats: dict[str, Any] | None = N
 
 
 def render_apple_hero() -> None:
-    """Render the user-friendly kinetic HTML5 canvas hero inside Streamlit."""
-    components.html(HERO_HTML, height=405, scrolling=False)
+    """Render the Pinterest-meets-Apple MHM kinetic hero inside Streamlit."""
+    components.html(HERO_HTML, height=450, scrolling=False)
 
 
 def render_neural_deep_dive() -> None:
