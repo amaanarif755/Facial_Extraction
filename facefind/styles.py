@@ -95,10 +95,41 @@ APPLE_CSS = """
         animation: orbFloatA 22s ease-in-out infinite reverse;
     }
 
-    /* Keep Streamlit foreground cleanly above aurora layer */
+    /* Keep Streamlit foreground cleanly above aurora layer & trim empty top gap */
     section.main > div, [data-testid="stAppViewContainer"] > section.main {
         position: relative;
         z-index: 1;
+    }
+    .block-container {
+        padding-top: 1.6rem !important;
+    }
+
+    .mhm-eyebrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 16px;
+        margin-bottom: 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(18px);
+        font-size: 0.82rem;
+        color: #8e8e93;
+    }
+    .mhm-eyebrow strong {
+        color: #e5e5ea;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+    .mhm-eyebrow span.mhm-tag {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        color: #70c0ff;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
     }
 
     #MainMenu { visibility: hidden; }

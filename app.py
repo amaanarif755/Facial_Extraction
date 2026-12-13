@@ -390,6 +390,16 @@ def main() -> None:
     culrav25_path = _resolve_culrav25_path()
     culrav26_path = _resolve_culrav26_path()
 
+    st.markdown(
+        """
+        <div class="mhm-eyebrow">
+          <div><span class="mhm-tag">MHM Leftover Work</span> &nbsp;·&nbsp; <strong>Media House of MNNIT</strong> took the photos; my AI is doing the actual finding.</div>
+          <div>Because scrolling through Drive like a background NPC is optional.</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     render_apple_hero()
 
     mode = st.radio(
