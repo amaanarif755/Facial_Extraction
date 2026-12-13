@@ -1,4 +1,4 @@
-"""Apple + Pinterest editorial dark UI with full-page color-shifting backdrop and mobile polish."""
+"""Apple-minimal dark glass UI, auto-height hero CSS, and full-page color-shifting backdrop."""
 
 APPLE_CSS = """
 <style>
@@ -7,7 +7,7 @@ APPLE_CSS = """
     :root {
         --bg-canvas: #03040a;
         --bg-glass: rgba(255, 255, 255, 0.04);
-        --border-hairline: rgba(148, 163, 184, 0.14);
+        --border-hairline: rgba(148, 163, 184, 0.16);
         --text-primary: #f8fafc;
         --text-secondary: #94a3b8;
         --accent-blue: #38bdf8;
@@ -39,13 +39,16 @@ APPLE_CSS = """
         50%  { background-position: 48px 36px, -32px 24px; opacity: 0.62; }
         100% { background-position: 0px 0px, 0px 0px; opacity: 0.40; }
     }
+    @keyframes heroRiseIn {
+        from { opacity: 0; transform: translateY(18px) scale(0.98); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
 
     .stApp {
         background: #03040a;
         overflow-x: hidden;
     }
 
-    /* Animated subtle neural lattice across the full viewport */
     .stApp::before {
         content: "";
         position: fixed;
@@ -92,9 +95,8 @@ APPLE_CSS = """
         animation: orbFloatA 22s ease-in-out infinite reverse;
     }
 
-    /* Keep Streamlit top header translucent so it never looks like an ugly black bar */
     header[data-testid="stHeader"] {
-        background: rgba(3, 4, 10, 0.45) !important;
+        background: rgba(3, 4, 10, 0.50) !important;
         backdrop-filter: blur(14px);
     }
 
@@ -103,7 +105,6 @@ APPLE_CSS = """
         z-index: 1;
     }
 
-    /* Generous top clearance below stHeader so zero content ever clips under >> / Fork */
     .block-container {
         padding-top: 3.9rem !important;
         padding-bottom: 2.5rem !important;
@@ -132,18 +133,130 @@ APPLE_CSS = """
         border-right: 1px solid var(--border-hairline);
     }
 
+    /* Native Responsive Auto-Height Hero Card (Zero iframe overlap on mobile!) */
+    .ff-hero-stage {
+        position: relative;
+        width: 100%;
+        border-radius: 26px;
+        background:
+            radial-gradient(circle at 78% 12%, rgba(56, 189, 248, 0.14), transparent 48%),
+            radial-gradient(circle at 18% 0%, rgba(41, 151, 255, 0.16), rgba(9, 12, 20, 0.90) 68%);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        backdrop-filter: blur(22px);
+        padding: 28px 32px 24px;
+        margin-bottom: 14px;
+        overflow: hidden;
+    }
+    .ff-hero-top {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+        animation: heroRiseIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ff-mhm-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(125, 211, 252, 0.28);
+        color: #7dd3fc;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-radius: 999px;
+    }
+    .ff-eyebrow {
+        font-size: 13px;
+        font-weight: 500;
+        color: #94a3b8;
+    }
+    .ff-hero-title {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: clamp(1.9rem, 4.4vw, 3.2rem);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.07;
+        color: #f8fafc;
+        margin: 0;
+        animation: heroRiseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+    }
+    .ff-sky-accent {
+        background: linear-gradient(90deg, #e0f2fe 0%, #7dd3fc 48%, #38bdf8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .ff-hero-lead {
+        margin-top: 12px;
+        margin-bottom: 0;
+        font-size: 15px;
+        line-height: 1.58;
+        color: #94a3b8;
+        max-width: 630px;
+        animation: heroRiseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+    }
+    .ff-step-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 22px;
+    }
+    .ff-step-card {
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-radius: 15px;
+        padding: 13px 14px;
+        backdrop-filter: blur(18px);
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, background 0.3s ease;
+    }
+    .ff-step-card:hover {
+        transform: translateY(-3px);
+        background: rgba(56, 189, 248, 0.08);
+        border-color: rgba(56, 189, 248, 0.42);
+    }
+    .ff-step-num {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #7dd3fc;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .ff-step-name {
+        margin-top: 4px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #f8fafc;
+    }
+    .ff-step-desc {
+        margin-top: 3px;
+        font-size: 11.5px;
+        color: #94a3b8;
+        line-height: 1.35;
+    }
+    @media (max-width: 720px) {
+        .ff-hero-stage { padding: 20px 18px 18px; border-radius: 20px; }
+        .ff-hero-top { margin-bottom: 12px; }
+        .ff-hero-lead { font-size: 13.8px; }
+        .ff-step-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+        .ff-step-card { padding: 10px 11px; }
+    }
+
     /* Hide verbose file size string inside file uploader */
     div[data-testid="stFileUploaderDropzoneInstructions"] small {
         display: none !important;
     }
 
-    /* True Segmented Pill Bar (descendant selectors, hides radio dots cleanly) */
-    div[data-testid="stRadio"] div[role="radiogroup"] {
+    /* Mode Selector Pill Bar (4x1 on desktop, 2x2 on mobile, ZERO radio dots) */
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
         display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-        width: 100%;
-        background: rgba(255, 255, 255, 0.045);
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        background: rgba(255, 255, 255, 0.04);
         border: 1px solid var(--border-hairline);
         border-radius: 18px;
         padding: 6px;
@@ -151,47 +264,43 @@ APPLE_CSS = """
         backdrop-filter: blur(22px);
     }
     @media (max-width: 640px) {
-        div[data-testid="stRadio"] div[role="radiogroup"] {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 6px;
+        div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 6px !important;
         }
     }
-    div[data-testid="stRadio"] div[role="radiogroup"] label {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        min-height: 44px;
-        border-radius: 12px;
-        padding: 8px 10px !important;
-        margin: 0 !important;
-        background: transparent;
-        border: 1px solid transparent;
-        cursor: pointer;
-        transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        width: 100% !important;
+        min-width: 0 !important;
     }
-    div[data-testid="stRadio"] div[role="radiogroup"] label:hover {
-        background: rgba(255, 255, 255, 0.07);
-    }
-    div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
-        background: linear-gradient(135deg, rgba(41, 151, 255, 0.24), rgba(94, 92, 230, 0.20));
-        border-color: rgba(41, 151, 255, 0.55);
-        box-shadow: 0 6px 18px -6px rgba(41, 151, 255, 0.45);
-    }
-    div[data-testid="stRadio"] div[role="radiogroup"] label > div:first-child {
-        display: none !important;
-    }
-    div[data-testid="stRadio"] div[role="radiogroup"] label p {
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] button {
+        min-height: 44px !important;
+        border-radius: 12px !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 600 !important;
         font-size: 0.90rem !important;
-        text-align: center !important;
-        margin: 0 !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: #94a3b8 !important;
+        transition: all 0.22s ease !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] button:hover {
+        background: rgba(255, 255, 255, 0.07) !important;
+        color: #f8fafc !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] button:disabled {
+        opacity: 1 !important;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(41, 151, 255, 0.18)) !important;
+        border-color: rgba(125, 211, 252, 0.50) !important;
+        color: #f8fafc !important;
+        box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.40) !important;
+        cursor: default !important;
     }
 
     /* Main-page frosted glass studio container */
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background: rgba(14, 16, 24, 0.64);
-        border: 1px solid rgba(255, 255, 255, 0.11) !important;
+        border: 1px solid rgba(148, 163, 184, 0.14) !important;
         border-radius: 24px !important;
         backdrop-filter: blur(24px) saturate(160%);
     }
@@ -206,7 +315,7 @@ APPLE_CSS = """
     }
     div[data-testid="stMetric"]:hover {
         transform: translateY(-4px);
-        border-color: rgba(41, 151, 255, 0.42);
+        border-color: rgba(56, 189, 248, 0.42);
     }
 
     div[data-testid="stImage"] {
@@ -218,8 +327,8 @@ APPLE_CSS = """
     }
     div[data-testid="stImage"]:hover {
         transform: translateY(-5px) scale(1.015);
-        box-shadow: 0 22px 45px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(41, 151, 255, 0.38);
-        border-color: rgba(41, 151, 255, 0.48);
+        box-shadow: 0 22px 45px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.38);
+        border-color: rgba(56, 189, 248, 0.48);
     }
 
     div[data-testid="stExpander"] {
@@ -235,10 +344,10 @@ APPLE_CSS = """
         overflow: hidden;
     }
 
-    /* Mobile-friendly >=48px touch CTA button */
+    /* Mobile-friendly >=50px touch CTA button */
     .stButton > button[kind="primary"] {
         min-height: 50px;
-        background: linear-gradient(135deg, #2997ff 0%, #5e5ce6 55%, #bf5af2 100%);
+        background: linear-gradient(135deg, #2997ff 0%, #38bdf8 55%, #5e5ce6 100%);
         background-size: 200% 200%;
         color: #ffffff !important;
         font-family: 'Plus Jakarta Sans', sans-serif;
@@ -254,7 +363,7 @@ APPLE_CSS = """
     .stButton > button[kind="primary"]:hover {
         transform: translateY(-2px) scale(1.01);
         background-position: 100% 50%;
-        box-shadow: 0 14px 34px -6px rgba(94, 92, 230, 0.72);
+        box-shadow: 0 14px 34px -6px rgba(56, 189, 248, 0.70);
         border: none;
     }
 
@@ -271,7 +380,6 @@ APPLE_CSS = """
         transform: translateY(-1px);
     }
 
-    /* Native CSS Scroll-Driven Viewport Reveal */
     @keyframes appleReveal {
         0% {
             opacity: 0.18;
@@ -295,7 +403,6 @@ APPLE_CSS = """
         }
     }
 
-    /* Live Backend Pipeline Visualizer */
     @keyframes scanSweep {
         0%   { transform: translateX(-100%); }
         100% { transform: translateX(250%); }
@@ -307,12 +414,12 @@ APPLE_CSS = """
 
     .live-pipe-shell {
         background: linear-gradient(180deg, rgba(18, 20, 32, 0.88), rgba(10, 11, 18, 0.94));
-        border: 1px solid rgba(41, 151, 255, 0.30);
+        border: 1px solid rgba(56, 189, 248, 0.30);
         border-radius: 20px;
         padding: 18px 20px;
         margin: 12px 0 18px;
         backdrop-filter: blur(20px);
-        box-shadow: 0 16px 40px -18px rgba(41, 151, 255, 0.35);
+        box-shadow: 0 16px 40px -18px rgba(56, 189, 248, 0.35);
     }
     .live-pipe-head {
         display: flex;
@@ -326,12 +433,12 @@ APPLE_CSS = """
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: 0.98rem;
         font-weight: 700;
-        color: #f5f5f7;
+        color: #f8fafc;
     }
     .live-pipe-meta {
         font-family: 'JetBrains Mono', monospace;
         font-size: 0.76rem;
-        color: #64d2ff;
+        color: #7dd3fc;
     }
     .live-pipe-grid {
         display: grid;
@@ -354,15 +461,15 @@ APPLE_CSS = """
         background: rgba(48, 209, 88, 0.08);
     }
     .lp-step.active {
-        border-color: rgba(41, 151, 255, 0.65);
-        background: rgba(41, 151, 255, 0.14);
+        border-color: rgba(56, 189, 248, 0.65);
+        background: rgba(56, 189, 248, 0.14);
     }
     .lp-step.active::after {
         content: "";
         position: absolute;
         top: 0; left: 0;
         width: 45%; height: 2px;
-        background: linear-gradient(90deg, transparent, #64d2ff, transparent);
+        background: linear-gradient(90deg, transparent, #7dd3fc, transparent);
         animation: scanSweep 1.3s ease-in-out infinite;
     }
     .lp-status {
@@ -373,37 +480,37 @@ APPLE_CSS = """
         font-size: 0.68rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #86868b;
+        color: #94a3b8;
     }
     .lp-step.done .lp-status { color: #30d158; }
-    .lp-step.active .lp-status { color: #64d2ff; }
+    .lp-step.active .lp-status { color: #7dd3fc; }
     .lp-dot {
         width: 7px; height: 7px; border-radius: 50%;
-        background: #636366;
+        background: #64748b;
     }
     .lp-step.done .lp-dot { background: #30d158; }
     .lp-step.active .lp-dot {
-        background: #2997ff;
-        box-shadow: 0 0 8px #2997ff;
+        background: #38bdf8;
+        box-shadow: 0 0 8px #38bdf8;
         animation: livePulse 1s ease-in-out infinite;
     }
     .lp-name {
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: 0.88rem;
         font-weight: 700;
-        color: #f5f5f7;
+        color: #f8fafc;
         margin-top: 5px;
     }
     .lp-detail {
         font-size: 0.76rem;
-        color: #a1a1a6;
+        color: #94a3b8;
         margin-top: 3px;
         line-height: 1.35;
     }
 
     .bento-card {
         background: rgba(16, 18, 28, 0.60);
-        border: 1px solid rgba(255, 255, 255, 0.10);
+        border: 1px solid rgba(148, 163, 184, 0.14);
         border-radius: 20px;
         padding: 20px 22px;
         margin-bottom: 12px;
@@ -412,27 +519,27 @@ APPLE_CSS = """
     }
     .bento-card:hover {
         transform: translateY(-4px);
-        border-color: rgba(41, 151, 255, 0.40);
+        border-color: rgba(56, 189, 248, 0.40);
     }
     .bento-kicker {
         font-family: 'JetBrains Mono', monospace;
         font-size: 0.72rem;
         text-transform: uppercase;
         letter-spacing: 0.12em;
-        color: #2997ff;
+        color: #7dd3fc;
         margin-bottom: 6px;
     }
     .bento-title {
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: 1.12rem;
         font-weight: 700;
-        color: #f5f5f7;
+        color: #f8fafc;
         margin-bottom: 6px;
     }
     .bento-copy {
         font-size: 0.9rem;
         line-height: 1.5;
-        color: #86868b;
+        color: #94a3b8;
     }
 </style>
 

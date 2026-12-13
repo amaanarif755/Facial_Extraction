@@ -813,10 +813,49 @@ def build_live_pipeline_html(active_stage: int, stats: dict[str, Any] | None = N
 
 
 def render_apple_hero() -> None:
-    """Render the Pinterest-meets-Apple MHM kinetic hero inside Streamlit."""
-    components.html(HERO_HTML, height=450, scrolling=False)
+    """Render the auto-height native HTML/CSS hero card so it never overlaps on mobile."""
+    import streamlit as st
+
+    st.markdown(
+        """
+        <div class="ff-hero-stage">
+          <div class="ff-hero-top">
+            <span class="ff-mhm-pill">MHM</span>
+            <span class="ff-eyebrow">Culrav Photo Search</span>
+          </div>
+          <h1 class="ff-hero-title">Your fest photos,<br/><span class="ff-sky-accent">found in seconds.</span></h1>
+          <p class="ff-hero-lead">
+            Drop one selfie—FaceFind finds every photo you're in across thousands of fest frames
+            so you never have to scroll through endless folders. Sab lite hai.
+          </p>
+          <div class="ff-step-grid">
+            <div class="ff-step-card">
+              <div class="ff-step-num">Step 01</div>
+              <div class="ff-step-name">Add a Selfie</div>
+              <div class="ff-step-desc">Upload or snap with camera</div>
+            </div>
+            <div class="ff-step-card">
+              <div class="ff-step-num">Step 02</div>
+              <div class="ff-step-name">Spot Every Face</div>
+              <div class="ff-step-desc">Works in stage lights &amp; crowds</div>
+            </div>
+            <div class="ff-step-card">
+              <div class="ff-step-num">Step 03</div>
+              <div class="ff-step-name">Match Angles</div>
+              <div class="ff-step-desc">Finds side profiles &amp; candids</div>
+            </div>
+            <div class="ff-step-card">
+              <div class="ff-step-num">Step 04</div>
+              <div class="ff-step-name">Download Fast</div>
+              <div class="ff-step-desc">One-click ZIP or exact filename</div>
+            </div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_neural_deep_dive() -> None:
     """Render the responsive bottom Neural Network architecture explorer without clipping."""
-    components.html(NEURAL_DEEP_DIVE_HTML, height=760, scrolling=False)
+    components.html(NEURAL_DEEP_DIVE_HTML, height=780, scrolling=True)

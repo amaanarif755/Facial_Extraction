@@ -392,13 +392,25 @@ def main() -> None:
 
     render_apple_hero()
 
-    mode = st.radio(
-        "Choose Mode",
-        options=[MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26],
-        index=0,
-        horizontal=True,
-        label_visibility="collapsed",
-    )
+    modes = [MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26]
+    if st.session_state.get("active_mode") not in modes:
+        st.session_state["active_mode"] = MODE_DEMO
+
+    st.markdown('<div class="ff-mode-bar-marker"></div>', unsafe_allow_html=True)
+    nav_cols = st.columns(4)
+    for idx, label in enumerate(modes):
+        with nav_cols[idx]:
+            is_active = st.session_state["active_mode"] == label
+            if st.button(
+                label,
+                key=f"mode_pill_{idx}",
+                disabled=is_active,
+                width="stretch",
+            ):
+                st.session_state["active_mode"] = label
+                st.rerun()
+
+    mode = st.session_state["active_mode"]
 
     uploaded_gallery = None
     use_sample_selfie = False
