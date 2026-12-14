@@ -34,6 +34,7 @@ from facefind.config import (
 from facefind.hero import (
     build_live_pipeline_html,
     render_apple_hero,
+    render_culrav_collage,
     render_mid_neural_card,
     render_neural_deep_dive,
     render_old_vs_new_section,
@@ -113,8 +114,8 @@ def _render_selfie_guide() -> None:
                 """
                 <div class="bento-card">
                   <div class="bento-kicker">Tip 02 · Stage &amp; Drama</div>
-                  <div class="bento-title">Optional Extra Angles</div>
-                  <div class="bento-copy">Drop 1–3 photos of yourself (including a side look or smile) to catch candid stage moments.</div>
+                  <div class="bento-title">Front + Left + Right Angles</div>
+                  <div class="bento-copy">Add a Left or Right angle beside your Front selfie—each angle runs as an extra FAISS vector probe for candid shots.</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -125,7 +126,7 @@ def _render_selfie_guide() -> None:
                 <div class="bento-card">
                   <div class="bento-kicker">Tip 03 · Low Light</div>
                   <div class="bento-title">Try Wide Search</div>
-                  <div class="bento-copy">If dark concert shots are missed, open Settings (top-left) and switch Match Mode to <b>Wide Search</b>.</div>
+                  <div class="bento-copy">If dark concert shots are missed, open <b>Tune Match Sensitivity</b> below and switch Match Mode to <b>Wide Search</b>.</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -383,6 +384,7 @@ def main() -> None:
     culrav26_path = _resolve_culrav26_path()
 
     render_apple_hero()
+    render_culrav_collage()
 
     modes = [MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26, MODE_COMPARE]
     if st.session_state.get("active_mode") not in modes:
@@ -476,12 +478,26 @@ def main() -> None:
                         )
 
             if not use_sample_selfie:
-                uploaded_selfies = st.file_uploader(
-                    "Drop 1–3 photos of yourself (clear front shot + optional side/candid angles)",
-                    type=["jpg", "jpeg", "png"],
-                    accept_multiple_files=True,
-                    key="main_selfie_uploader",
-                ) or []
+                u_front, u_left, u_right = st.columns(3)
+                with u_front:
+                    f_front = st.file_uploader(
+                        "1. Front Face",
+                        type=["jpg", "jpeg", "png"],
+                        key="selfie_front",
+                    )
+                with u_left:
+                    f_left = st.file_uploader(
+                        "2. Left Angle (Optional)",
+                        type=["jpg", "jpeg", "png"],
+                        key="selfie_left",
+                    )
+                with u_right:
+                    f_right = st.file_uploader(
+                        "3. Right Angle (Optional)",
+                        type=["jpg", "jpeg", "png"],
+                        key="selfie_right",
+                    )
+                uploaded_selfies = [f for f in (f_front, f_left, f_right) if f is not None]
 
         with tab_camera:
             st.caption(

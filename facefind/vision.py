@@ -511,8 +511,10 @@ def extract_selfie_embeddings(
         embeddings.append(faces[0])
         del image
 
-    if len(embeddings) >= 2 and active_engine == PRIMARY_ENGINE:
-        prototype = _l2_normalize(np.mean(np.vstack(embeddings), axis=0))
+    if len(embeddings) >= 2:
+        # Fuse normalized front/left/right angles into a multi-view centroid alongside individual probes
+        normalized_views = [_l2_normalize(v) for v in embeddings]
+        prototype = _l2_normalize(np.mean(np.vstack(normalized_views), axis=0))
         embeddings.append(prototype)
 
     gc.collect()

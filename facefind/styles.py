@@ -250,8 +250,102 @@ APPLE_CSS = """
     }
 
     /* Hide verbose file size string inside file uploader */
-    div[data-testid="stFileUploaderDropzoneInstructions"] small {
+    div[data-testid="stFileUploaderDropzoneInstructions"] small,
+    div[data-testid="stFileUploaderDropzoneInstructions"] span + span,
+    div[data-testid="stFileUploaderDropzoneInstructions"] > div > span:nth-of-type(2) {
         display: none !important;
+    }
+
+    /* Culrav Multi-Event Landing Collage Strip */
+    .ff-mosaic-wrap {
+        background: linear-gradient(180deg, rgba(14, 18, 30, 0.72), rgba(8, 10, 18, 0.86));
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 22px;
+        padding: 16px 18px 18px;
+        margin-bottom: 16px;
+        backdrop-filter: blur(22px);
+    }
+    .ff-mosaic-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
+    }
+    .ff-mosaic-kicker {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.10em;
+        text-transform: uppercase;
+        color: #7dd3fc;
+    }
+    .ff-mosaic-sub {
+        font-size: 0.78rem;
+        color: #94a3b8;
+    }
+    .ff-mosaic-strip {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+        align-items: stretch;
+    }
+    .ff-mosaic-card {
+        position: relative;
+        border-radius: 14px;
+        overflow: hidden;
+        background: rgba(15, 20, 32, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.85);
+        transform: rotate(var(--tilt, 0deg));
+        transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .ff-mosaic-card:hover {
+        transform: rotate(0deg) translateY(-6px) scale(1.04);
+        border-color: rgba(56, 189, 248, 0.55);
+        box-shadow: 0 20px 38px -12px rgba(56, 189, 248, 0.32);
+        z-index: 4;
+    }
+    .ff-mosaic-img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        object-position: center top;
+    }
+    .ff-mosaic-tag {
+        padding: 6px 10px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #e2e8f0;
+        letter-spacing: 0.02em;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(7, 10, 18, 0.92);
+    }
+    .ff-mosaic-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #38bdf8;
+        box-shadow: 0 0 6px #38bdf8;
+    }
+    @media (max-width: 780px) {
+        .ff-mosaic-strip {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding-bottom: 6px;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+        .ff-mosaic-card {
+            flex: 0 0 165px;
+            scroll-snap-align: start;
+            transform: none !important;
+        }
     }
 
     @keyframes synapseDash {

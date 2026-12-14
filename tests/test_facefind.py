@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from facefind.config import CULRAV_25_NPZ_PATH, DEMO_INDEX_PATH, DEMO_SELFIE_PATH, LEGACY_ENGINE, PRIMARY_ENGINE
-from facefind.hero import build_live_pipeline_html
+from facefind.hero import _load_culrav_mosaic_cards, build_live_pipeline_html
 from facefind.matcher import (
     FaceIndex,
     calibrate_threshold_for_engine,
@@ -310,3 +310,33 @@ def test_enhance_low_light_and_selfie_quality_gate():
         assert good_report["ok"] is True
         assert good_report["face_count"] >= 1
         assert good_report["face_width"] >= 80
+
+
+def test_multi_angle_side_profile_probes_improve_recall():
+    front_vec = np.zeros(512, dtype=np.float32)
+    front_vec[0] = 1.0
+    left_vec = np.zeros(512, dtype=np.float32)
+    left_vec[1] = 1.0
+    right_vec = np.zeros(512, dtype=np.float32)
+    right_vec[2] = 1.0
+
+    # Target photo is a side-angle shot matching left_vec closely, while front_vec is orthogonal
+    side_target = np.zeros(512, dtype=np.float32)
+    side_target[1] = 0.96
+    side_target[3] = 0.28
+    db = FaceIndex(paths=["Natyamanch/side_stage.jpg"], embeddings=np.vstack([side_target]))
+
+    front_only = find_matches([front_vec], db, threshold=0.40, top_n=5, verify_paths=False)
+    assert front_only == []
+
+    multi_angle = find_matches([front_vec, left_vec, right_vec], db, threshold=0.40, top_n=5, verify_paths=False)
+    assert len(multi_angle) == 1
+    assert multi_angle[0]["path"] == "Natyamanch/side_stage.jpg"
+    assert multi_angle[0]["distance"] < 0.06
+
+
+def test_hero_mosaic_cards_loaded():
+    cards = _load_culrav_mosaic_cards()
+    labels = [label for _, label, _ in cards]
+    assert labels == ["Desi Sync", "Hasyamanch", "Natyamanch", "Nukkad", "Pratibimb"]
+    assert all(uri.startswith("data:image/jpeg;base64,") for uri, _, _ in cards)

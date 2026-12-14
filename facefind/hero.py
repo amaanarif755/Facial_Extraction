@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import html
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import streamlit.components.v1 as components
@@ -914,6 +917,57 @@ def render_apple_hero() -> None:
               <div class="ff-step-name">Download Fast</div>
               <div class="ff-step-desc">One-click ZIP or exact filename</div>
             </div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+@lru_cache(maxsize=1)
+def _load_culrav_mosaic_cards() -> tuple[tuple[str, str, str], ...]:
+    """Load and base64-encode the 5 Culrav event mosaic frames once per process."""
+    specs = (
+        ("sample_data/hero_mosaic/desi_sync.jpg", "Desi Sync", "-1.6deg"),
+        ("sample_data/hero_mosaic/hasyamanch.jpg", "Hasyamanch", "1.3deg"),
+        ("sample_data/hero_mosaic/natyamanch.jpg", "Natyamanch", "-0.9deg"),
+        ("sample_data/hero_mosaic/nukkad.jpg", "Nukkad", "1.5deg"),
+        ("sample_data/hero_mosaic/pratibimb.jpg", "Pratibimb", "-1.3deg"),
+    )
+    cards: list[tuple[str, str, str]] = []
+    for rel_path, label, tilt in specs:
+        p = Path(rel_path)
+        if p.is_file():
+            b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+            cards.append((f"data:image/jpeg;base64,{b64}", label, tilt))
+    return tuple(cards)
+
+
+def render_culrav_collage() -> None:
+    """Render a sleek 5-event Culrav festival photo frame strip on the landing page."""
+    import streamlit as st
+
+    cards = _load_culrav_mosaic_cards()
+    if not cards:
+        return
+
+    card_html = "".join(
+        f'<div class="ff-mosaic-card" style="--tilt:{tilt};">'
+        f'<img class="ff-mosaic-img" src="{uri}" alt="{html.escape(label)}" loading="lazy" />'
+        f'<div class="ff-mosaic-tag"><span>{html.escape(label)}</span><span class="ff-mosaic-dot"></span></div>'
+        f"</div>"
+        for uri, label, tilt in cards
+    )
+
+    st.markdown(
+        f"""
+        <div class="ff-mosaic-wrap">
+          <div class="ff-mosaic-head">
+            <span class="ff-mosaic-kicker">Culrav Moments Across Every Stage</span>
+            <span class="ff-mosaic-sub">Desi Sync · Hasyamanch · Natyamanch · Nukkad · Pratibimb</span>
+          </div>
+          <div class="ff-mosaic-strip">
+            {card_html}
           </div>
         </div>
         """,
