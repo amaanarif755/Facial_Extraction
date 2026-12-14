@@ -534,7 +534,8 @@ def main() -> None:
     if mode == MODE_DEMO and demo_available:
         demo_paths = _list_demo_gallery_paths()
         with st.expander(f"Preview Sample Gallery ({len(demo_paths)} Stage Photos Ready)", expanded=False):
-            preview_cols = st.columns(min(4, max(1, len(demo_paths))))
+            n_cols = 3 if len(demo_paths) >= 3 and len(demo_paths) % 3 == 0 else min(4, max(1, len(demo_paths)))
+            preview_cols = st.columns(n_cols)
             for idx, img_path in enumerate(demo_paths):
                 with preview_cols[idx % len(preview_cols)]:
                     st.image(img_path, caption=os.path.basename(img_path), width="stretch")
