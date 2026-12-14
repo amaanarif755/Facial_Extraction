@@ -406,7 +406,7 @@ APPLE_CSS = """
         border-color: rgba(56, 189, 248, 0.48);
     }
 
-    /* Subtle spotlight framing for Creator Demo Sample Portrait */
+    /* Subtle spotlight framing for Sample Portrait */
     div[data-testid="stElementContainer"]:has(.ff-demo-img-marker) + div[data-testid="stElementContainer"] div[data-testid="stImage"],
     div[data-testid="stElementContainer"]:has(.ff-demo-img-marker) + div[data-testid="stImage"] {
         border: 1px solid rgba(125, 211, 252, 0.38) !important;

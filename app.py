@@ -456,22 +456,22 @@ def main() -> None:
                 c_chk, c_prev = st.columns([1.45, 1], vertical_alignment="center")
                 with c_chk:
                     st.markdown(
-                        '<div class="ff-demo-pill"><span class="ff-demo-pill-dot"></span>Creator Demo • 1-Click Sample</div>',
+                        '<div class="ff-demo-pill"><span class="ff-demo-pill-dot"></span>Instant Sample • Pre-loaded Stage Portrait</div>',
                         unsafe_allow_html=True,
                     )
                     use_sample_selfie = st.checkbox(
-                        "Use built-in stage portrait (1-click demo)",
+                        "Use built-in sample portrait (1-click demo)",
                         value=os.path.exists(DEMO_SELFIE_PATH),
                     )
                     st.caption(
-                        "Try FaceFind instantly using this pre-loaded portrait from the creator's own festival set—or uncheck to upload your own photo (use **Live Search** for custom group albums)."
+                        "Try FaceFind in one click with this pre-loaded festival portrait—or uncheck to upload your own photo (switch to **Live Search** for custom group albums)."
                     )
                 with c_prev:
                     if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
                         st.markdown('<div class="ff-demo-img-marker"></div>', unsafe_allow_html=True)
                         st.image(
                             DEMO_SELFIE_PATH,
-                            caption="Sample Demo Portrait (Creator)",
+                            caption="Sample Stage Portrait",
                             width=235,
                         )
 
