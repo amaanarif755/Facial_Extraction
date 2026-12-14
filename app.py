@@ -34,6 +34,7 @@ from facefind.config import (
 from facefind.hero import (
     build_live_pipeline_html,
     render_apple_hero,
+    render_mid_neural_card,
     render_neural_deep_dive,
     render_old_vs_new_section,
 )
@@ -61,7 +62,7 @@ MODE_DEMO = "Demo Gallery"
 MODE_LIVE = "Live Search"
 MODE_CULRAV_25 = "Culrav '25"
 MODE_CULRAV_26 = "Culrav '26"
-MODE_COMPARE = "Old vs New"
+MODE_COMPARE = "What Changed"
 
 DEFAULT_MAX_RESULTS = 40
 
@@ -132,40 +133,28 @@ def _render_selfie_guide() -> None:
 
 
 def _render_bento_features() -> None:
-    c1, c2, c3 = st.columns(3)
-    with c1:
+    left_col, right_col = st.columns([1.15, 1])
+    with left_col:
         st.markdown(
             """
             <div class="bento-card">
-              <div class="bento-kicker">Smart Vision</div>
-              <div class="bento-title">Built for Stage Lights</div>
-              <div class="bento-copy">Automatically boosts clarity on dark concert stages, spotlights, and crowded group photos.</div>
+              <div class="bento-kicker">What Changed Since Last Year</div>
+              <div class="bento-title">From Local Script to Live Neural Engine</div>
+              <div class="bento-copy">
+                • <b>Better Stage Eyes:</b> Upgraded from MTCNN to <b>SCRFD-10G + CLAHE</b> (+20.6% faces recovered in dark &amp; wide stage shots).<br/>
+                • <b>Half the Memory:</b> Switched from TensorFlow (~750 MB) to <b>ONNX ArcFace R50 + Flip TTA</b> (~299 MB RAM).<br/>
+                • <b>Instant Vector Search:</b> Replaced Python loops + 45.5 MB `.pkl` with <b>9.4 MB `.npz` + FAISS</b> (~1 ms query).<br/>
+                • <b>Phone-First:</b> Camera selfie, live quality check, face boxes &amp; 1-click `.zip` export.
+              </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
-    with c2:
-        st.markdown(
-            """
-            <div class="bento-card">
-              <div class="bento-kicker">Angle Aware</div>
-              <div class="bento-title">Catches Candid Shots</div>
-              <div class="bento-copy">Recognizes your face across smiles, glasses, microphones, and side-profile expressions.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with c3:
-        st.markdown(
-            """
-            <div class="bento-card">
-              <div class="bento-kicker">Zero Scrolling</div>
-              <div class="bento-title">One-Click ZIP &amp; Previews</div>
-              <div class="bento-copy">Preview matched shots immediately and download them together or jump straight to the exact file name.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        if st.button("Explore Full Tech Evolution →", key="jump_what_changed", width="stretch"):
+            st.session_state["active_mode"] = MODE_COMPARE
+            st.rerun()
+    with right_col:
+        render_mid_neural_card()
 
 
 def _render_photo_grid(
@@ -464,15 +453,22 @@ def main() -> None:
 
         with tab_upload:
             if mode == MODE_DEMO:
-                c_chk, c_prev = st.columns([2, 1])
+                c_chk, c_prev = st.columns([1.6, 1], vertical_alignment="center")
                 with c_chk:
                     use_sample_selfie = st.checkbox(
-                        "Use built-in stage selfie (1-click demo)",
+                        "Use built-in stage portrait (1-click creator demo)",
                         value=os.path.exists(DEMO_SELFIE_PATH),
+                    )
+                    st.caption(
+                        "Pre-loaded with the creator's own festival portrait for an instant test drive—or switch to **Live Search** to upload your own photos."
                     )
                 with c_prev:
                     if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
-                        st.image(DEMO_SELFIE_PATH, caption="Sample Stage Selfie", width=130)
+                        st.image(
+                            DEMO_SELFIE_PATH,
+                            caption="Creator Demo Portrait (Pre-loaded Sample)",
+                            width=200,
+                        )
 
             if not use_sample_selfie:
                 uploaded_selfies = st.file_uploader(

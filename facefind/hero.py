@@ -731,8 +731,69 @@ NEURAL_DEEP_DIVE_HTML = """
 """
 
 
+def _build_neural_svg(active_stage: int = 0, compact: bool = False) -> str:
+    """Return an animated SVG neural-network graph with live firing synapses."""
+    # 5 layers matching FaceFind pipeline: Input -> EXIF/1600 -> SCRFD -> ArcFace 512-D -> FAISS
+    xs = [44, 152, 260, 368, 476]
+    counts = [3, 4, 5, 4, 3]
+    labels = ["Selfie", "EXIF 1600", "SCRFD FPN", "ArcFace 512D", "FAISS"]
+    height = 126 if compact else 186
+    pad_y = 22 if compact else 28
+    usable_h = height - pad_y * 2 - 18
+
+    def pts(li: int) -> list[tuple[float, float]]:
+        c = counts[li]
+        step = usable_h / max(1, c - 1)
+        return [(xs[li], pad_y + i * step) for i in range(c)]
+
+    edges = []
+    for li in range(len(xs) - 1):
+        p_a = pts(li)
+        p_b = pts(li + 1)
+        is_hot = active_stage > 0 and (li + 1 == active_stage or li == active_stage - 1)
+        is_done = active_stage > li + 1
+        stroke = (
+            "rgba(56, 189, 248, 0.72)"
+            if is_hot
+            else ("rgba(48, 209, 88, 0.36)" if is_done else "rgba(125, 211, 252, 0.16)")
+        )
+        cls = "synapse-flow active" if is_hot else "synapse-flow"
+        sw = "1.5" if is_hot else "0.9"
+        for x1, y1 in p_a:
+            for x2, y2 in p_b:
+                edges.append(
+                    f'<line x1="{x1}" y1="{y1:.1f}" x2="{x2}" y2="{y2:.1f}" '
+                    f'stroke="{stroke}" stroke-width="{sw}" class="{cls}" />'
+                )
+
+    nodes = []
+    for li in range(len(xs)):
+        is_cur = active_stage == li + 1
+        is_done = active_stage > li + 1
+        fill = "#30d158" if is_done else ("#38bdf8" if is_cur else "#7dd3fc")
+        glow = "rgba(48,209,88,0.28)" if is_done else ("rgba(56,189,248,0.35)" if is_cur else "rgba(125,211,252,0.14)")
+        r = "5.2" if is_cur else "3.8"
+        for idx, (nx, ny) in enumerate(pts(li)):
+            delay = f"{(li * 0.25 + idx * 0.12):.2f}s"
+            nodes.append(
+                f'<circle cx="{nx}" cy="{ny:.1f}" r="8.5" fill="{glow}" '
+                f'class="nn-node-pulse" style="animation-delay:{delay}" />'
+            )
+            nodes.append(f'<circle cx="{nx}" cy="{ny:.1f}" r="{r}" fill="{fill}" />')
+        lbl_color = "#7dd3fc" if is_cur else ("#30d158" if is_done else "#94a3b8")
+        nodes.append(
+            f'<text x="{xs[li]}" y="{height - 5}" text-anchor="middle" '
+            f'fill="{lbl_color}" font-family="JetBrains Mono, monospace" font-size="9.5">{labels[li]}</text>'
+        )
+
+    return (
+        f'<svg viewBox="0 0 520 {height}" width="100%" height="{height}" '
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(edges)}{"".join(nodes)}</svg>'
+    )
+
+
 def build_live_pipeline_html(active_stage: int, stats: dict[str, Any] | None = None) -> str:
-    """Return animated 4-stage HTML for the live inference pipeline (stages 1..4, or 5=complete)."""
+    """Return animated SVG neural-network + 4-stage HTML for the live inference pipeline."""
     s = stats or {}
     raw_mb = s.get("raw_mb")
     opt_mb = s.get("optimized_mb")
@@ -795,11 +856,12 @@ def build_live_pipeline_html(active_stage: int, stats: dict[str, Any] | None = N
         )
 
     headline = (
-        "Pipeline Complete · Ready"
+        "Neural Pipeline Complete · Ready"
         if active_stage >= 5
-        else f"Live AI Pipeline · {current_file or 'Processing...'}"
+        else f"Neural Pipeline Active · {current_file or 'Processing...'}"
     )
-    meta = "ONNX + FAISS"
+    meta = "SCRFD · ArcFace 512-D · FAISS"
+    nn_svg = _build_neural_svg(active_stage=active_stage, compact=True)
 
     return (
         '<div class="live-pipe-shell">'
@@ -807,6 +869,7 @@ def build_live_pipeline_html(active_stage: int, stats: dict[str, Any] | None = N
         f'<div class="live-pipe-title">{headline}</div>'
         f'<div class="live-pipe-meta">{meta}</div>'
         "</div>"
+        f'<div class="nn-live-bar">{nn_svg}</div>'
         f'<div class="live-pipe-grid">{"".join(cards_html)}</div>'
         "</div>"
     )
@@ -816,9 +879,11 @@ def render_apple_hero() -> None:
     """Render the auto-height native HTML/CSS hero card so it never overlaps on mobile."""
     import streamlit as st
 
+    hero_svg = _build_neural_svg(active_stage=0, compact=False)
     st.markdown(
-        """
+        f"""
         <div class="ff-hero-stage">
+          <div class="ff-hero-neural-bg">{hero_svg}</div>
           <div class="ff-hero-top">
             <span class="ff-mhm-pill">MHM</span>
             <span class="ff-eyebrow">Culrav Photo Search</span>
@@ -856,12 +921,32 @@ def render_apple_hero() -> None:
     )
 
 
+def render_mid_neural_card() -> None:
+    """Render an animated SVG neural-network topology card for the mid-right section."""
+    import streamlit as st
+
+    svg = _build_neural_svg(active_stage=3, compact=False)
+    st.markdown(
+        f"""
+        <div class="nn-mid-card">
+          <div class="bento-kicker">Live Neural Topology</div>
+          <div class="nn-mid-title">512-D Hypersphere Pipeline</div>
+          <div class="nn-mid-sub">
+            Every uploaded photo fires through SCRFD detection, 5-point alignment, ArcFace ResNet-50, and FAISS retrieval.
+          </div>
+          {svg}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_old_vs_new_section() -> None:
-    """Render a clean Apple-minimal comparison between v1 (Culrav '25) and v2 (FaceFind)."""
+    """Render a clean Apple-minimal comparison of what changed since Culrav '25."""
     import pandas as pd
     import streamlit as st
 
-    st.markdown("### From Culrav '25 Prototype to FaceFind v2")
+    st.markdown("### What Changed Since Culrav '25")
     st.caption(
         "What changed under the hood between last year's local script and today's mobile-first cloud engine."
     )

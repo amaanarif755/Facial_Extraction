@@ -56,11 +56,11 @@ APPLE_CSS = """
         pointer-events: none;
         z-index: 0;
         background-image:
-            radial-gradient(rgba(125, 211, 252, 0.18) 1px, transparent 1px),
-            radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px);
-        background-size: 46px 46px, 78px 78px;
-        background-position: 0 0, 23px 37px;
-        animation: neuralGridDrift 18s ease-in-out infinite;
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg stroke='rgba(56,189,248,0.11)' stroke-width='0.9' fill='none'%3E%3Cpath d='M0 40 L75 18 L155 72 L220 40'/%3E%3Cpath d='M75 18 L112 128 L200 165 L220 120'/%3E%3Cpath d='M0 150 L54 115 L112 128 L75 215'/%3E%3Cpath d='M155 72 L112 128'/%3E%3Cpath d='M54 115 L75 18'/%3E%3C/g%3E%3Cg fill='rgba(125,211,252,0.28)'%3E%3Ccircle cx='75' cy='18' r='2.2'/%3E%3Ccircle cx='155' cy='72' r='2'/%3E%3Ccircle cx='112' cy='128' r='2.6'/%3E%3Ccircle cx='54' cy='115' r='1.8'/%3E%3Ccircle cx='200' cy='165' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+            radial-gradient(rgba(125, 211, 252, 0.16) 1px, transparent 1px);
+        background-size: 220px 220px, 52px 52px;
+        background-position: 0 0, 14px 22px;
+        animation: neuralGridDrift 24s ease-in-out infinite;
     }
 
     .aurora-backdrop {
@@ -252,6 +252,70 @@ APPLE_CSS = """
     /* Hide verbose file size string inside file uploader */
     div[data-testid="stFileUploaderDropzoneInstructions"] small {
         display: none !important;
+    }
+
+    @keyframes synapseDash {
+        to { stroke-dashoffset: -48; }
+    }
+    @keyframes nodeBreath {
+        0%, 100% { opacity: 0.65; transform: scale(1); }
+        50%      { opacity: 1; transform: scale(1.18); }
+    }
+
+    .ff-hero-neural-bg {
+        position: absolute;
+        top: -10px;
+        right: -12px;
+        width: 56%;
+        height: 110%;
+        pointer-events: none;
+        opacity: 0.55;
+        z-index: 0;
+    }
+    .ff-hero-stage > *:not(.ff-hero-neural-bg) {
+        position: relative;
+        z-index: 1;
+    }
+    .synapse-flow {
+        stroke-dasharray: 6 10;
+        animation: synapseDash 2.2s linear infinite;
+    }
+    .synapse-flow.active {
+        stroke-dasharray: 8 8;
+        animation: synapseDash 0.85s linear infinite;
+    }
+    .nn-node-pulse {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: nodeBreath 2.4s ease-in-out infinite;
+    }
+
+    .nn-live-bar {
+        margin-bottom: 14px;
+        padding: 10px 12px 6px;
+        border-radius: 14px;
+        background: rgba(3, 6, 14, 0.68);
+        border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+    .nn-mid-card {
+        background: linear-gradient(180deg, rgba(14, 18, 30, 0.78), rgba(7, 10, 18, 0.90));
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        border-radius: 20px;
+        padding: 18px 20px;
+        backdrop-filter: blur(22px);
+        height: 100%;
+    }
+    .nn-mid-title {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin-bottom: 4px;
+    }
+    .nn-mid-sub {
+        font-size: 0.82rem;
+        color: #94a3b8;
+        margin-bottom: 10px;
     }
 
     /* Mode Selector Pill Bar (5x1 on desktop, clean wrapped rows on mobile) */
