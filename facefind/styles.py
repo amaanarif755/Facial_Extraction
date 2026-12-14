@@ -389,16 +389,51 @@ APPLE_CSS = """
     }
 
     div[data-testid="stImage"] {
+        opacity: 1 !important;
         border-radius: 16px;
         overflow: hidden;
         border: 1px solid var(--border-hairline);
         background: #09090b;
         transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease, border-color 0.3s ease;
     }
+    div[data-testid="stImage"] img {
+        opacity: 1 !important;
+        filter: none !important;
+    }
     div[data-testid="stImage"]:hover {
         transform: translateY(-5px) scale(1.015);
         box-shadow: 0 22px 45px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.38);
         border-color: rgba(56, 189, 248, 0.48);
+    }
+
+    /* Subtle spotlight framing for Creator Demo Sample Portrait */
+    div[data-testid="stElementContainer"]:has(.ff-demo-img-marker) + div[data-testid="stElementContainer"] div[data-testid="stImage"],
+    div[data-testid="stElementContainer"]:has(.ff-demo-img-marker) + div[data-testid="stImage"] {
+        border: 1px solid rgba(125, 211, 252, 0.38) !important;
+        box-shadow: 0 14px 36px -14px rgba(56, 189, 248, 0.35), inset 0 0 0 1px rgba(56, 189, 248, 0.12);
+        background: rgba(12, 17, 29, 0.92);
+    }
+    .ff-demo-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        margin-bottom: 8px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.10);
+        border: 1px solid rgba(125, 211, 252, 0.28);
+        color: #bae6fd;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+    }
+    .ff-demo-pill-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #38bdf8;
+        box-shadow: 0 0 6px #38bdf8;
     }
 
     div[data-testid="stExpander"] {
@@ -452,8 +487,8 @@ APPLE_CSS = """
 
     @keyframes appleReveal {
         0% {
-            opacity: 0.18;
-            transform: translateY(30px) scale(0.95);
+            opacity: 0.72;
+            transform: translateY(18px) scale(0.975);
         }
         100% {
             opacity: 1;
@@ -463,13 +498,12 @@ APPLE_CSS = """
 
     @supports (animation-timeline: view()) {
         div[data-testid="stMetric"],
-        div[data-testid="stImage"],
         div[data-testid="stDataFrame"],
         div[data-testid="stExpander"],
         .bento-card {
             animation: appleReveal linear both;
             animation-timeline: view();
-            animation-range: entry 0% cover 22%;
+            animation-range: entry 0% cover 18%;
         }
     }
 

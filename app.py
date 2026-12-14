@@ -453,21 +453,26 @@ def main() -> None:
 
         with tab_upload:
             if mode == MODE_DEMO:
-                c_chk, c_prev = st.columns([1.6, 1], vertical_alignment="center")
+                c_chk, c_prev = st.columns([1.45, 1], vertical_alignment="center")
                 with c_chk:
+                    st.markdown(
+                        '<div class="ff-demo-pill"><span class="ff-demo-pill-dot"></span>Creator Demo • 1-Click Sample</div>',
+                        unsafe_allow_html=True,
+                    )
                     use_sample_selfie = st.checkbox(
-                        "Use built-in stage portrait (1-click creator demo)",
+                        "Use built-in stage portrait (1-click demo)",
                         value=os.path.exists(DEMO_SELFIE_PATH),
                     )
                     st.caption(
-                        "Pre-loaded with the creator's own festival portrait for an instant test drive—or switch to **Live Search** to upload your own photos."
+                        "Try FaceFind instantly using this pre-loaded portrait from the creator's own festival set—or uncheck to upload your own photo (use **Live Search** for custom group albums)."
                     )
                 with c_prev:
                     if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
+                        st.markdown('<div class="ff-demo-img-marker"></div>', unsafe_allow_html=True)
                         st.image(
                             DEMO_SELFIE_PATH,
-                            caption="Creator Demo Portrait (Pre-loaded Sample)",
-                            width=200,
+                            caption="Sample Demo Portrait (Creator)",
+                            width=235,
                         )
 
             if not use_sample_selfie:
@@ -527,8 +532,8 @@ def main() -> None:
         search_clicked = st.button("⚡ Find My Photos", type="primary", width="stretch")
 
     if mode == MODE_DEMO and demo_available:
-        with st.expander("Preview Sample Gallery Photos", expanded=False):
-            demo_paths = _list_demo_gallery_paths()
+        demo_paths = _list_demo_gallery_paths()
+        with st.expander(f"Preview Sample Gallery ({len(demo_paths)} Stage Photos Ready)", expanded=False):
             preview_cols = st.columns(min(4, max(1, len(demo_paths))))
             for idx, img_path in enumerate(demo_paths):
                 with preview_cols[idx % len(preview_cols)]:
