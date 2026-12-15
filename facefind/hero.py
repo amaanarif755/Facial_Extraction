@@ -1091,3 +1091,130 @@ def render_old_vs_new_section() -> None:
 def render_neural_deep_dive() -> None:
     """Render the responsive bottom Neural Network architecture explorer without clipping."""
     components.html(NEURAL_DEEP_DIVE_HTML, height=780, scrolling=True)
+
+
+CLIPBOARD_PASTE_BRIDGE_HTML = """
+<script>
+(function () {
+  try {
+    const pWin = window.parent;
+    const doc = pWin.document;
+    if (!doc) return;
+
+    function getDropzones() {
+      return Array.from(doc.querySelectorAll('[data-testid="stFileUploaderDropzone"]'));
+    }
+
+    function setActiveDropzone(dz) {
+      getDropzones().forEach((el) => el.classList.remove("ff-paste-target"));
+      if (dz) {
+        dz.classList.add("ff-paste-target");
+        pWin.__ffActiveDropzone = dz;
+      }
+    }
+
+    function pickTargetDropzone() {
+      const zones = getDropzones();
+      if (!zones.length) return null;
+      if (pWin.__ffActiveDropzone && doc.contains(pWin.__ffActiveDropzone)) {
+        return pWin.__ffActiveDropzone;
+      }
+      const empty = zones.find((dz) => {
+        const host = dz.closest('[data-testid="stFileUploader"]');
+        return host && !host.querySelector('[data-testid="stFileUploaderFile"]');
+      });
+      return empty || zones[0];
+    }
+
+    function dispatchImagesToDropzone(dz, files) {
+      if (!dz || !files || !files.length) return false;
+      const dt = new DataTransfer();
+      files.forEach((f, idx) => {
+        const ext = (f.type && f.type.split("/")[1]) || "png";
+        const fname = f.name && f.name !== "image.png" ? f.name : `pasted_photo_${Date.now()}_${idx}.${ext}`;
+        const named = new File([f], fname, { type: f.type || "image/png" });
+        dt.items.add(named);
+      });
+      dz.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer: dt }));
+      dz.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+      return true;
+    }
+
+    function decorateDropzones() {
+      getDropzones().forEach((dz) => {
+        if (!dz.dataset.ffBound) {
+          dz.dataset.ffBound = "1";
+          dz.addEventListener("mouseenter", () => setActiveDropzone(dz));
+          dz.addEventListener("click", () => setActiveDropzone(dz));
+          dz.addEventListener("dragenter", () => setActiveDropzone(dz));
+        }
+        if (dz.querySelector(".ff-paste-btn")) return;
+        const btn = doc.createElement("button");
+        btn.type = "button";
+        btn.className = "ff-paste-btn";
+        btn.textContent = "📋 Paste";
+        btn.title = "Paste a copied photo (or press Ctrl+V)";
+        btn.addEventListener("click", async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          setActiveDropzone(dz);
+          try {
+            if (pWin.navigator && pWin.navigator.clipboard && pWin.navigator.clipboard.read) {
+              const items = await pWin.navigator.clipboard.read();
+              const imgFiles = [];
+              for (const item of items) {
+                const imgType = item.types.find((t) => t.startsWith("image/"));
+                if (imgType) {
+                  const blob = await item.getType(imgType);
+                  imgFiles.push(new File([blob], `pasted_${Date.now()}.png`, { type: imgType }));
+                }
+              }
+              if (imgFiles.length) {
+                dispatchImagesToDropzone(dz, imgFiles);
+                btn.textContent = "✅ Pasted!";
+                setTimeout(() => { btn.textContent = "📋 Paste"; }, 1600);
+                return;
+              }
+            }
+          } catch (_) {}
+          btn.textContent = "Press Ctrl+V";
+          setTimeout(() => { btn.textContent = "📋 Paste"; }, 2200);
+        });
+        dz.appendChild(btn);
+      });
+    }
+
+    if (!pWin.__ffPasteListenerAttached) {
+      pWin.__ffPasteListenerAttached = true;
+      doc.addEventListener("paste", (ev) => {
+        const items = ev.clipboardData && ev.clipboardData.items;
+        if (!items) return;
+        const imgFiles = [];
+        for (const item of items) {
+          if (item.kind === "file" && item.type.startsWith("image/")) {
+            const file = item.getAsFile();
+            if (file) imgFiles.push(file);
+          }
+        }
+        if (!imgFiles.length) return;
+        const target = pickTargetDropzone();
+        if (target && dispatchImagesToDropzone(target, imgFiles)) {
+          ev.preventDefault();
+          setActiveDropzone(target);
+        }
+      });
+
+      const obs = new MutationObserver(() => decorateDropzones());
+      obs.observe(doc.body, { childList: true, subtree: true });
+    }
+
+    decorateDropzones();
+  } catch (_) {}
+})();
+</script>
+"""
+
+
+def render_clipboard_paste_bridge() -> None:
+    """Attach a lightweight Ctrl+V / Paste button bridge to all st.file_uploader dropzones."""
+    components.html(CLIPBOARD_PASTE_BRIDGE_HTML, height=0)

@@ -447,3 +447,12 @@ def test_evaluate_dataset_rare_and_frequent_metrics(tmp_path: Path):
     assert report["frequent_4_plus"]["count"] == 1
     assert report["frequent_4_plus"]["macro_recall"] == 0.75
     assert report["overall"]["total_fp"] == 0
+
+
+def test_clipboard_paste_bridge_markup_contains_drop_dispatch():
+    from facefind.hero import CLIPBOARD_PASTE_BRIDGE_HTML
+
+    assert 'addEventListener("paste"' in CLIPBOARD_PASTE_BRIDGE_HTML
+    assert "stFileUploaderDropzone" in CLIPBOARD_PASTE_BRIDGE_HTML
+    assert "DataTransfer" in CLIPBOARD_PASTE_BRIDGE_HTML
+    assert "ff-paste-btn" in CLIPBOARD_PASTE_BRIDGE_HTML

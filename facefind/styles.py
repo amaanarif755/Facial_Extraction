@@ -256,6 +256,49 @@ APPLE_CSS = """
         display: none !important;
     }
 
+    /* Interactive Drag & Drop + Clipboard Paste Dropzones */
+    section[data-testid="stFileUploaderDropzone"],
+    div[data-testid="stFileUploaderDropzone"] {
+        position: relative !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        border: 1.5px dashed rgba(56, 189, 248, 0.34) !important;
+        background: rgba(12, 17, 29, 0.62) !important;
+        border-radius: 16px !important;
+        transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease !important;
+    }
+    section[data-testid="stFileUploaderDropzone"]:hover,
+    div[data-testid="stFileUploaderDropzone"]:hover,
+    section[data-testid="stFileUploaderDropzone"].ff-paste-target,
+    div[data-testid="stFileUploaderDropzone"].ff-paste-target {
+        border-color: rgba(56, 189, 248, 0.72) !important;
+        background: rgba(56, 189, 248, 0.08) !important;
+        box-shadow: 0 10px 26px -14px rgba(56, 189, 248, 0.45) !important;
+    }
+    .ff-paste-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(125, 211, 252, 0.36);
+        color: #bae6fd;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .ff-paste-btn:hover {
+        background: rgba(56, 189, 248, 0.26);
+        border-color: rgba(125, 211, 252, 0.75);
+        color: #ffffff;
+    }
+
     /* Culrav Dynamic Editorial Bento Collage */
     .ff-mosaic-wrap {
         position: relative;

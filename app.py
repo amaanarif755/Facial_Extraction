@@ -34,6 +34,7 @@ from facefind.config import (
 from facefind.hero import (
     build_live_pipeline_html,
     render_apple_hero,
+    render_clipboard_paste_bridge,
     render_culrav_collage,
     render_mid_neural_card,
     render_neural_deep_dive,
@@ -427,7 +428,7 @@ def main() -> None:
         if mode == MODE_LIVE:
             st.markdown("#### 1. Add Group / Event Photos")
             uploaded_gallery = st.file_uploader(
-                "Drop event or group photos to scan",
+                "Drag & drop, browse, or paste (Ctrl+V / 📋 Paste) event photos to scan",
                 type=["jpg", "jpeg", "png"],
                 accept_multiple_files=True,
             )
@@ -489,6 +490,9 @@ def main() -> None:
                         )
 
             if not use_sample_selfie:
+                st.caption(
+                    "Drag & drop, browse, or **copy & paste (`Ctrl+V` / `📋 Paste`)** your photos into any slot below."
+                )
                 u_front, u_left, u_right = st.columns(3)
                 with u_front:
                     f_front = st.file_uploader(
@@ -509,6 +513,8 @@ def main() -> None:
                         key="selfie_right",
                     )
                 uploaded_selfies = [f for f in (f_front, f_left, f_right) if f is not None]
+
+        render_clipboard_paste_bridge()
 
         with tab_camera:
             st.caption(
