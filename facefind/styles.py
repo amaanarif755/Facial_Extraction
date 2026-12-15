@@ -454,10 +454,43 @@ APPLE_CSS = """
         margin-bottom: 10px;
     }
 
-    /* Mode Selector Pill Bar (5x1 on desktop, clean wrapped rows on mobile) */
+    /* Compact Top-Right Corner Utility Pill (What Changed) */
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"],
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] {
+        display: flex !important;
+        justify-content: flex-end !important;
+        margin-bottom: 6px !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] .stButton {
+        width: auto !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button {
+        width: auto !important;
+        min-height: 34px !important;
+        padding: 4px 14px !important;
+        border-radius: 999px !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.01em !important;
+        background: rgba(14, 18, 30, 0.76) !important;
+        border: 1px solid rgba(56, 189, 248, 0.34) !important;
+        color: #bae6fd !important;
+        backdrop-filter: blur(18px) !important;
+        box-shadow: 0 6px 18px -8px rgba(56, 189, 248, 0.40) !important;
+        transition: all 0.22s ease !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button:hover {
+        background: rgba(56, 189, 248, 0.16) !important;
+        border-color: rgba(125, 211, 252, 0.65) !important;
+        color: #ffffff !important;
+        transform: translateY(-1px) !important;
+    }
+
+    /* Mode Selector Pill Bar (4x1 on desktop, clean 2x2 grid on mobile) */
     div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
         display: grid !important;
-        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
         gap: 8px !important;
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid var(--border-hairline);
@@ -470,9 +503,6 @@ APPLE_CSS = """
         div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 6px !important;
-        }
-        div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:last-child {
-            grid-column: span 2;
         }
     }
     div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {

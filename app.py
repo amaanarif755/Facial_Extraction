@@ -63,7 +63,6 @@ MODE_DEMO = "Demo Gallery"
 MODE_LIVE = "Live Search"
 MODE_CULRAV_25 = "Culrav '25"
 MODE_CULRAV_26 = "Culrav '26"
-MODE_COMPARE = "What Changed"
 
 DEFAULT_MAX_RESULTS = 40
 
@@ -133,7 +132,7 @@ def _render_selfie_guide() -> None:
             )
 
 
-def _render_bento_features() -> None:
+def _render_what_changed_overview() -> None:
     left_col, right_col = st.columns([1.15, 1])
     with left_col:
         st.markdown(
@@ -151,9 +150,6 @@ def _render_bento_features() -> None:
             """,
             unsafe_allow_html=True,
         )
-        if st.button("Explore Full Tech Evolution →", key="jump_what_changed", width="stretch"):
-            st.session_state["active_mode"] = MODE_COMPARE
-            st.rerun()
     with right_col:
         render_mid_neural_card()
 
@@ -383,15 +379,31 @@ def main() -> None:
     culrav25_path = _resolve_culrav25_path()
     culrav26_path = _resolve_culrav26_path()
 
+    # Compact top-right corner utility button for "What Changed"
+    st.markdown('<div class="ff-utility-bar-marker"></div>', unsafe_allow_html=True)
+    showing_changes = bool(st.session_state.get("show_changelog", False))
+    top_btn_label = "← Back to Search" if showing_changes else "✦ What Changed (v2)"
+    if st.button(top_btn_label, key="top_right_what_changed"):
+        st.session_state["show_changelog"] = not showing_changes
+        st.rerun()
+
+    if showing_changes:
+        _render_what_changed_overview()
+        st.divider()
+        render_old_vs_new_section()
+        st.divider()
+        render_neural_deep_dive()
+        return
+
     render_apple_hero()
     render_culrav_collage()
 
-    modes = [MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26, MODE_COMPARE]
+    modes = [MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26]
     if st.session_state.get("active_mode") not in modes:
         st.session_state["active_mode"] = MODE_DEMO
 
     st.markdown('<div class="ff-mode-bar-marker"></div>', unsafe_allow_html=True)
-    nav_cols = st.columns(5)
+    nav_cols = st.columns(4)
     for idx, label in enumerate(modes):
         with nav_cols[idx]:
             is_active = st.session_state["active_mode"] == label
@@ -405,12 +417,6 @@ def main() -> None:
                 st.rerun()
 
     mode = st.session_state["active_mode"]
-
-    if mode == MODE_COMPARE:
-        render_old_vs_new_section()
-        st.divider()
-        render_neural_deep_dive()
-        return
 
     uploaded_gallery = None
     use_sample_selfie = False
@@ -721,11 +727,11 @@ def main() -> None:
     if cached_res and cached_res.get("mode") == mode:
         st.success(f"Found {len(cached_res['matches'])} matching photo(s)!")
         _render_results(cached_res, top_n=DEFAULT_MAX_RESULTS, show_boxes=default_show_boxes)
-    elif not search_clicked:
-        _render_bento_features()
 
-    st.divider()
-    render_neural_deep_dive()
+    # Keep Culrav '25 and Culrav '26 focused strictly on student photo search
+    if mode in (MODE_DEMO, MODE_LIVE):
+        st.divider()
+        render_neural_deep_dive()
 
 
 if __name__ == "__main__":
