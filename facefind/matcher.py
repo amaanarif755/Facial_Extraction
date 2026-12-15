@@ -250,6 +250,7 @@ def find_matches(
             "distance": float(dist),
             "score_percent": round(max(0.0, 1.0 - float(dist)) * 100.0, 1),
             "bbox": bbox,
+            "vector_idx": cand_idx,
         }
         if cand_idx in best_z_by_idx:
             entry["z_score"] = round(float(best_z_by_idx[cand_idx]), 2)

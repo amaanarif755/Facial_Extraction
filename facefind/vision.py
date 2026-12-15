@@ -440,6 +440,26 @@ def extract_faces_with_boxes(
                 else None
             )
             out.append((np.asarray(item["embedding"], dtype=np.float32), box))
+        if use_tta and out:
+            flipped_1024 = cv2.flip(resize_image_if_needed(resized, max_side=1024), 1)
+            try:
+                flip_results = DeepFace.represent(
+                    img_path=flipped_1024,
+                    model_name=LEGACY_MODEL_NAME,
+                    detector_backend=LEGACY_DETECTOR_BACKEND,
+                    enforce_detection=False,
+                )
+                flip_sorted = sorted(
+                    (item for item in flip_results if isinstance(item, dict) and "embedding" in item),
+                    key=_face_area,
+                    reverse=True,
+                )
+                if flip_sorted:
+                    v_orig = _l2_normalize(out[0][0])
+                    v_flip = _l2_normalize(np.asarray(flip_sorted[0]["embedding"], dtype=np.float32))
+                    out[0] = (_l2_normalize(v_orig + v_flip), out[0][1])
+            except Exception:
+                pass
         return out
 
     face_app = loaded_engine["app"]
@@ -503,7 +523,7 @@ def extract_selfie_embeddings(
             loaded_engine=loaded_engine,
             engine_name=active_engine,
             enforce_detection=True,
-            use_tta=(active_engine == PRIMARY_ENGINE),
+            use_tta=True,
             dense_fallback=True,
         )
         if not faces:

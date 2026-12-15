@@ -335,6 +335,61 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                     width="stretch",
                 )
 
+    db_path_ref = payload.get("db_path")
+    live_db_ref = payload.get("live_db")
+    prior_vecs = payload.get("selfie_vectors")
+    if prior_vecs and (db_path_ref or live_db_ref is not None):
+        with st.expander("🔎 Missed a few stage shots? Boost search from a confirmed match", expanded=False):
+            st.caption(
+                "Pick any photo below that is definitely you—FaceFind will re-scan the archive using "
+                "that photo's exact stage lighting, outfit, and angle vector (never done automatically)."
+            )
+            b1, b2 = st.columns([2.2, 1], vertical_alignment="bottom")
+            with b1:
+                chosen_pos = st.selectbox(
+                    "Confirmed match",
+                    options=list(range(len(filtered))),
+                    format_func=lambda i: (
+                        f"#{i + 1} · {split_folder_and_name(filtered[i]['path'])[0]} / "
+                        f"{split_folder_and_name(filtered[i]['path'])[1]} ({filtered[i]['score_percent']}%)"
+                    ),
+                    key="boost_match_selector",
+                )
+            with b2:
+                boost_clicked = st.button("✨ Find More Like This", key="boost_from_match_btn", width="stretch")
+
+            if boost_clicked:
+                db_obj = live_db_ref if live_db_ref is not None else get_cached_index(db_path_ref)
+                vec_idx = filtered[chosen_pos].get("vector_idx")
+                if vec_idx is not None and 0 <= int(vec_idx) < len(db_obj):
+                    confirmed_vec = db_obj.embeddings[int(vec_idx)]
+                    boosted_vecs = list(prior_vecs) + [confirmed_vec]
+                    t0_boost = time.perf_counter()
+                    boost_matches = find_matches(
+                        selfie_embeddings=boosted_vecs,
+                        database=db_obj,
+                        threshold=threshold_used,
+                        top_n=top_n,
+                        verify_paths=bool(payload.get("verify_paths", False)),
+                        use_cohort_zscore=(len(db_obj) >= 150),
+                        min_zscore=2.5,
+                    )
+                    boost_ms = (time.perf_counter() - t0_boost) * 1000.0
+                    new_mem = memory_thumbnails
+                    tdb = payload.get("thumbs_db_path")
+                    if live_db_ref is None and boost_matches and tdb and os.path.exists(tdb):
+                        new_mem = load_thumbnails_from_sqlite(tdb, [m["path"] for m in boost_matches]) or None
+                    updated_stats = dict(pipeline_stats)
+                    updated_stats["search_ms"] = boost_ms
+                    st.session_state["last_results"] = {
+                        **payload,
+                        "matches": boost_matches,
+                        "selfie_vectors": boosted_vecs,
+                        "memory_thumbnails": new_mem,
+                        "pipeline_stats": updated_stats,
+                    }
+                    st.rerun()
+
 
 def _list_demo_gallery_paths() -> list[str]:
     if not os.path.isdir(DEMO_GALLERY_DIR):
@@ -447,9 +502,9 @@ def main() -> None:
                     width="stretch",
                 )
             st.caption(
-                "Note: This archive runs on the earlier v1 prototype and covers only the initial event folders "
-                "(Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb)—not all Culrav '25 photos—so a few "
-                "tricky angles may be missed. Try **Demo Gallery** or **Live Search** to experience the upgraded v2 engine."
+                "Note: This archive runs on our earlier v1 index covering the initial 5 event folders "
+                "(Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb)—not every Culrav '25 photo. "
+                "Upload multiple angles below and use **Find More Like This** on any match for stronger recall."
             )
         elif mode == MODE_CULRAV_26:
             if culrav26_path:
@@ -614,20 +669,24 @@ def main() -> None:
                 if mode == MODE_DEMO and demo_index_path:
                     pipe_box.markdown(build_live_pipeline_html(1, live_stats), unsafe_allow_html=True)
                     database = get_cached_index(demo_index_path)
+                    active_db_path = demo_index_path
                     verify_paths = True
                     live_stats["faces_detected"] = len(database)
                     live_stats["vectors_total"] = len(database)
                 elif mode == MODE_CULRAV_25 and culrav25_path:
                     pipe_box.markdown(build_live_pipeline_html(1, live_stats), unsafe_allow_html=True)
                     database = get_cached_index(culrav25_path)
+                    active_db_path = culrav25_path
                     thumbs_db_candidate = CULRAV_25_THUMBS_PATH
                     live_stats["vectors_total"] = len(database)
                 elif mode == MODE_CULRAV_26 and culrav26_path:
                     pipe_box.markdown(build_live_pipeline_html(1, live_stats), unsafe_allow_html=True)
                     database = get_cached_index(culrav26_path)
+                    active_db_path = culrav26_path
                     thumbs_db_candidate = CULRAV_26_THUMBS_PATH
                     live_stats["vectors_total"] = len(database)
                 else:  # MODE_LIVE
+                    active_db_path = None
                     if len(uploaded_gallery) > MAX_CLOUD_GALLERY_FILES:
                         st.warning(f"Scanning the first {MAX_CLOUD_GALLERY_FILES} uploaded photos.")
 
@@ -681,7 +740,7 @@ def main() -> None:
                             loaded_engine=loaded_engine,
                             engine_name=active_engine_name,
                             enforce_detection=True,
-                            use_tta=(active_engine_name == PRIMARY_ENGINE),
+                            use_tta=True,
                         )[:1]
                     else:
                         selfie_vectors = extract_selfie_embeddings(
@@ -699,6 +758,8 @@ def main() -> None:
                         threshold=effective_threshold,
                         top_n=DEFAULT_MAX_RESULTS,
                         verify_paths=verify_paths,
+                        use_cohort_zscore=(len(database) >= 150),
+                        min_zscore=2.5,
                     )
                     live_stats["search_ms"] = (time.perf_counter() - t_search0) * 1000.0
                     pipe_box.empty()
@@ -719,6 +780,11 @@ def main() -> None:
                             "mode": mode,
                             "matches": matches,
                             "threshold": effective_threshold,
+                            "db_path": active_db_path,
+                            "live_db": database if active_db_path is None else None,
+                            "thumbs_db_path": thumbs_db_candidate,
+                            "verify_paths": verify_paths,
+                            "selfie_vectors": selfie_vectors,
                             "memory_thumbnails": memory_thumbnails,
                             "source_shapes": source_shapes,
                             "pipeline_stats": live_stats,

@@ -456,3 +456,30 @@ def test_clipboard_paste_bridge_markup_contains_drop_dispatch():
     assert "stFileUploaderDropzone" in CLIPBOARD_PASTE_BRIDGE_HTML
     assert "DataTransfer" in CLIPBOARD_PASTE_BRIDGE_HTML
     assert "ff-paste-btn" in CLIPBOARD_PASTE_BRIDGE_HTML
+
+
+def test_confirmed_match_vector_idx_boosts_hard_stage_recall():
+    v_selfie = np.zeros(512, dtype=np.float32)
+    v_selfie[0] = 1.0
+
+    # Stage match 1 sits within strict selfie threshold (sim=0.72, dist=0.28)
+    v_stage1 = np.zeros(512, dtype=np.float32)
+    v_stage1[0] = 0.72
+    v_stage1[1] = float(np.sqrt(1.0 - 0.72**2))
+
+    # Stage match 2 shares stage lighting/costume with stage 1 (sim to stage1 > 0.85, sim to selfie=0.28)
+    v_stage2 = np.zeros(512, dtype=np.float32)
+    v_stage2[0] = 0.28
+    v_stage2[1] = float(np.sqrt(1.0 - 0.28**2))
+
+    db = FaceIndex(
+        paths=["Natyamanch/stage1.jpg", "Natyamanch/stage2.jpg"],
+        embeddings=np.vstack([v_stage1, v_stage2]),
+        engine=PRIMARY_ENGINE,
+    )
+    initial = find_matches([v_selfie], db, threshold=0.50, top_n=10, verify_paths=False)
+    assert [m["path"] for m in initial] == ["Natyamanch/stage1.jpg"]
+
+    confirmed_vec = db.embeddings[initial[0]["vector_idx"]]
+    boosted = find_matches([v_selfie, confirmed_vec], db, threshold=0.50, top_n=10, verify_paths=False)
+    assert {m["path"] for m in boosted} == {"Natyamanch/stage1.jpg", "Natyamanch/stage2.jpg"}
