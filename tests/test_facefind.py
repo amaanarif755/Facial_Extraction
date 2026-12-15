@@ -350,3 +350,93 @@ def test_hero_mosaic_cards_loaded():
     ]
     assert slots[0] == "slot-1 featured"
     assert all(uri.startswith("data:image/jpeg;base64,") for uri, _, _ in cards)
+
+
+def test_cohort_zscore_filters_borderline_strangers():
+    rng = np.random.default_rng(7)
+    query = np.zeros(512, dtype=np.float32)
+    query[0] = 1.0
+
+    def _with_sim(target_sims: np.ndarray) -> np.ndarray:
+        ortho = rng.normal(0.0, 1.0, size=(len(target_sims), 511)).astype(np.float32)
+        ortho /= np.linalg.norm(ortho, axis=1, keepdims=True)
+        scale = np.sqrt(np.maximum(0.0, 1.0 - target_sims ** 2))[:, None]
+        return np.hstack([target_sims[:, None].astype(np.float32), ortho * scale])
+
+    bg_vecs = _with_sim(rng.uniform(0.18, 0.34, size=240))
+    lookalike_vecs = _with_sim(np.full(12, 0.37, dtype=np.float32))
+    true_vec = _with_sim(np.array([0.85], dtype=np.float32))
+
+    paths = (
+        ["Desi Sync/rare_hit.jpg"]
+        + [f"Crowd/lookalike_{i}.jpg" for i in range(12)]
+        + [f"Crowd/stranger_{i}.jpg" for i in range(240)]
+    )
+    db = FaceIndex(
+        paths=paths,
+        embeddings=np.vstack([true_vec, lookalike_vecs, bg_vecs]),
+        engine=PRIMARY_ENGINE,
+    )
+
+    raw_hits = find_matches([query], db, threshold=0.66, top_n=50, verify_paths=False, use_cohort_zscore=False)
+    assert len(raw_hits) >= 13
+
+    z_hits = find_matches(
+        [query], db, threshold=0.66, top_n=50, verify_paths=False, use_cohort_zscore=True, min_zscore=2.5
+    )
+    assert [h["path"] for h in z_hits] == ["Desi Sync/rare_hit.jpg"]
+    assert z_hits[0]["z_score"] > 5.0
+
+    # Small (<150 vectors) gallery gracefully skips cohort filtering so Demo Gallery still works
+    small_db = FaceIndex(paths=["sample/a.jpg", "sample/b.jpg"], embeddings=np.vstack([true_vec, bg_vecs[:1]]))
+    small_hits = find_matches([query], small_db, threshold=0.50, verify_paths=False, use_cohort_zscore=True)
+    assert [h["path"] for h in small_hits] == ["sample/a.jpg"]
+
+
+def test_evaluate_dataset_rare_and_frequent_metrics(tmp_path: Path):
+    from scripts.evaluate import evaluate_embeddings_against_index, load_labeled_subjects
+
+    # Create dummy directory dataset layout
+    for name, gt_lines in [
+        ("rare_friend", ["./Desi Sync/r1.jpg"]),
+        ("main_actor", ["Natyamanch/m1.jpg", "Natyamanch/m2.jpg", "Natyamanch/m3.jpg", "Natyamanch/m4.jpg"]),
+    ]:
+        sdir = tmp_path / name / "selfies"
+        sdir.mkdir(parents=True)
+        (sdir / "front.jpg").write_bytes(b"placeholder")
+        (tmp_path / name / "positives.txt").write_text("\n".join(gt_lines), encoding="utf-8")
+
+    subjects = load_labeled_subjects(tmp_path)
+    assert len(subjects) == 2
+    assert subjects[1].positives == {"Desi Sync/r1.jpg"}
+
+    v_rare = np.zeros(512, dtype=np.float32)
+    v_rare[0] = 1.0
+    v_main = np.zeros(512, dtype=np.float32)
+    v_main[1] = 1.0
+    db = FaceIndex(
+        paths=[
+            "Desi Sync/r1.jpg",
+            "Natyamanch/m1.jpg",
+            "Natyamanch/m2.jpg",
+            "Natyamanch/m3.jpg",
+            "Pratibimb/other.jpg",
+        ],
+        embeddings=np.vstack([v_rare, v_main, v_main, v_main, np.eye(512, dtype=np.float32)[2]]),
+        engine=PRIMARY_ENGINE,
+    )
+    report = evaluate_embeddings_against_index(
+        [
+            ("rare_friend", [v_rare], {"Desi Sync/r1.jpg"}),
+            ("main_actor", [v_main], {"Natyamanch/m1.jpg", "Natyamanch/m2.jpg", "Natyamanch/m3.jpg", "Natyamanch/m4.jpg"}),
+        ],
+        db,
+        threshold=0.40,
+        top_k=10,
+    )
+    assert report["rare_1_to_3"]["count"] == 1
+    assert report["rare_1_to_3"]["macro_recall"] == 1.0
+    assert report["rare_1_to_3"]["macro_precision"] == 1.0
+    assert report["frequent_4_plus"]["count"] == 1
+    assert report["frequent_4_plus"]["macro_recall"] == 0.75
+    assert report["overall"]["total_fp"] == 0

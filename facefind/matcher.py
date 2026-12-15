@@ -138,12 +138,29 @@ def _to_face_index(database: FaceIndex | Sequence[dict[str, Any]]) -> FaceIndex:
     return FaceIndex(paths=paths, embeddings=mat, engine=engine, bboxes=bboxes if has_boxes else None)
 
 
+def _compute_cohort_params(sorted_sims_row: np.ndarray) -> tuple[float, float] | None:
+    """Estimate background stranger similarity (mean, std) from ranks 50..500."""
+    n_sims = int(sorted_sims_row.shape[0])
+    if n_sims < 150:
+        return None
+    start = min(50, n_sims // 5)
+    end = min(500, n_sims)
+    bg = sorted_sims_row[start:end]
+    if bg.size < 20:
+        return None
+    mu = float(np.mean(bg))
+    sigma = max(1e-4, float(np.std(bg)))
+    return mu, sigma
+
+
 def find_matches(
     selfie_embeddings: Sequence[np.ndarray | Sequence[float]],
     database: FaceIndex | Sequence[dict[str, Any]],
     threshold: float = 0.60,
     top_n: int | None = 30,
     verify_paths: bool = True,
+    use_cohort_zscore: bool = False,
+    min_zscore: float = 2.5,
 ) -> list[dict[str, Any]]:
     """Search FAISS cosine index across selfie embeddings and deduplicate by photo path."""
     if not selfie_embeddings:
@@ -179,20 +196,36 @@ def find_matches(
     sims_mat, idx_mat = faiss_index.search(valid_queries, search_k)
 
     best_dist_by_idx: dict[int, float] = {}
+    best_z_by_idx: dict[int, float] = {}
     for q_row in range(sims_mat.shape[0]):
+        row_valid = idx_mat[q_row] >= 0
+        cohort = _compute_cohort_params(sims_mat[q_row, row_valid]) if use_cohort_zscore else None
         for col in range(sims_mat.shape[1]):
             cand_idx = int(idx_mat[q_row, col])
             if cand_idx < 0:
                 continue
             if float(np.linalg.norm(index.embeddings[cand_idx])) == 0.0:
+                sim = 0.0
                 dist = 1.0
             else:
                 sim = float(np.clip(sims_mat[q_row, col], -1.0, 1.0))
                 dist = 1.0 - sim
+
+            z_val: float | None = None
+            if cohort is not None:
+                mu, sigma = cohort
+                z_val = (sim - mu) / sigma
+                if z_val < min_zscore:
+                    continue
+
             if dist <= threshold:
                 prev = best_dist_by_idx.get(cand_idx)
                 if prev is None or dist < prev:
                     best_dist_by_idx[cand_idx] = dist
+                if z_val is not None:
+                    prev_z = best_z_by_idx.get(cand_idx)
+                    if prev_z is None or z_val > prev_z:
+                        best_z_by_idx[cand_idx] = z_val
 
     if not best_dist_by_idx:
         return []
@@ -212,14 +245,15 @@ def find_matches(
             if (index.bboxes is not None and cand_idx < len(index.bboxes))
             else None
         )
-        unique_matches.append(
-            {
-                "path": path,
-                "distance": float(dist),
-                "score_percent": round(max(0.0, 1.0 - float(dist)) * 100.0, 1),
-                "bbox": bbox,
-            }
-        )
+        entry: dict[str, Any] = {
+            "path": path,
+            "distance": float(dist),
+            "score_percent": round(max(0.0, 1.0 - float(dist)) * 100.0, 1),
+            "bbox": bbox,
+        }
+        if cand_idx in best_z_by_idx:
+            entry["z_score"] = round(float(best_z_by_idx[cand_idx]), 2)
+        unique_matches.append(entry)
         seen_paths.add(path)
         if top_n is not None and len(unique_matches) >= top_n:
             break
