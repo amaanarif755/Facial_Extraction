@@ -293,9 +293,9 @@ APPLE_CSS = """
     }
     .ff-mosaic-strip {
         display: grid;
-        grid-template-columns: 1.75fr repeat(6, 1fr);
-        grid-template-rows: 175px 175px;
-        gap: 12px;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-rows: repeat(4, 148px);
+        gap: 11px;
     }
     .ff-mosaic-card {
         position: relative;
@@ -307,12 +307,18 @@ APPLE_CSS = """
         animation: heroRiseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) both;
         transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
     }
-    .ff-mosaic-card.slot-1 { grid-column: 1 / 2; grid-row: 1 / 3; }
-    .ff-mosaic-card.slot-2 { grid-column: 2 / 4; grid-row: 1 / 2; }
-    .ff-mosaic-card.slot-3 { grid-column: 4 / 6; grid-row: 1 / 2; }
-    .ff-mosaic-card.slot-4 { grid-column: 6 / 8; grid-row: 1 / 2; }
-    .ff-mosaic-card.slot-5 { grid-column: 2 / 5; grid-row: 2 / 3; }
-    .ff-mosaic-card.slot-6 { grid-column: 5 / 8; grid-row: 2 / 3; }
+    .ff-mosaic-card.slot-1  { grid-column: 1 / 4;  grid-row: 1 / 3; }
+    .ff-mosaic-card.slot-2  { grid-column: 4 / 7;  grid-row: 1 / 2; }
+    .ff-mosaic-card.slot-3  { grid-column: 7 / 10; grid-row: 1 / 2; }
+    .ff-mosaic-card.slot-4  { grid-column: 10 / 13; grid-row: 1 / 2; }
+    .ff-mosaic-card.slot-5  { grid-column: 4 / 9;  grid-row: 2 / 3; }
+    .ff-mosaic-card.slot-6  { grid-column: 9 / 13; grid-row: 2 / 3; }
+    .ff-mosaic-card.slot-7  { grid-column: 10 / 13; grid-row: 3 / 5; }
+    .ff-mosaic-card.slot-8  { grid-column: 1 / 4;  grid-row: 3 / 4; }
+    .ff-mosaic-card.slot-9  { grid-column: 4 / 7;  grid-row: 3 / 4; }
+    .ff-mosaic-card.slot-10 { grid-column: 7 / 10; grid-row: 3 / 4; }
+    .ff-mosaic-card.slot-11 { grid-column: 1 / 6;  grid-row: 4 / 5; }
+    .ff-mosaic-card.slot-12 { grid-column: 6 / 10; grid-row: 4 / 5; }
 
     .ff-mosaic-card.featured {
         border-color: rgba(125, 211, 252, 0.42);
@@ -379,15 +385,21 @@ APPLE_CSS = """
         .ff-mosaic-wrap { padding: 14px; border-radius: 18px; }
         .ff-mosaic-strip {
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: 290px 145px 145px 165px;
+            grid-template-rows: 265px 135px 135px 155px 265px 135px 135px 155px;
             gap: 9px;
         }
-        .ff-mosaic-card.slot-1 { grid-column: 1 / 3; grid-row: 1 / 2; }
-        .ff-mosaic-card.slot-2 { grid-column: 1 / 2; grid-row: 2 / 3; }
-        .ff-mosaic-card.slot-3 { grid-column: 2 / 3; grid-row: 2 / 3; }
-        .ff-mosaic-card.slot-4 { grid-column: 1 / 2; grid-row: 3 / 4; }
-        .ff-mosaic-card.slot-5 { grid-column: 2 / 3; grid-row: 3 / 4; }
-        .ff-mosaic-card.slot-6 { grid-column: 1 / 3; grid-row: 4 / 5; }
+        .ff-mosaic-card.slot-1  { grid-column: 1 / 3; grid-row: 1 / 2; }
+        .ff-mosaic-card.slot-2  { grid-column: 1 / 2; grid-row: 2 / 3; }
+        .ff-mosaic-card.slot-3  { grid-column: 2 / 3; grid-row: 2 / 3; }
+        .ff-mosaic-card.slot-4  { grid-column: 1 / 2; grid-row: 3 / 4; }
+        .ff-mosaic-card.slot-5  { grid-column: 2 / 3; grid-row: 3 / 4; }
+        .ff-mosaic-card.slot-6  { grid-column: 1 / 3; grid-row: 4 / 5; }
+        .ff-mosaic-card.slot-7  { grid-column: 1 / 3; grid-row: 5 / 6; }
+        .ff-mosaic-card.slot-8  { grid-column: 1 / 2; grid-row: 6 / 7; }
+        .ff-mosaic-card.slot-9  { grid-column: 2 / 3; grid-row: 6 / 7; }
+        .ff-mosaic-card.slot-10 { grid-column: 1 / 2; grid-row: 7 / 8; }
+        .ff-mosaic-card.slot-11 { grid-column: 2 / 3; grid-row: 7 / 8; }
+        .ff-mosaic-card.slot-12 { grid-column: 1 / 3; grid-row: 8 / 9; }
     }
 
     @keyframes synapseDash {

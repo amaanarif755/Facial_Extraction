@@ -341,6 +341,12 @@ def test_hero_mosaic_cards_loaded():
     labels = [label for _, label, _ in cards]
     slots = [slot for _, _, slot in cards]
     assert labels == [
+        "Natyamanch · Stage",
+        "Crimson Ensemble",
+        "Stage Duologue",
+        "Monochrome Sync",
+        "Desi Sync · Grace",
+        "Bhangra Finale",
         "Nukkad · Spotlight",
         "Shadow Theatre",
         "Crimson Stage",
@@ -349,6 +355,7 @@ def test_hero_mosaic_cards_loaded():
         "Dual-Tone Act",
     ]
     assert slots[0] == "slot-1 featured"
+    assert slots[6] == "slot-7 featured"
     assert all(uri.startswith("data:image/jpeg;base64,") for uri, _, _ in cards)
 
 

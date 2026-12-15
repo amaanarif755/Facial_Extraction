@@ -926,14 +926,20 @@ def render_apple_hero() -> None:
 
 @lru_cache(maxsize=1)
 def _load_culrav_mosaic_cards() -> tuple[tuple[str, str, str], ...]:
-    """Load and base64-encode the 6 dynamic Culrav Bento frames once per process."""
+    """Load and base64-encode the 12 dynamic Culrav Bento frames once per process."""
     specs = (
-        ("sample_data/hero_mosaic/01_dsc_0275.jpg", "Nukkad · Spotlight", "slot-1 featured"),
-        ("sample_data/hero_mosaic/02_silhouette.jpg", "Shadow Theatre", "slot-2"),
-        ("sample_data/hero_mosaic/03_crimson.jpg", "Crimson Stage", "slot-3"),
-        ("sample_data/hero_mosaic/04_dance.jpg", "Stage Ensemble", "slot-4"),
-        ("sample_data/hero_mosaic/05_mhm_lens.jpg", "Behind the Lens", "slot-5"),
-        ("sample_data/hero_mosaic/06_neon_split.jpg", "Dual-Tone Act", "slot-6"),
+        ("sample_data/hero_mosaic/01_stage_call.jpg", "Natyamanch · Stage", "slot-1 featured"),
+        ("sample_data/hero_mosaic/02_crimson_act.jpg", "Crimson Ensemble", "slot-2"),
+        ("sample_data/hero_mosaic/03_duologue.jpg", "Stage Duologue", "slot-3"),
+        ("sample_data/hero_mosaic/04_mono_sync.jpg", "Monochrome Sync", "slot-4"),
+        ("sample_data/hero_mosaic/05_classical.jpg", "Desi Sync · Grace", "slot-5"),
+        ("sample_data/hero_mosaic/06_bhangra.jpg", "Bhangra Finale", "slot-6"),
+        ("sample_data/hero_mosaic/07_dsc_0275.jpg", "Nukkad · Spotlight", "slot-7 featured"),
+        ("sample_data/hero_mosaic/08_silhouette.jpg", "Shadow Theatre", "slot-8"),
+        ("sample_data/hero_mosaic/09_crimson.jpg", "Crimson Stage", "slot-9"),
+        ("sample_data/hero_mosaic/10_dance.jpg", "Stage Ensemble", "slot-10"),
+        ("sample_data/hero_mosaic/11_mhm_lens.jpg", "Behind the Lens", "slot-11"),
+        ("sample_data/hero_mosaic/12_neon_split.jpg", "Dual-Tone Act", "slot-12"),
     )
     cards: list[tuple[str, str, str]] = []
     for rel_path, label, slot_cls in specs:
