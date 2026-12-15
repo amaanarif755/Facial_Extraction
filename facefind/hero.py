@@ -926,25 +926,26 @@ def render_apple_hero() -> None:
 
 @lru_cache(maxsize=1)
 def _load_culrav_mosaic_cards() -> tuple[tuple[str, str, str], ...]:
-    """Load and base64-encode the 5 Culrav event mosaic frames once per process."""
+    """Load and base64-encode the 6 dynamic Culrav Bento frames once per process."""
     specs = (
-        ("sample_data/hero_mosaic/desi_sync.jpg", "Desi Sync", "-1.6deg"),
-        ("sample_data/hero_mosaic/hasyamanch.jpg", "Hasyamanch", "1.3deg"),
-        ("sample_data/hero_mosaic/natyamanch.jpg", "Natyamanch", "-0.9deg"),
-        ("sample_data/hero_mosaic/nukkad.jpg", "Nukkad", "1.5deg"),
-        ("sample_data/hero_mosaic/pratibimb.jpg", "Pratibimb", "-1.3deg"),
+        ("sample_data/hero_mosaic/01_dsc_0275.jpg", "Nukkad · Spotlight", "slot-1 featured"),
+        ("sample_data/hero_mosaic/02_silhouette.jpg", "Shadow Theatre", "slot-2"),
+        ("sample_data/hero_mosaic/03_crimson.jpg", "Crimson Stage", "slot-3"),
+        ("sample_data/hero_mosaic/04_dance.jpg", "Stage Ensemble", "slot-4"),
+        ("sample_data/hero_mosaic/05_mhm_lens.jpg", "Behind the Lens", "slot-5"),
+        ("sample_data/hero_mosaic/06_neon_split.jpg", "Dual-Tone Act", "slot-6"),
     )
     cards: list[tuple[str, str, str]] = []
-    for rel_path, label, tilt in specs:
+    for rel_path, label, slot_cls in specs:
         p = Path(rel_path)
         if p.is_file():
             b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-            cards.append((f"data:image/jpeg;base64,{b64}", label, tilt))
+            cards.append((f"data:image/jpeg;base64,{b64}", label, slot_cls))
     return tuple(cards)
 
 
 def render_culrav_collage() -> None:
-    """Render a sleek 5-event Culrav festival photo frame strip on the landing page."""
+    """Render an asymmetric dynamic Bento photo showcase on the landing page."""
     import streamlit as st
 
     cards = _load_culrav_mosaic_cards()
@@ -952,19 +953,19 @@ def render_culrav_collage() -> None:
         return
 
     card_html = "".join(
-        f'<div class="ff-mosaic-card" style="--tilt:{tilt};">'
+        f'<div class="ff-mosaic-card {slot_cls}" style="--stagger:{idx * 0.07:.2f}s;">'
         f'<img class="ff-mosaic-img" src="{uri}" alt="{html.escape(label)}" loading="lazy" />'
         f'<div class="ff-mosaic-tag"><span>{html.escape(label)}</span><span class="ff-mosaic-dot"></span></div>'
         f"</div>"
-        for uri, label, tilt in cards
+        for idx, (uri, label, slot_cls) in enumerate(cards)
     )
 
     st.markdown(
         f"""
         <div class="ff-mosaic-wrap">
           <div class="ff-mosaic-head">
-            <span class="ff-mosaic-kicker">Culrav Moments Across Every Stage</span>
-            <span class="ff-mosaic-sub">Desi Sync · Hasyamanch · Natyamanch · Nukkad · Pratibimb</span>
+            <span class="ff-mosaic-kicker">Culrav Moments · Through the Lens</span>
+            <span class="ff-mosaic-sub">Live drama, stage lights &amp; unfiltered energy</span>
           </div>
           <div class="ff-mosaic-strip">
             {card_html}

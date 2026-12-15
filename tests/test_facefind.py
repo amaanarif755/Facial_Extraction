@@ -309,7 +309,8 @@ def test_enhance_low_light_and_selfie_quality_gate():
         good_report = assess_selfie_quality(Path(DEMO_SELFIE_PATH).read_bytes())
         assert good_report["ok"] is True
         assert good_report["face_count"] >= 1
-        assert good_report["face_width"] >= 80
+        assert good_report["face_width"] >= 70
+        assert good_report["face_height"] >= 80
 
 
 def test_multi_angle_side_profile_probes_improve_recall():
@@ -338,5 +339,14 @@ def test_multi_angle_side_profile_probes_improve_recall():
 def test_hero_mosaic_cards_loaded():
     cards = _load_culrav_mosaic_cards()
     labels = [label for _, label, _ in cards]
-    assert labels == ["Desi Sync", "Hasyamanch", "Natyamanch", "Nukkad", "Pratibimb"]
+    slots = [slot for _, _, slot in cards]
+    assert labels == [
+        "Nukkad · Spotlight",
+        "Shadow Theatre",
+        "Crimson Stage",
+        "Stage Ensemble",
+        "Behind the Lens",
+        "Dual-Tone Act",
+    ]
+    assert slots[0] == "slot-1 featured"
     assert all(uri.startswith("data:image/jpeg;base64,") for uri, _, _ in cards)

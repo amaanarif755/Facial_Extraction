@@ -359,7 +359,7 @@ def assess_selfie_quality(
     fw, fh = max(1, x2 - x1), max(1, y2 - y1)
     warnings_list: list[str] = []
 
-    if fw < 80 or fh < 80:
+    if fw < 64 or fh < 64 or (fw * fh) < 6000:
         warnings_list.append(
             f"Small face region ({fw}×{fh} px, {file_kb} KB) — avoid compressed profile icons for best accuracy."
         )

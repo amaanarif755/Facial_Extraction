@@ -256,96 +256,138 @@ APPLE_CSS = """
         display: none !important;
     }
 
-    /* Culrav Multi-Event Landing Collage Strip */
+    /* Culrav Dynamic Editorial Bento Collage */
     .ff-mosaic-wrap {
-        background: linear-gradient(180deg, rgba(14, 18, 30, 0.72), rgba(8, 10, 18, 0.86));
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        border-radius: 22px;
-        padding: 16px 18px 18px;
+        position: relative;
+        background:
+            radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.12), transparent 45%),
+            linear-gradient(180deg, rgba(14, 18, 30, 0.78), rgba(7, 9, 16, 0.90));
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 24px;
+        padding: 18px 20px 20px;
         margin-bottom: 16px;
         backdrop-filter: blur(22px);
+        overflow: hidden;
     }
     .ff-mosaic-head {
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
         margin-bottom: 14px;
     }
     .ff-mosaic-kicker {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.72rem;
-        letter-spacing: 0.10em;
+        font-size: 0.74rem;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
         color: #7dd3fc;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
     }
     .ff-mosaic-sub {
-        font-size: 0.78rem;
+        font-size: 0.79rem;
         color: #94a3b8;
     }
     .ff-mosaic-strip {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: 1.75fr repeat(6, 1fr);
+        grid-template-rows: 175px 175px;
         gap: 12px;
-        align-items: stretch;
     }
     .ff-mosaic-card {
         position: relative;
-        border-radius: 14px;
+        border-radius: 16px;
         overflow: hidden;
-        background: rgba(15, 20, 32, 0.92);
+        background: #070a12;
         border: 1px solid rgba(148, 163, 184, 0.22);
-        box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.85);
-        transform: rotate(var(--tilt, 0deg));
-        transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+        box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.85);
+        animation: heroRiseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) both;
+        transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .ff-mosaic-card.slot-1 { grid-column: 1 / 2; grid-row: 1 / 3; }
+    .ff-mosaic-card.slot-2 { grid-column: 2 / 4; grid-row: 1 / 2; }
+    .ff-mosaic-card.slot-3 { grid-column: 4 / 6; grid-row: 1 / 2; }
+    .ff-mosaic-card.slot-4 { grid-column: 6 / 8; grid-row: 1 / 2; }
+    .ff-mosaic-card.slot-5 { grid-column: 2 / 5; grid-row: 2 / 3; }
+    .ff-mosaic-card.slot-6 { grid-column: 5 / 8; grid-row: 2 / 3; }
+
+    .ff-mosaic-card.featured {
+        border-color: rgba(125, 211, 252, 0.42);
+        box-shadow: 0 18px 38px -14px rgba(56, 189, 248, 0.30);
+    }
+    .ff-mosaic-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.14) 50%, transparent 70%);
+        transform: translateX(-120%);
+        transition: transform 0.75s ease;
+        pointer-events: none;
+    }
+    .ff-mosaic-card:hover::after {
+        transform: translateX(120%);
     }
     .ff-mosaic-card:hover {
-        transform: rotate(0deg) translateY(-6px) scale(1.04);
-        border-color: rgba(56, 189, 248, 0.55);
-        box-shadow: 0 20px 38px -12px rgba(56, 189, 248, 0.32);
+        transform: translateY(-4px) scale(1.015);
+        border-color: rgba(56, 189, 248, 0.62);
+        box-shadow: 0 22px 42px -12px rgba(56, 189, 248, 0.38);
         z-index: 4;
     }
     .ff-mosaic-img {
         display: block;
         width: 100%;
-        aspect-ratio: 4 / 3;
+        height: 100%;
         object-fit: cover;
-        object-position: center top;
+        object-position: center 22%;
+        transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ff-mosaic-card:hover .ff-mosaic-img {
+        transform: scale(1.06);
     }
     .ff-mosaic-tag {
-        padding: 6px 10px;
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 18px 12px 9px;
         font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 0.74rem;
+        font-size: 0.76rem;
         font-weight: 700;
-        color: #e2e8f0;
+        color: #f8fafc;
         letter-spacing: 0.02em;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        background: rgba(7, 10, 18, 0.92);
+        background: linear-gradient(180deg, transparent 0%, rgba(4, 6, 12, 0.78) 55%, rgba(4, 6, 12, 0.94) 100%);
+    }
+    .ff-mosaic-card.featured .ff-mosaic-tag {
+        font-size: 0.84rem;
+        padding: 24px 14px 11px;
     }
     .ff-mosaic-dot {
-        width: 6px;
-        height: 6px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         background: #38bdf8;
-        box-shadow: 0 0 6px #38bdf8;
+        box-shadow: 0 0 8px #38bdf8;
+        animation: livePulse 2s ease-in-out infinite;
     }
     @media (max-width: 780px) {
+        .ff-mosaic-wrap { padding: 14px; border-radius: 18px; }
         .ff-mosaic-strip {
-            display: flex;
-            overflow-x: auto;
-            gap: 10px;
-            padding-bottom: 6px;
-            scroll-snap-type: x mandatory;
-            -webkit-overflow-scrolling: touch;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: 290px 145px 145px 165px;
+            gap: 9px;
         }
-        .ff-mosaic-card {
-            flex: 0 0 165px;
-            scroll-snap-align: start;
-            transform: none !important;
-        }
+        .ff-mosaic-card.slot-1 { grid-column: 1 / 3; grid-row: 1 / 2; }
+        .ff-mosaic-card.slot-2 { grid-column: 1 / 2; grid-row: 2 / 3; }
+        .ff-mosaic-card.slot-3 { grid-column: 2 / 3; grid-row: 2 / 3; }
+        .ff-mosaic-card.slot-4 { grid-column: 1 / 2; grid-row: 3 / 4; }
+        .ff-mosaic-card.slot-5 { grid-column: 2 / 3; grid-row: 3 / 4; }
+        .ff-mosaic-card.slot-6 { grid-column: 1 / 3; grid-row: 4 / 5; }
     }
 
     @keyframes synapseDash {
