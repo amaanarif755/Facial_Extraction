@@ -107,29 +107,37 @@ def main() -> None:
 
         thumb_conn = init_thumbnail_db(args.thumbs_out)
 
+    def _iter_results():
+        if args.workers <= 1:
+            _init_worker(min(8, threads))
+            for img_path in image_paths:
+                yield _process_image((img_path, thumb_conn is not None))
+        else:
+            with ProcessPoolExecutor(
+                max_workers=args.workers,
+                initializer=_init_worker,
+                initargs=(threads,),
+            ) as pool:
+                futures = [pool.submit(_process_image, (p, thumb_conn is not None)) for p in image_paths]
+                for fut in as_completed(futures):
+                    yield fut.result()
+
     try:
-        with ProcessPoolExecutor(
-            max_workers=args.workers,
-            initializer=_init_worker,
-            initargs=(threads,),
-        ) as pool:
-            futures = [pool.submit(_process_image, (p, thumb_conn is not None)) for p in image_paths]
-            for idx, fut in enumerate(as_completed(futures), start=1):
-                rel_path, vecs, boxes, thumb_bytes = fut.result()
-                for v, b in zip(vecs, boxes):
-                    out_paths.append(rel_path)
-                    out_vecs.append(v)
-                    out_boxes.append(b)
-                if thumb_conn is not None and thumb_bytes is not None:
-                    thumb_conn.execute(
-                        "INSERT OR REPLACE INTO thumbnails (file_path, thumb) VALUES (?, ?)",
-                        (rel_path, thumb_bytes),
-                    )
-                    if idx % 100 == 0:
-                        thumb_conn.commit()
-                if idx % 50 == 0 or idx == len(image_paths):
-                    elapsed = time.time() - t0
-                    print(f"Processed {idx:,}/{len(image_paths):,} | Faces: {len(out_paths):,} | {elapsed:.1f}s")
+        for idx, (rel_path, vecs, boxes, thumb_bytes) in enumerate(_iter_results(), start=1):
+            for v, b in zip(vecs, boxes):
+                out_paths.append(rel_path)
+                out_vecs.append(v)
+                out_boxes.append(b)
+            if thumb_conn is not None and thumb_bytes is not None:
+                thumb_conn.execute(
+                    "INSERT OR REPLACE INTO thumbnails (file_path, thumb) VALUES (?, ?)",
+                    (rel_path, thumb_bytes),
+                )
+                if idx % 100 == 0:
+                    thumb_conn.commit()
+            if idx % 50 == 0 or idx == len(image_paths):
+                elapsed = time.time() - t0
+                print(f"Processed {idx:,}/{len(image_paths):,} | Faces: {len(out_paths):,} | {elapsed:.1f}s", flush=True)
     finally:
         if thumb_conn is not None:
             thumb_conn.commit()
