@@ -363,14 +363,14 @@ def test_cohort_zscore_filters_borderline_strangers():
         scale = np.sqrt(np.maximum(0.0, 1.0 - target_sims ** 2))[:, None]
         return np.hstack([target_sims[:, None].astype(np.float32), ortho * scale])
 
-    bg_vecs = _with_sim(rng.uniform(0.18, 0.34, size=240))
+    bg_vecs = _with_sim(rng.uniform(0.15, 0.35, size=550))
     lookalike_vecs = _with_sim(np.full(12, 0.37, dtype=np.float32))
     true_vec = _with_sim(np.array([0.85], dtype=np.float32))
 
     paths = (
         ["Desi Sync/rare_hit.jpg"]
         + [f"Crowd/lookalike_{i}.jpg" for i in range(12)]
-        + [f"Crowd/stranger_{i}.jpg" for i in range(240)]
+        + [f"Crowd/stranger_{i}.jpg" for i in range(550)]
     )
     db = FaceIndex(
         paths=paths,
