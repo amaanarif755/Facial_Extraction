@@ -445,6 +445,11 @@ def main() -> None:
                     type="secondary",
                     width="stretch",
                 )
+            st.caption(
+                "Note: This archive runs on the earlier v1 prototype and covers only the initial event folders "
+                "(Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb)—not all Culrav '25 photos—so a few "
+                "tricky angles may be missed. Try **Demo Gallery** or **Live Search** to experience the upgraded v2 engine."
+            )
         elif mode == MODE_CULRAV_26:
             if culrav26_path:
                 st.success("🚀 Culrav '26 photos are live—drop your selfie below to find every shot!")
