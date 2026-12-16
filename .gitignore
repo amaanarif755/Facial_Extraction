@@ -30,6 +30,7 @@ Pratibimb/
 !sample_data/*.pkl
 *.db
 !databases/culrav_25_thumbs.db
+*.db-journal
 *.sqlite
 *.ckpt.npz
 *.ckpt.json
