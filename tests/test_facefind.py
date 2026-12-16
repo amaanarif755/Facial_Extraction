@@ -237,9 +237,10 @@ def test_sample_and_culrav25_indices_are_valid():
 
     if Path(CULRAV_25_NPZ_PATH).exists():
         c25_idx = load_face_index(CULRAV_25_NPZ_PATH)
-        assert len(c25_idx) == 10305
-        assert c25_idx.engine == LEGACY_ENGINE
-        assert c25_idx.embeddings.shape == (10305, 512)
+        assert len(c25_idx) == 12658
+        assert c25_idx.engine == PRIMARY_ENGINE
+        assert c25_idx.embeddings.shape == (12658, 512)
+        assert c25_idx.bboxes is not None
 
 
 def test_face_box_overlay_and_zip_export():
@@ -250,6 +251,11 @@ def test_face_box_overlay_and_zip_export():
     img = Image.new("RGB", (320, 240), color=(30, 40, 50))
     boxed = draw_face_box_overlay(img, [50, 40, 150, 160], score_percent=88.5, source_shape=(240, 320))
     assert boxed.size == (320, 240)
+
+    # Thumbnail fallback scaling when source_shape=None and bbox is in 1600px inference coordinates
+    thumb_boxed = draw_face_box_overlay(img, [500, 300, 700, 550], score_percent=75.0, source_shape=None)
+    assert thumb_boxed.size == (320, 240)
+    assert np.any(np.array(thumb_boxed) != np.array(img))
 
     buf = io.BytesIO()
     boxed.save(buf, format="JPEG")

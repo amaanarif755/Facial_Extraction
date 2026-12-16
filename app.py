@@ -502,9 +502,8 @@ def main() -> None:
                     width="stretch",
                 )
             st.caption(
-                "Note: This archive runs on our earlier v1 index covering the initial 5 event folders "
-                "(Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb)—not every Culrav '25 photo. "
-                "Upload multiple angles below and use **Find More Like This** on any match for stronger recall."
+                "Note: Covers 5 Culrav '25 folders (Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb) "
+                "on our upgraded v2 engine with instant preview thumbnails—use **Find More Like This** on any match for extra recall."
             )
         elif mode == MODE_CULRAV_26:
             if culrav26_path:

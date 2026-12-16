@@ -175,6 +175,11 @@ def draw_face_box_overlay(
         sy = h_cur / float(source_shape[0])
         x1, x2 = int(x1 * sx), int(x2 * sx)
         y1, y2 = int(y1 * sy), int(y2 * sy)
+    elif max(x2, y2) > max(w_cur, h_cur):
+        # Archive thumbnails come from MAX_IMAGE_SIDE inference coordinates without runtime shapes
+        s = max(w_cur, h_cur) / float(MAX_IMAGE_SIDE)
+        x1, x2 = int(x1 * s), int(x2 * s)
+        y1, y2 = int(y1 * s), int(y2 * s)
 
     x1 = max(0, min(w_cur - 1, x1))
     y1 = max(0, min(h_cur - 1, y1))
