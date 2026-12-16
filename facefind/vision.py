@@ -277,10 +277,18 @@ def load_face_models(engine_name: str = PRIMARY_ENGINE) -> dict[str, Any]:
         det_size=DET_SIZE_DEFAULT,
         det_thresh=INSIGHTFACE_DET_THRESH,
     )
+    face_app._ff_det_cfg = (DET_SIZE_DEFAULT, INSIGHTFACE_DET_THRESH)
     return {
         "engine": PRIMARY_ENGINE,
         "app": face_app,
     }
+
+
+def _ensure_det_profile(face_app: Any, det_size: tuple[int, int], det_thresh: float) -> None:
+    cfg = (det_size, float(det_thresh))
+    if getattr(face_app, "_ff_det_cfg", None) != cfg:
+        face_app.prepare(ctx_id=-1, det_size=det_size, det_thresh=det_thresh)
+        face_app._ff_det_cfg = cfg
 
 
 def _detect_insightface(
@@ -291,27 +299,22 @@ def _detect_insightface(
 ) -> list[Any]:
     if group_mode:
         # Group & crowd shots contain distant faces missed at 640x640 (+20.6% face recall at 1024x1024)
-        face_app.prepare(ctx_id=-1, det_size=DET_SIZE_GROUP, det_thresh=INSIGHTFACE_GROUP_THRESH)
-        try:
-            faces = face_app.get(image_bgr)
-            if not faces and dense_fallback:
-                faces = face_app.get(enhance_low_light_bgr(image_bgr))
-        finally:
-            face_app.prepare(ctx_id=-1, det_size=DET_SIZE_DEFAULT, det_thresh=INSIGHTFACE_DET_THRESH)
-    else:
+        _ensure_det_profile(face_app, DET_SIZE_GROUP, INSIGHTFACE_GROUP_THRESH)
         faces = face_app.get(image_bgr)
         if not faces and dense_fallback:
-            face_app.prepare(
-                ctx_id=-1,
-                det_size=DET_SIZE_DENSE,
-                det_thresh=max(0.30, INSIGHTFACE_DET_THRESH - 0.08),
+            faces = face_app.get(enhance_low_light_bgr(image_bgr))
+    else:
+        _ensure_det_profile(face_app, DET_SIZE_DEFAULT, INSIGHTFACE_DET_THRESH)
+        faces = face_app.get(image_bgr)
+        if not faces and dense_fallback:
+            _ensure_det_profile(
+                face_app,
+                DET_SIZE_DENSE,
+                max(0.30, INSIGHTFACE_DET_THRESH - 0.08),
             )
-            try:
-                faces = face_app.get(image_bgr)
-                if not faces:
-                    faces = face_app.get(enhance_low_light_bgr(image_bgr))
-            finally:
-                face_app.prepare(ctx_id=-1, det_size=DET_SIZE_DEFAULT, det_thresh=INSIGHTFACE_DET_THRESH)
+            faces = face_app.get(image_bgr)
+            if not faces:
+                faces = face_app.get(enhance_low_light_bgr(image_bgr))
 
     def _bbox_area(face: Any) -> float:
         bbox = face.bbox
