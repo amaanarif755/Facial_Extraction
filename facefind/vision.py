@@ -38,6 +38,8 @@ warnings.filterwarnings("ignore", category=FutureWarning, module="insightface")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
 os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
 
 
 def resize_image_if_needed(image: np.ndarray, max_side: int = MAX_IMAGE_SIDE) -> np.ndarray:
@@ -297,10 +299,16 @@ def _l2_normalize(vec: np.ndarray) -> np.ndarray:
 
 
 def load_face_models(engine_name: str = PRIMARY_ENGINE) -> dict[str, Any]:
-    """Load the requested facial analysis engine (~299 MB RSS for InsightFace buffalo_l)."""
+    """Load the requested facial analysis engine (~290-335 MB RSS for InsightFace buffalo_l)."""
     gc.collect()
     if engine_name == LEGACY_ENGINE:
-        from deepface import DeepFace
+        try:
+            from deepface import DeepFace
+        except ImportError as exc:
+            raise RuntimeError(
+                "Legacy DeepFace/MTCNN engine is not installed in this lightweight Cloud runtime. "
+                "Please convert your archive to v2 InsightFace .npz using scripts/build_index.py."
+            ) from exc
 
         rec_model = DeepFace.build_model(model_name=LEGACY_MODEL_NAME, task="facial_recognition")
         det_model = DeepFace.build_model(model_name=LEGACY_DETECTOR_BACKEND, task="face_detector")
@@ -310,13 +318,27 @@ def load_face_models(engine_name: str = PRIMARY_ENGINE) -> dict[str, Any]:
             "detector_model": det_model,
         }
 
+    import onnxruntime as ort
     from insightface.app import FaceAnalysis
 
-    face_app = FaceAnalysis(
-        name=INSIGHTFACE_MODEL,
-        providers=["CPUExecutionProvider"],
-        allowed_modules=["detection", "recognition"],
-    )
+    sess_options = ort.SessionOptions()
+    sess_options.intra_op_num_threads = min(2, os.cpu_count() or 2)
+    sess_options.inter_op_num_threads = 1
+    sess_options.enable_cpu_mem_arena = False
+
+    try:
+        face_app = FaceAnalysis(
+            name=INSIGHTFACE_MODEL,
+            providers=["CPUExecutionProvider"],
+            allowed_modules=["detection", "recognition"],
+            sess_options=sess_options,
+        )
+    except TypeError:
+        face_app = FaceAnalysis(
+            name=INSIGHTFACE_MODEL,
+            providers=["CPUExecutionProvider"],
+            allowed_modules=["detection", "recognition"],
+        )
     face_app.prepare(
         ctx_id=-1,
         det_size=DET_SIZE_DEFAULT,
@@ -461,7 +483,12 @@ def extract_faces_with_boxes(
     active_engine = loaded_engine.get("engine", engine_name)
 
     if active_engine == LEGACY_ENGINE:
-        from deepface import DeepFace
+        try:
+            from deepface import DeepFace
+        except ImportError as exc:
+            raise RuntimeError(
+                "Legacy DeepFace/MTCNN engine is not installed in this lightweight Cloud runtime."
+            ) from exc
 
         results = DeepFace.represent(
             img_path=resize_image_if_needed(resized, max_side=1024),

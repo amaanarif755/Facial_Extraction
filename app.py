@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import html
 import io
 import os
@@ -90,10 +91,12 @@ def get_cached_engine(engine_name: str) -> dict[str, Any]:
     return load_face_models(engine_name=engine_name)
 
 
-@st.cache_data(show_spinner=False, max_entries=2)
+@st.cache_resource(show_spinner=False, max_entries=1)
 def get_cached_index(db_path: str) -> FaceIndex:
-    """Load and cache a saved photo index from disk."""
-    return load_face_index(db_path)
+    """Load and cache one FAISS-ready photo index in memory without pickle copies."""
+    index = load_face_index(db_path)
+    index.get_faiss_index()
+    return index
 
 
 def _render_selfie_guide() -> None:
@@ -366,7 +369,14 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         )
     with dl_cols[1]:
         if renderable:
-            zip_bytes = build_matches_zip(renderable, memory_thumbnails=memory_thumbnails)
+            zip_key = tuple(m["path"] for m in renderable)
+            if payload.get("_zip_cache_key") != zip_key:
+                payload["_zip_cache_bytes"] = build_matches_zip(
+                    renderable,
+                    memory_thumbnails=memory_thumbnails,
+                )
+                payload["_zip_cache_key"] = zip_key
+            zip_bytes = payload.get("_zip_cache_bytes")
             if zip_bytes:
                 st.download_button(
                     label="📦 Preview Photos (.zip)",
@@ -653,12 +663,22 @@ def main() -> None:
         primary_check_file = camera_photo or (uploaded_selfies[0] if uploaded_selfies else None)
         if primary_check_file is not None and not use_sample_selfie:
             try:
-                primary_check_file.seek(0)
-                q_report = assess_selfie_quality(
-                    primary_check_file.read(),
-                    loaded_engine=get_cached_engine(PRIMARY_ENGINE),
+                file_sig = (
+                    getattr(primary_check_file, "file_id", None),
+                    getattr(primary_check_file, "name", ""),
+                    getattr(primary_check_file, "size", 0),
                 )
-                primary_check_file.seek(0)
+                cached_q = st.session_state.get("selfie_quality_cache")
+                if cached_q and cached_q.get("sig") == file_sig:
+                    q_report = cached_q["report"]
+                else:
+                    primary_check_file.seek(0)
+                    q_report = assess_selfie_quality(
+                        primary_check_file.read(),
+                        loaded_engine=get_cached_engine(PRIMARY_ENGINE),
+                    )
+                    primary_check_file.seek(0)
+                    st.session_state["selfie_quality_cache"] = {"sig": file_sig, "report": q_report}
                 if not q_report["ok"]:
                     st.error(f"⚠️ {q_report['message']}")
                 elif q_report["warnings"]:
@@ -704,6 +724,8 @@ def main() -> None:
             valid_to_run = False
 
         if valid_to_run:
+            st.session_state.pop("last_results", None)
+            gc.collect()
             if len(target_selfie_files) > MAX_SELFIE_FILES:
                 target_selfie_files = target_selfie_files[:MAX_SELFIE_FILES]
 

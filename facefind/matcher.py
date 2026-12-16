@@ -94,6 +94,7 @@ class FaceIndex:
             index = faiss.IndexFlatIP(dim)
             index.add(vectors)
 
+        del vectors
         self._faiss_index = index
         return self._faiss_index
 
