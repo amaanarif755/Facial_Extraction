@@ -227,6 +227,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         if folder not in folder_map:
             folder_map.append(folder)
 
+    search_id = str(payload.get("search_id", "default"))
     ctrl1, ctrl2, ctrl3 = st.columns([2, 1, 1])
     with ctrl1:
         selected_folders = (
@@ -234,7 +235,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                 "Filter by Event Folder",
                 options=folder_map,
                 default=folder_map,
-                key="event_folder_filter",
+                key=f"event_folder_filter_{search_id}",
             )
             if len(folder_map) > 1
             else folder_map
@@ -401,7 +402,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                         f"#{i + 1} · {split_folder_and_name(filtered[i]['path'])[0]} / "
                         f"{split_folder_and_name(filtered[i]['path'])[1]} ({filtered[i]['score_percent']}%)"
                     ),
-                    key="boost_match_selector",
+                    key=f"boost_match_selector_{search_id}",
                 )
             with b2:
                 boost_clicked = st.button("✨ Find More Like This", key="boost_from_match_btn", width="stretch")
@@ -429,8 +430,11 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                         new_mem = load_thumbnails_from_sqlite(tdb, [m["path"] for m in boost_matches]) or None
                     updated_stats = dict(pipeline_stats)
                     updated_stats["search_ms"] = boost_ms
+                    for old_k in [k for k in st.session_state if str(k).startswith(("event_folder_filter_", "boost_match_selector_"))]:
+                        st.session_state.pop(old_k, None)
                     st.session_state["last_results"] = {
                         **payload,
+                        "search_id": str(time.time_ns()),
                         "matches": boost_matches,
                         "selfie_vectors": boosted_vecs,
                         "memory_thumbnails": new_mem,
@@ -823,7 +827,10 @@ def main() -> None:
                             "Tap **⚙️ Tune Match Sensitivity** above and try **Wide Search**, or add another angle."
                         )
                     else:
+                        for old_k in [k for k in st.session_state if str(k).startswith(("event_folder_filter_", "boost_match_selector_"))]:
+                            st.session_state.pop(old_k, None)
                         st.session_state["last_results"] = {
+                            "search_id": str(time.time_ns()),
                             "mode": mode,
                             "matches": matches,
                             "threshold": effective_threshold,
