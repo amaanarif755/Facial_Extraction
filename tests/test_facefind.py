@@ -26,6 +26,7 @@ from facefind.matcher import (
 from facefind.vision import (
     assess_selfie_quality,
     build_matches_zip,
+    crop_face_preview,
     decode_image_bytes,
     draw_face_box_overlay,
     encode_thumbnail_jpeg,
@@ -256,6 +257,10 @@ def test_face_box_overlay_and_zip_export():
     thumb_boxed = draw_face_box_overlay(img, [500, 300, 700, 550], score_percent=75.0, source_shape=None)
     assert thumb_boxed.size == (320, 240)
     assert np.any(np.array(thumb_boxed) != np.array(img))
+
+    cropped = crop_face_preview(img, [500, 300, 700, 550], source_shape=None)
+    assert cropped.width > 0 and cropped.height > 0
+    assert cropped.width <= img.width and cropped.height <= img.height
 
     buf = io.BytesIO()
     boxed.save(buf, format="JPEG")

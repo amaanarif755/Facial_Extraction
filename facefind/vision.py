@@ -155,20 +155,15 @@ def load_thumbnails_from_sqlite(db_path: str | Path, paths: Sequence[str]) -> di
     return result
 
 
-def draw_face_box_overlay(
-    image_rgb: Image.Image,
+def _scale_bbox_to_image(
     bbox_norm_or_px: Sequence[int] | None,
-    score_percent: float,
+    w_cur: int,
+    h_cur: int,
     source_shape: tuple[int, int] | None = None,
-) -> Image.Image:
-    """Draw a clean Apple-blue bounding box and match % pill on a PIL RGB preview image."""
+) -> tuple[int, int, int, int] | None:
+    """Scale an inference bbox into the current preview image's pixel bounds."""
     if bbox_norm_or_px is None or len(bbox_norm_or_px) != 4:
-        return image_rgb
-
-    rgb_arr = np.array(image_rgb, dtype=np.uint8)
-    bgr_arr = cv2.cvtColor(rgb_arr, cv2.COLOR_RGB2BGR)
-    h_cur, w_cur = bgr_arr.shape[:2]
-
+        return None
     x1, y1, x2, y2 = [int(v) for v in bbox_norm_or_px]
     if source_shape is not None and source_shape[0] > 0 and source_shape[1] > 0:
         sx = w_cur / float(source_shape[1])
@@ -185,6 +180,51 @@ def draw_face_box_overlay(
     y1 = max(0, min(h_cur - 1, y1))
     x2 = max(x1 + 1, min(w_cur - 1, x2))
     y2 = max(y1 + 1, min(h_cur - 1, y2))
+    return x1, y1, x2, y2
+
+
+def crop_face_preview(
+    image_rgb: Image.Image,
+    bbox_norm_or_px: Sequence[int] | None,
+    source_shape: tuple[int, int] | None = None,
+    pad_ratio: float = 0.75,
+) -> Image.Image:
+    """Return a clean zoomed-in face crop with head-and-shoulders padding."""
+    w_cur, h_cur = image_rgb.size
+    scaled = _scale_bbox_to_image(bbox_norm_or_px, w_cur, h_cur, source_shape=source_shape)
+    if scaled is None:
+        return image_rgb
+    x1, y1, x2, y2 = scaled
+    fw = max(1, x2 - x1)
+    fh = max(1, y2 - y1)
+    cx = (x1 + x2) / 2.0
+    cy = (y1 + y2) / 2.0
+    side = max(fw, fh) * (1.0 + pad_ratio * 2.0)
+    half = side / 2.0
+    left = max(0, int(round(cx - half)))
+    top = max(0, int(round(cy - half * 1.05)))
+    right = min(w_cur, int(round(cx + half)))
+    bottom = min(h_cur, int(round(cy + half * 0.95)))
+    if right <= left + 4 or bottom <= top + 4:
+        return image_rgb
+    return image_rgb.crop((left, top, right, bottom))
+
+
+def draw_face_box_overlay(
+    image_rgb: Image.Image,
+    bbox_norm_or_px: Sequence[int] | None,
+    score_percent: float,
+    source_shape: tuple[int, int] | None = None,
+) -> Image.Image:
+    """Draw a clean Apple-blue bounding box and match % pill on a PIL RGB preview image."""
+    w_cur, h_cur = image_rgb.size
+    scaled = _scale_bbox_to_image(bbox_norm_or_px, w_cur, h_cur, source_shape=source_shape)
+    if scaled is None:
+        return image_rgb
+    x1, y1, x2, y2 = scaled
+
+    rgb_arr = np.array(image_rgb, dtype=np.uint8)
+    bgr_arr = cv2.cvtColor(rgb_arr, cv2.COLOR_RGB2BGR)
 
     accent = (255, 151, 41)
     thickness = max(2, int(round(min(w_cur, h_cur) / 220)))

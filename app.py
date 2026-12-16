@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import io
 import os
 import time
@@ -51,6 +52,7 @@ from facefind.styles import APPLE_CSS
 from facefind.vision import (
     assess_selfie_quality,
     build_matches_zip,
+    crop_face_preview,
     draw_face_box_overlay,
     extract_embeddings,
     extract_selfie_embeddings,
@@ -160,6 +162,7 @@ def _render_photo_grid(
     show_boxes: bool,
     memory_thumbnails: dict[str, bytes] | None,
     source_shapes: dict[str, tuple[int, int]] | None,
+    zoom_face: bool = False,
 ) -> None:
     cols = st.columns(4)
     for idx, match in enumerate(items):
@@ -191,7 +194,9 @@ def _render_photo_grid(
                         src_shape = orig_shape
                     caption_folder = folder_name
 
-                if show_boxes and bbox is not None:
+                if zoom_face and bbox is not None:
+                    pil_img = crop_face_preview(pil_img, bbox, source_shape=src_shape)
+                elif show_boxes and bbox is not None:
                     pil_img = draw_face_box_overlay(
                         pil_img,
                         bbox,
@@ -222,7 +227,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         if folder not in folder_map:
             folder_map.append(folder)
 
-    ctrl1, ctrl2 = st.columns([2, 1])
+    ctrl1, ctrl2, ctrl3 = st.columns([2, 1, 1])
     with ctrl1:
         selected_folders = (
             st.multiselect(
@@ -236,9 +241,16 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         )
     with ctrl2:
         show_boxes_inline = st.toggle(
-            "Show Detected Face Boxes",
+            "Show Face Boxes",
             value=show_boxes,
             key="show_boxes_inline",
+        )
+    with ctrl3:
+        zoom_face_inline = st.toggle(
+            "✂️ Zoom to Face",
+            value=False,
+            key="zoom_face_inline",
+            help="Crop tightly to the detected face so you can verify crowd shots cleanly on mobile.",
         )
 
     filtered = [
@@ -265,20 +277,48 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
     high_conf = [m for m in filtered if m["distance"] <= high_conf_cutoff]
     possible = [m for m in filtered if m["distance"] > high_conf_cutoff]
 
+    top_score = f"{filtered[0]['score_percent']}%"
+    events_summary = html.escape(", ".join(selected_folders[:3]) + ("…" if len(selected_folders) > 3 else ""))
+    search_ms_val = pipeline_stats.get("search_ms")
+    speed_txt = f"{search_ms_val:.1f} ms" if isinstance(search_ms_val, (int, float)) else "Instant"
+    st.markdown(
+        f"""
+        <div class="ff-res-metrics">
+          <div class="ff-res-stat"><div class="ff-res-label">Photos Found</div><div class="ff-res-val">{len(filtered)} ({len(high_conf)} top)</div></div>
+          <div class="ff-res-stat"><div class="ff-res-label">Best Match</div><div class="ff-res-val">{top_score}</div></div>
+          <div class="ff-res-stat"><div class="ff-res-label">Events</div><div class="ff-res-val">{events_summary}</div></div>
+          <div class="ff-res-stat"><div class="ff-res-label">Search Time</div><div class="ff-res-val">{speed_txt}</div></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     if renderable:
         renderable_high = [m for m in high_conf if m in renderable]
         renderable_possible = [m for m in possible if m in renderable]
 
         if renderable_high:
             st.markdown("#### Best Matches")
-            _render_photo_grid(renderable_high, show_boxes_inline, memory_thumbnails, source_shapes)
+            _render_photo_grid(
+                renderable_high,
+                show_boxes_inline,
+                memory_thumbnails,
+                source_shapes,
+                zoom_face=zoom_face_inline,
+            )
 
         if renderable_possible:
             with st.expander(
                 "More Possible Matches (Low-Light & Side Angles)",
                 expanded=(len(renderable_high) == 0),
             ):
-                _render_photo_grid(renderable_possible, show_boxes_inline, memory_thumbnails, source_shapes)
+                _render_photo_grid(
+                    renderable_possible,
+                    show_boxes_inline,
+                    memory_thumbnails,
+                    source_shapes,
+                    zoom_face=zoom_face_inline,
+                )
     else:
         st.info(
             "📍 **Where to grab your HD photos:** Copy any file name below to jump straight to the full-resolution photo in the drive."
@@ -312,28 +352,36 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
     df = pd.DataFrame(rows)
     st.dataframe(df, width="stretch", hide_index=True)
 
-    dl1, dl2 = st.columns(2)
-    with dl1:
+    dl_cols = st.columns(3 if payload.get("mode") == MODE_CULRAV_25 else 2)
+    with dl_cols[0]:
         csv_buf = io.StringIO()
         df.to_csv(csv_buf, index=False)
         st.download_button(
-            label="⬇️ Download Photo List (.csv)",
+            label="⬇️ Photo List (.csv)",
             data=csv_buf.getvalue(),
             file_name="facefind_matches.csv",
             mime="text/csv",
             width="stretch",
         )
-    with dl2:
+    with dl_cols[1]:
         if renderable:
             zip_bytes = build_matches_zip(renderable, memory_thumbnails=memory_thumbnails)
             if zip_bytes:
                 st.download_button(
-                    label="📦 Download All Matched Photos (.zip)",
+                    label="📦 Preview Photos (.zip)",
                     data=zip_bytes,
                     file_name="facefind_matched_photos.zip",
                     mime="application/zip",
                     width="stretch",
                 )
+    if payload.get("mode") == MODE_CULRAV_25:
+        with dl_cols[2]:
+            st.link_button(
+                "☁️ Open Drive Originals",
+                ONEDRIVE_URL,
+                type="secondary",
+                width="stretch",
+            )
 
     db_path_ref = payload.get("db_path")
     live_db_ref = payload.get("live_db")

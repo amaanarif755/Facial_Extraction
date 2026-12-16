@@ -609,6 +609,46 @@ APPLE_CSS = """
         border-color: rgba(56, 189, 248, 0.42);
     }
 
+    /* Mobile-responsive 2x2 Results Summary Metrics */
+    .ff-res-metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin: 10px 0 16px;
+    }
+    .ff-res-stat {
+        background: rgba(16, 20, 32, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 16px;
+        padding: 12px 14px;
+        backdrop-filter: blur(18px);
+    }
+    .ff-res-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #94a3b8;
+    }
+    .ff-res-val {
+        margin-top: 4px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.18rem;
+        font-weight: 700;
+        color: #f8fafc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    @media (max-width: 720px) {
+        .ff-res-metrics {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .ff-res-stat { padding: 10px 12px; }
+        .ff-res-val { font-size: 1.04rem; }
+    }
+
     div[data-testid="stImage"] {
         opacity: 1 !important;
         border-radius: 16px;
