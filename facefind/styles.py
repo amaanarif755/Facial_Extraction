@@ -1112,51 +1112,71 @@ APPLE_CSS = """
         box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
     }
 
-    /* Polite Review Cat Card + Clean Copy-Link Share Panel */
-    .ff-cat-hero {
+    /* Large Gallery-Scale Review Cat Card + Clean Full-Width Share Panel */
+    .ff-cat-frame {
         display: flex;
+        flex-direction: column;
         align-items: center;
-        gap: 14px;
-        padding: 12px 14px;
-        margin-bottom: 12px;
-        border-radius: 16px;
-        background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(15, 23, 42, 0.72));
-        border: 1px solid rgba(125, 211, 252, 0.24);
+        text-align: center;
+        padding: 10px;
+        border-radius: 20px;
+        background: linear-gradient(155deg, rgba(56, 189, 248, 0.10), rgba(10, 14, 24, 0.85));
+        border: 1px solid rgba(125, 211, 252, 0.28);
+        box-shadow: 0 18px 42px -18px rgba(56, 189, 248, 0.42);
     }
-    .ff-cat-avatar {
-        width: 72px;
-        height: 80px;
-        flex-shrink: 0;
-        border-radius: 12px;
+    .ff-cat-portrait {
+        width: 100%;
+        max-width: 240px;
+        height: 265px;
+        border-radius: 15px;
         object-fit: cover;
         object-position: center 20%;
-        border: 1px solid rgba(125, 211, 252, 0.40);
-        box-shadow: 0 8px 20px -8px rgba(56, 189, 248, 0.45);
+        border: 1.5px solid rgba(125, 211, 252, 0.42);
+        box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.75);
+    }
+    .ff-cat-caption {
+        margin-top: 8px;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #bae6fd;
+        letter-spacing: -0.01em;
+    }
+    .ff-cat-hero {
+        margin-bottom: 10px;
     }
     .ff-cat-title {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-size: 1.02rem;
+        font-size: 1.24rem;
         font-weight: 700;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.025em;
         color: #f8fafc;
-        line-height: 1.25;
+        line-height: 1.22;
     }
     .ff-cat-sub {
         margin-top: 4px;
-        font-size: 0.82rem;
-        line-height: 1.4;
+        font-size: 0.88rem;
+        line-height: 1.45;
         color: #94a3b8;
     }
+    @media (max-width: 720px) {
+        .ff-cat-portrait {
+            max-width: 210px;
+            height: 230px;
+        }
+        .ff-cat-title { font-size: 1.10rem; }
+    }
     .ff-share-box {
-        padding: 12px 14px;
-        border-radius: 14px;
+        padding: 11px 14px;
+        border-radius: 999px;
         background: rgba(10, 14, 24, 0.76);
         border: 1px solid rgba(148, 163, 184, 0.16);
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.76rem;
+        font-size: 0.78rem;
         color: #bae6fd;
-        word-break: break-all;
-        margin-bottom: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .ff-pipe-section-label {
         font-family: 'JetBrains Mono', monospace;

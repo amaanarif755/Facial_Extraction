@@ -313,17 +313,31 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
 
         if renderable_high:
             st.markdown("#### Best Matches")
+            top_preview = renderable_high[:8]
+            extra_high = renderable_high[8:]
             _render_photo_grid(
-                renderable_high,
+                top_preview,
                 show_boxes_inline,
                 memory_thumbnails,
                 source_shapes,
                 zoom_face=zoom_face_inline,
             )
+            if extra_high:
+                with st.expander(
+                    f"View Remaining {len(extra_high)} Best Matches ({len(renderable_high)} total)",
+                    expanded=False,
+                ):
+                    _render_photo_grid(
+                        extra_high,
+                        show_boxes_inline,
+                        memory_thumbnails,
+                        source_shapes,
+                        zoom_face=zoom_face_inline,
+                    )
 
         if renderable_possible:
             with st.expander(
-                "More Possible Matches (Low-Light & Side Angles)",
+                f"More Possible Matches ({len(renderable_possible)} Low-Light & Side Angles)",
                 expanded=(len(renderable_high) == 0),
             ):
                 _render_photo_grid(
@@ -337,9 +351,6 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         st.info(
             "**Where to grab your HD photos:** Copy any file name below to jump straight to the full-resolution photo in the drive."
         )
-
-    st.divider()
-    st.markdown("### Exact Folder & File Names")
 
     def _to_rows(subset: list[dict[str, Any]], tier_label: str) -> list[dict[str, Any]]:
         rows = []
@@ -364,7 +375,10 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
 
     rows = _to_rows(high_conf, "Best Match") + _to_rows(possible, "Possible Match")
     df = pd.DataFrame(rows)
-    st.dataframe(df, width="stretch", hide_index=True)
+
+    if not renderable:
+        st.markdown("### Exact Folder & File Names")
+        st.dataframe(df, width="stretch", hide_index=True, height=240)
 
     active_mode_str = str(payload.get("mode") or "")
     drive_url = get_drive_url_for_mode(active_mode_str)
@@ -425,6 +439,20 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                 type="secondary",
                 width="stretch",
             )
+
+    render_post_results_feedback(
+        session_id=str(st.session_state.get("ff_session_id", "")),
+        search_id=search_id,
+        mode=active_mode_str,
+        utm_source=st.session_state.get("ff_utm_source"),
+        device_type=str(st.session_state.get("ff_device_type", "unknown")),
+        folder_options=folder_map,
+        zero_match=False,
+    )
+
+    if renderable:
+        st.markdown("### Exact Folder & File Names")
+        st.dataframe(df, width="stretch", hide_index=True, height=240)
 
     db_path_ref = payload.get("db_path")
     live_db_ref = payload.get("live_db")
@@ -496,16 +524,6 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                         "pipeline_stats": updated_stats,
                     }
                     st.rerun()
-
-    render_post_results_feedback(
-        session_id=str(st.session_state.get("ff_session_id", "")),
-        search_id=search_id,
-        mode=active_mode_str,
-        utm_source=st.session_state.get("ff_utm_source"),
-        device_type=str(st.session_state.get("ff_device_type", "unknown")),
-        folder_options=folder_map,
-        zero_match=False,
-    )
 
     if pipeline_stats:
         st.markdown('<div class="ff-pipe-section-label">Under the Hood · Search Execution Summary</div>', unsafe_allow_html=True)

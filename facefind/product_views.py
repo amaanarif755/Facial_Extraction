@@ -211,17 +211,148 @@ def render_post_results_feedback(
     folder_options: list[str],
     zero_match: bool,
 ) -> None:
-    """Render sleek review-cat prompt + 1-tap share card strictly BELOW photo results."""
-    st.divider()
+    """Render enlarged gallery-scale cat review card + full-width share strip cleanly."""
     share_url = get_config_value("PUBLIC_APP_URL", DEFAULT_PUBLIC_APP_URL).rstrip("/") + "/?src=student_share"
+    cat_uri = _get_review_cat_data_uri()
 
-    fb_col, share_col = st.columns([2.15, 1])
+    submitted_ids: dict[str, str] = st.session_state.setdefault("submitted_feedback_ids", {})
+    with st.container(border=True):
+        if search_id in submitted_ids:
+            cat_col, msg_col = st.columns([0.82, 1.9], vertical_alignment="center")
+            with cat_col:
+                if cat_uri:
+                    st.markdown(
+                        _compact_html(
+                            f"""
+                            <div class="ff-cat-frame">
+                              <img class="ff-cat-portrait" src="{cat_uri}" alt="Grateful cat" />
+                              <div class="ff-cat-caption">Thank you!</div>
+                            </div>
+                            """
+                        ),
+                        unsafe_allow_html=True,
+                    )
+            with msg_col:
+                st.markdown(
+                    _compact_html(
+                        f"""
+                        <div class="ff-cat-hero">
+                          <div class="ff-cat-title">Thank you — review saved!</div>
+                          <div class="ff-cat-sub">{html.escape(submitted_ids[search_id])}</div>
+                        </div>
+                        """
+                    ),
+                    unsafe_allow_html=True,
+                )
+        else:
+            cat_col, form_col = st.columns([0.82, 1.9], vertical_alignment="center")
+            with cat_col:
+                if cat_uri:
+                    st.markdown(
+                        _compact_html(
+                            f"""
+                            <div class="ff-cat-frame">
+                              <img class="ff-cat-portrait" src="{cat_uri}" alt="Please leave a review" />
+                              <div class="ff-cat-caption">5-sec review, please!</div>
+                            </div>
+                            """
+                        ),
+                        unsafe_allow_html=True,
+                    )
+            with form_col:
+                prompt_title = (
+                    "Missed your photos? Tell us what happened."
+                    if zero_match
+                    else "Got your photos? Drop a quick review."
+                )
+                prompt_sub = (
+                    "A 5-second note tells us which stage lights or angles to tune next."
+                    if zero_match
+                    else "Your quick rating & 1-line note directly helps us tune FaceFind for Culrav '26."
+                )
+                st.markdown(
+                    _compact_html(
+                        f"""
+                        <div class="ff-cat-hero">
+                          <div class="ff-cat-title">{html.escape(prompt_title)}</div>
+                          <div class="ff-cat-sub">{html.escape(prompt_sub)}</div>
+                        </div>
+                        """
+                    ),
+                    unsafe_allow_html=True,
+                )
 
-    with share_col:
-        with st.container(border=True):
-            st.markdown("##### Share With Your Crew")
-            st.caption("Save your friends from scrolling thousands of Drive photos.")
+                default_verdict_idx = 2 if zero_match else 0
+                chosen_label = st.radio(
+                    "How did the search do?",
+                    options=list(VERDICT_LABEL_TO_CODE.keys()),
+                    index=default_verdict_idx,
+                    horizontal=True,
+                    key=f"fb_verdict_radio_{search_id}",
+                )
+                verdict_code = VERDICT_LABEL_TO_CODE.get(chosen_label or "Found All", "nailed_it")
+
+                reason_tag: str | None = None
+                event_folder: str | None = None
+                if verdict_code in ("missed_few", "missed_all"):
+                    r1, r2 = st.columns(2)
+                    with r1:
+                        picked_reason = st.selectbox(
+                            "What was tricky? (Optional)",
+                            options=["(Skip)"] + list(MISS_REASONS),
+                            key=f"fb_reason_{search_id}",
+                        )
+                        reason_tag = None if picked_reason == "(Skip)" else picked_reason
+                    with r2:
+                        folder_choices = ["(Any / Not sure)"] + sorted(set(folder_options))
+                        picked_folder = st.selectbox(
+                            "Which event? (Optional)",
+                            options=folder_choices,
+                            key=f"fb_folder_{search_id}",
+                        )
+                        event_folder = None if picked_folder == "(Any / Not sure)" else picked_folder
+
+                rating_pick = st.radio(
+                    "Quick Rating (Optional)",
+                    options=["Skip"] + list(RATING_LABELS),
+                    index=0,
+                    horizontal=True,
+                    key=f"fb_rating_radio_{search_id}",
+                )
+                rating_val = None if (not rating_pick or rating_pick == "Skip") else int(rating_pick.split()[0])
+
+                review_text = st.text_area(
+                    f"One quick line (Optional, max {MAX_REVIEW_CHARS} chars)",
+                    max_chars=MAX_REVIEW_CHARS,
+                    height=84,
+                    placeholder="e.g., Caught my Natyamanch stage photos in 2 seconds!",
+                    key=f"fb_text_{search_id}",
+                )
+
+                if st.button("Submit Review", type="primary", key=f"fb_submit_{search_id}", width="stretch"):
+                    _, msg = submit_feedback(
+                        session_id=session_id,
+                        search_id=search_id,
+                        mode=mode,
+                        verdict=verdict_code,
+                        reason_tag=reason_tag,
+                        event_folder=event_folder,
+                        rating=rating_val,
+                        review_text=review_text,
+                        utm_source=utm_source,
+                        device_type=device_type,
+                    )
+                    submitted_ids[search_id] = msg
+                    st.rerun()
+
+    with st.container(border=True):
+        s_txt, s_url, s_btn = st.columns([1.15, 1.55, 0.95], vertical_alignment="center")
+        with s_txt:
+            st.markdown("**Share With Your Crew**")
+            st.caption("Save friends from scrolling thousands of Drive photos.")
+        with s_url:
             st.markdown(f'<div class="ff-share-box">{html.escape(share_url)}</div>', unsafe_allow_html=True)
+        with s_btn:
             _render_share_copy_button(
                 share_url=share_url,
                 session_id=session_id,
@@ -230,115 +361,6 @@ def render_post_results_feedback(
                 utm_source=utm_source,
                 device_type=device_type,
             )
-
-    with fb_col:
-        submitted_ids: dict[str, str] = st.session_state.setdefault("submitted_feedback_ids", {})
-        if search_id in submitted_ids:
-            cat_uri = _get_review_cat_data_uri()
-            cat_img = f'<img class="ff-cat-avatar" src="{cat_uri}" alt="Grateful cat" />' if cat_uri else ""
-            st.markdown(
-                f"""
-                <div class="ff-cat-hero">
-                  {cat_img}
-                  <div>
-                    <div class="ff-cat-title">Thank you — review saved!</div>
-                    <div class="ff-cat-sub">{html.escape(submitted_ids[search_id])}</div>
-                  </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            render_privacy_notice()
-            return
-
-        with st.container(border=True):
-            cat_uri = _get_review_cat_data_uri()
-            cat_img = f'<img class="ff-cat-avatar" src="{cat_uri}" alt="Please review" />' if cat_uri else ""
-            prompt_title = (
-                "Missed your photos? Please tell us why."
-                if zero_match
-                else "Got your photos? Please leave a quick review."
-            )
-            prompt_sub = (
-                "One 5-second note tells us which stage lighting or angles to fix next."
-                if zero_match
-                else "A 5-second rating helps us tune FaceFind before Culrav '26 drops."
-            )
-            st.markdown(
-                f"""
-                <div class="ff-cat-hero">
-                  {cat_img}
-                  <div>
-                    <div class="ff-cat-title">{html.escape(prompt_title)}</div>
-                    <div class="ff-cat-sub">{html.escape(prompt_sub)}</div>
-                  </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            default_verdict_idx = 2 if zero_match else 0
-            chosen_label = st.radio(
-                "How did the search do?",
-                options=list(VERDICT_LABEL_TO_CODE.keys()),
-                index=default_verdict_idx,
-                horizontal=True,
-                key=f"fb_verdict_radio_{search_id}",
-            )
-            verdict_code = VERDICT_LABEL_TO_CODE.get(chosen_label or "Found All", "nailed_it")
-
-            reason_tag: str | None = None
-            event_folder: str | None = None
-            if verdict_code in ("missed_few", "missed_all"):
-                r1, r2 = st.columns(2)
-                with r1:
-                    picked_reason = st.selectbox(
-                        "What was tricky? (Optional)",
-                        options=["(Skip)"] + list(MISS_REASONS),
-                        key=f"fb_reason_{search_id}",
-                    )
-                    reason_tag = None if picked_reason == "(Skip)" else picked_reason
-                with r2:
-                    folder_choices = ["(Any / Not sure)"] + sorted(set(folder_options))
-                    picked_folder = st.selectbox(
-                        "Which event? (Optional)",
-                        options=folder_choices,
-                        key=f"fb_folder_{search_id}",
-                    )
-                    event_folder = None if picked_folder == "(Any / Not sure)" else picked_folder
-
-            rating_pick = st.radio(
-                "Quick Rating (Optional)",
-                options=["Skip"] + list(RATING_LABELS),
-                index=0,
-                horizontal=True,
-                key=f"fb_rating_radio_{search_id}",
-            )
-            rating_val = None if (not rating_pick or rating_pick == "Skip") else int(rating_pick.split()[0])
-
-            review_text = st.text_area(
-                f"One quick line (Optional, max {MAX_REVIEW_CHARS} chars)",
-                max_chars=MAX_REVIEW_CHARS,
-                height=74,
-                placeholder="e.g., Found my Natyamanch stage photos in 2 seconds.",
-                key=f"fb_text_{search_id}",
-            )
-
-            if st.button("Submit Review", type="primary", key=f"fb_submit_{search_id}", width="stretch"):
-                _, msg = submit_feedback(
-                    session_id=session_id,
-                    search_id=search_id,
-                    mode=mode,
-                    verdict=verdict_code,
-                    reason_tag=reason_tag,
-                    event_folder=event_folder,
-                    rating=rating_val,
-                    review_text=review_text,
-                    utm_source=utm_source,
-                    device_type=device_type,
-                )
-                submitted_ids[search_id] = msg
-                st.rerun()
 
     render_privacy_notice()
 
