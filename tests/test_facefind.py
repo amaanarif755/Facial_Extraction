@@ -784,10 +784,16 @@ def test_visual_product_impact_funnel_bars_and_trend_chart():
 
 
 def test_review_cat_mascot_asset_loads():
-    from facefind.product_views import VERDICT_LABEL_TO_CODE, _get_review_cat_data_uri
+    from facefind.product_views import (
+        VERDICT_LABEL_TO_CODE,
+        _get_review_cat_data_uri,
+        _get_thankyou_cat_data_uri,
+    )
 
     uri = _get_review_cat_data_uri()
     assert uri.startswith("data:image/jpeg;base64,")
+    ty_uri = _get_thankyou_cat_data_uri()
+    assert ty_uri.startswith("data:image/png;base64,")
     assert VERDICT_LABEL_TO_CODE == {
         "Found All": "nailed_it",
         "Missed Some": "missed_few",

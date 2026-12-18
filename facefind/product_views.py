@@ -64,6 +64,16 @@ def _get_review_cat_data_uri() -> str:
     return f"data:image/jpeg;base64,{encoded}"
 
 
+@lru_cache(maxsize=1)
+def _get_thankyou_cat_data_uri() -> str:
+    """Load the post-review thank-you cat mascot image once per process as a base64 PNG URI."""
+    cat_path = Path(__file__).resolve().parent.parent / "assets" / "thankyou_cat.png"
+    if not cat_path.is_file():
+        return _get_review_cat_data_uri()
+    encoded = base64.b64encode(cat_path.read_bytes()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
 @st.cache_data(ttl=120, show_spinner=False, max_entries=6)
 def get_cached_public_metrics(target_mode: str | None = None) -> dict[str, Any]:
     """Cache aggregated Supabase metrics briefly so student reruns never stall."""
@@ -214,18 +224,19 @@ def render_post_results_feedback(
     """Render enlarged gallery-scale cat review card + full-width share strip cleanly."""
     share_url = get_config_value("PUBLIC_APP_URL", DEFAULT_PUBLIC_APP_URL).rstrip("/") + "/?src=student_share"
     cat_uri = _get_review_cat_data_uri()
+    thankyou_uri = _get_thankyou_cat_data_uri()
 
     submitted_ids: dict[str, str] = st.session_state.setdefault("submitted_feedback_ids", {})
     with st.container(border=True):
         if search_id in submitted_ids:
             cat_col, msg_col = st.columns([0.82, 1.9], vertical_alignment="center")
             with cat_col:
-                if cat_uri:
+                if thankyou_uri:
                     st.markdown(
                         _compact_html(
                             f"""
                             <div class="ff-cat-frame">
-                              <img class="ff-cat-portrait" src="{cat_uri}" alt="Grateful cat" />
+                              <img class="ff-cat-portrait" src="{thankyou_uri}" alt="Thank you cat" />
                               <div class="ff-cat-caption">Thank you!</div>
                             </div>
                             """

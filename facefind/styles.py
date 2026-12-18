@@ -197,24 +197,29 @@ APPLE_CSS = """
     .ff-culrav26-callout {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 8px;
         background: transparent;
         font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-        font-weight: 600;
+        font-weight: 700;
         font-size: clamp(0.95rem, 1.35vw, 1.12rem);
         letter-spacing: 0.02em;
         line-height: 1.2;
-        color: #fde68a;
-        text-shadow: 0 0 18px rgba(251, 191, 36, 0.28);
         white-space: nowrap;
         text-align: right;
+    }
+    .ff-culrav26-callout-text {
+        display: inline-block;
+        background: linear-gradient(90deg, #00e5ff, #7b61ff 45%, #ff4d6d);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
     .ff-culrav26-callout-dot {
         width: 6px;
         height: 6px;
         border-radius: 50%;
-        background: #fbbf24;
-        box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+        background: #00e5ff;
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.85);
         flex-shrink: 0;
     }
     @media (max-width: 720px) {
@@ -593,19 +598,25 @@ APPLE_CSS = """
         margin-bottom: 10px;
     }
 
-    /* Compact Top-Right Corner Utility Pills (Product Impact + What Changed) */
+    /* Compact Top Bar: Impressive Product Impact (left) + What Changed (pinned top-right) */
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] {
         display: flex !important;
-        justify-content: flex-end !important;
+        justify-content: space-between !important;
         align-items: center !important;
         flex-wrap: wrap !important;
-        gap: 8px !important;
-        margin-bottom: 8px !important;
+        width: 100% !important;
+        gap: 10px !important;
+        margin-bottom: 10px !important;
     }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
-        width: auto !important;
+        width: fit-content !important;
         flex: 0 0 auto !important;
         min-width: 0 !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) {
+        margin-left: auto !important;
+        display: flex !important;
+        justify-content: flex-end !important;
     }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] .stButton {
         width: auto !important;
@@ -613,19 +624,46 @@ APPLE_CSS = """
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button,
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] button {
         width: auto !important;
-        min-height: 34px !important;
-        padding: 4px 14px !important;
+        min-height: 36px !important;
+        padding: 5px 15px !important;
         border-radius: 999px !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
-        font-size: 0.78rem !important;
+        font-size: 0.79rem !important;
         font-weight: 600 !important;
         letter-spacing: 0.01em !important;
-        background: rgba(14, 18, 30, 0.76) !important;
-        border: 1px solid rgba(56, 189, 248, 0.34) !important;
-        color: #bae6fd !important;
+        background: rgba(14, 18, 30, 0.78) !important;
+        border: 1px solid rgba(148, 163, 184, 0.30) !important;
+        color: #cbd5e1 !important;
         backdrop-filter: blur(18px) !important;
-        box-shadow: 0 6px 18px -8px rgba(56, 189, 248, 0.40) !important;
+        box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.55) !important;
         transition: all 0.22s ease !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child button {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 6px 18px !important;
+        background: linear-gradient(135deg, rgba(0, 229, 255, 0.16), rgba(123, 97, 255, 0.20), rgba(255, 77, 109, 0.14)) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.62) !important;
+        color: #f8fafc !important;
+        font-weight: 700 !important;
+        font-size: 0.83rem !important;
+        box-shadow: 0 0 24px -6px rgba(0, 229, 255, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child button::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 8px rgba(52, 211, 153, 0.95);
+        flex-shrink: 0;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child button:hover {
+        background: linear-gradient(135deg, rgba(0, 229, 255, 0.26), rgba(123, 97, 255, 0.30), rgba(255, 77, 109, 0.22)) !important;
+        border-color: rgba(125, 211, 252, 0.90) !important;
+        box-shadow: 0 10px 28px -6px rgba(0, 229, 255, 0.68) !important;
+        transform: translateY(-1px) !important;
     }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button:hover,
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] button:hover {
@@ -727,6 +765,34 @@ APPLE_CSS = """
         color: #f8fafc !important;
         box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.40) !important;
         cursor: default !important;
+    }
+    /* Distinct "Upcoming" styling on 4th mode pill (Culrav '26) */
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button {
+        border: 1px dashed rgba(251, 191, 36, 0.48) !important;
+        background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(255, 77, 109, 0.07)) !important;
+        color: #fde68a !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 7px !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button::after {
+        content: "SOON";
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.18);
+        border: 1px solid rgba(251, 191, 36, 0.42);
+        color: #fef08a;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.07em;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button:hover,
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button:disabled {
+        background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(123, 97, 255, 0.18)) !important;
+        border: 1px solid rgba(251, 191, 36, 0.72) !important;
+        color: #fffbeb !important;
+        box-shadow: 0 8px 20px -8px rgba(251, 191, 36, 0.48) !important;
     }
 
     /* Main-page frosted glass studio container */

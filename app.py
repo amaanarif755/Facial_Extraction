@@ -651,9 +651,9 @@ def main() -> None:
     render_landing_proof_strip()
     render_culrav_collage()
 
-    modes = [MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26]
+    modes = [MODE_CULRAV_25, MODE_DEMO, MODE_LIVE, MODE_CULRAV_26]
     if st.session_state.get("active_mode") not in modes:
-        st.session_state["active_mode"] = MODE_DEMO
+        st.session_state["active_mode"] = MODE_CULRAV_25 if culrav25_path else MODE_DEMO
 
     st.markdown('<div class="ff-mode-bar-marker"></div>', unsafe_allow_html=True)
     nav_cols = st.columns(4)
@@ -711,9 +711,18 @@ def main() -> None:
                 if culrav26_path:
                     st.success("Culrav '26 archive is live — drop your selfie below to find every shot.")
                 else:
-                    st.info(
-                        "**Culrav '26 — Coming Soon:** Once Culrav '26 photography is edited and indexed, "
-                        "drop your selfie here to preview your photos and copy exact file names."
+                    st.markdown(
+                        """
+                        <div class="bento-card" style="border-color: rgba(251, 191, 36, 0.45); background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(123, 97, 255, 0.08));">
+                          <div class="bento-kicker" style="color:#fbbf24;">Upcoming Edition · Indexing Next</div>
+                          <div class="bento-title">Culrav '26 — Drops Right After Fest Photography Wraps</div>
+                          <div class="bento-copy">
+                            Full-resolution DSLR frames from Culrav '26 will be indexed with <b>SCRFD-10G + ArcFace R50</b> here so you can locate every frame of yourself in milliseconds.<br/>
+                            Want to test right now? Switch to <b>Culrav '25</b> (default tab) or <b>Demo Gallery</b> above.
+                          </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
                     )
             if col_b is not None and c26_drive:
                 with col_b:

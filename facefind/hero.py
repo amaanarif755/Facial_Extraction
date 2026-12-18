@@ -903,7 +903,7 @@ def render_apple_hero() -> None:
             "</a>",
             '<span class="ff-eyebrow">Culrav Photo Search</span>',
             "</div>",
-            '<span class="ff-culrav26-callout"><span class="ff-culrav26-callout-dot"></span>Upcoming · Culrav &#39;26</span>',
+            '<span class="ff-culrav26-callout"><span class="ff-culrav26-callout-dot"></span><span class="ff-culrav26-callout-text">Upcoming · Culrav &#39;26</span></span>',
             "</div>",
             '<div class="ff-hero-title" role="heading" aria-level="1">Media House of MNNIT (MHM)<br/>Leftover Work <span class="ff-hero-emoji">😝</span></div>',
             '<p class="ff-hero-lead">',
