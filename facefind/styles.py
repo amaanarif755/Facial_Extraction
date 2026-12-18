@@ -249,11 +249,10 @@ APPLE_CSS = """
         .ff-step-card { padding: 10px 11px; }
     }
 
-    /* Hide verbose file size string inside file uploader */
-    div[data-testid="stFileUploaderDropzoneInstructions"] small,
-    div[data-testid="stFileUploaderDropzoneInstructions"] span + span,
-    div[data-testid="stFileUploaderDropzoneInstructions"] > div > span:nth-of-type(2) {
-        display: none !important;
+    /* Keep dropzones clean & invite drag-drop + copy/paste even in compact 3-column layouts */
+    div[data-testid="stFileUploaderDropzoneInstructions"] small {
+        color: #94a3b8 !important;
+        font-size: 0.74rem !important;
     }
 
     /* Interactive Drag & Drop + Clipboard Paste Dropzones */
@@ -262,19 +261,28 @@ APPLE_CSS = """
         position: relative !important;
         display: flex !important;
         flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
         gap: 8px !important;
-        border: 1.5px dashed rgba(56, 189, 248, 0.34) !important;
+        padding: 14px 16px !important;
+        border: 1.5px dashed rgba(56, 189, 248, 0.36) !important;
         background: rgba(12, 17, 29, 0.62) !important;
         border-radius: 16px !important;
-        transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease !important;
+        transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease !important;
     }
     section[data-testid="stFileUploaderDropzone"]:hover,
     div[data-testid="stFileUploaderDropzone"]:hover,
     section[data-testid="stFileUploaderDropzone"].ff-paste-target,
-    div[data-testid="stFileUploaderDropzone"].ff-paste-target {
-        border-color: rgba(56, 189, 248, 0.72) !important;
-        background: rgba(56, 189, 248, 0.08) !important;
-        box-shadow: 0 10px 26px -14px rgba(56, 189, 248, 0.45) !important;
+    div[data-testid="stFileUploaderDropzone"].ff-paste-target,
+    section[data-testid="stFileUploaderDropzone"].ff-drag-over,
+    div[data-testid="stFileUploaderDropzone"].ff-drag-over {
+        border-color: rgba(56, 189, 248, 0.85) !important;
+        background: rgba(56, 189, 248, 0.11) !important;
+        box-shadow: 0 10px 26px -14px rgba(56, 189, 248, 0.55) !important;
+    }
+    section[data-testid="stFileUploaderDropzone"].ff-drag-over,
+    div[data-testid="stFileUploaderDropzone"].ff-drag-over {
+        transform: scale(1.01) !important;
     }
     .ff-paste-btn {
         display: inline-flex;

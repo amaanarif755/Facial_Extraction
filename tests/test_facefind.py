@@ -465,8 +465,10 @@ def test_clipboard_paste_bridge_markup_contains_drop_dispatch():
 
     assert 'addEventListener("paste"' in CLIPBOARD_PASTE_BRIDGE_HTML
     assert "stFileUploaderDropzone" in CLIPBOARD_PASTE_BRIDGE_HTML
+    assert "stFileUploaderDropzoneInput" in CLIPBOARD_PASTE_BRIDGE_HTML
     assert "DataTransfer" in CLIPBOARD_PASTE_BRIDGE_HTML
     assert "ff-paste-btn" in CLIPBOARD_PASTE_BRIDGE_HTML
+    assert "ff-drag-over" in CLIPBOARD_PASTE_BRIDGE_HTML
 
 
 def test_confirmed_match_vector_idx_boosts_hard_stage_recall():

@@ -630,8 +630,6 @@ def main() -> None:
                     )
                 uploaded_selfies = [f for f in (f_front, f_left, f_right) if f is not None]
 
-        render_clipboard_paste_bridge()
-
         with tab_camera:
             st.caption(
                 "Opened from WhatsApp or Instagram? If the camera stays blank, tap **⋮ → Open in Chrome / Safari** or use **Upload Photo**."
@@ -639,6 +637,8 @@ def main() -> None:
             camera_photo = st.camera_input("Snap a crisp selfie right from your phone or webcam")
             if camera_photo is not None:
                 use_sample_selfie = False
+
+        render_clipboard_paste_bridge()
 
         with st.expander("⚙️ Tune Match Sensitivity (Optional)", expanded=False):
             t_col1, t_col2 = st.columns([2, 1])
