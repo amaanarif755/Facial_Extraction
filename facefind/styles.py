@@ -426,8 +426,8 @@ APPLE_CSS = """
     .ff-mosaic-strip {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
-        grid-template-rows: repeat(4, 154px);
-        gap: 11px;
+        grid-template-rows: repeat(13, 50px);
+        gap: 10px;
     }
     .ff-mosaic-card {
         position: relative;
@@ -441,19 +441,19 @@ APPLE_CSS = """
         animation: heroRiseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) both;
         transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
     }
-    /* First featured frame (slot-1) spans 5x2 cols/rows: prominently larger than every other card */
-    .ff-mosaic-card.slot-1  { grid-column: 1 / 6;  grid-row: 1 / 3; }
-    .ff-mosaic-card.slot-2  { grid-column: 6 / 10; grid-row: 1 / 2; }
-    .ff-mosaic-card.slot-4  { grid-column: 10 / 13; grid-row: 1 / 2; }
-    .ff-mosaic-card.slot-6  { grid-column: 6 / 10; grid-row: 2 / 3; }
-    .ff-mosaic-card.slot-11 { grid-column: 10 / 13; grid-row: 2 / 3; }
-    .ff-mosaic-card.slot-5  { grid-column: 1 / 3;  grid-row: 3 / 5; }
-    .ff-mosaic-card.slot-3  { grid-column: 3 / 5;  grid-row: 3 / 5; }
-    .ff-mosaic-card.slot-8  { grid-column: 5 / 8;  grid-row: 3 / 4; }
-    .ff-mosaic-card.slot-9  { grid-column: 8 / 10; grid-row: 3 / 4; }
-    .ff-mosaic-card.slot-10 { grid-column: 5 / 7;  grid-row: 4 / 5; }
-    .ff-mosaic-card.slot-12 { grid-column: 7 / 10; grid-row: 4 / 5; }
-    .ff-mosaic-card.slot-7  { grid-column: 10 / 13; grid-row: 3 / 5; }
+    /* Aspect-matched 12x13 bento: slot-1 is largest centerpiece without awkward vertical stretch or cropped groups */
+    .ff-mosaic-card.slot-1  { grid-column: 1 / 5;   grid-row: 1 / 7; }
+    .ff-mosaic-card.slot-2  { grid-column: 5 / 9;   grid-row: 1 / 4; }
+    .ff-mosaic-card.slot-4  { grid-column: 9 / 13;  grid-row: 1 / 4; }
+    .ff-mosaic-card.slot-6  { grid-column: 5 / 10;  grid-row: 4 / 7; }
+    .ff-mosaic-card.slot-5  { grid-column: 10 / 13; grid-row: 4 / 9; }
+    .ff-mosaic-card.slot-8  { grid-column: 1 / 4;   grid-row: 7 / 10; }
+    .ff-mosaic-card.slot-9  { grid-column: 4 / 7;   grid-row: 7 / 10; }
+    .ff-mosaic-card.slot-10 { grid-column: 7 / 10;  grid-row: 7 / 10; }
+    .ff-mosaic-card.slot-3  { grid-column: 1 / 4;   grid-row: 10 / 14; }
+    .ff-mosaic-card.slot-11 { grid-column: 4 / 7;   grid-row: 10 / 14; }
+    .ff-mosaic-card.slot-12 { grid-column: 7 / 10;  grid-row: 10 / 14; }
+    .ff-mosaic-card.slot-7  { grid-column: 10 / 13; grid-row: 9 / 14; }
 
     .ff-mosaic-card.featured {
         border-color: rgba(125, 211, 252, 0.42);
@@ -529,7 +529,7 @@ APPLE_CSS = """
         .ff-mosaic-wrap { padding: 14px; border-radius: 18px; }
         .ff-mosaic-strip {
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: 340px 145px 145px 165px 255px 145px 145px 165px;
+            grid-template-rows: 295px 145px 145px 165px 255px 145px 145px 165px;
             gap: 9px;
         }
         .ff-mosaic-card.slot-1  { grid-column: 1 / 3; grid-row: 1 / 2; }

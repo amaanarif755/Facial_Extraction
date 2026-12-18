@@ -656,9 +656,9 @@ def main() -> None:
     render_landing_proof_strip()
     render_culrav_collage()
 
-    modes = [MODE_CULRAV_25, MODE_DEMO, MODE_CULRAV_26]
+    modes = [MODE_DEMO, MODE_CULRAV_25, MODE_CULRAV_26]
     if st.session_state.get("active_mode") not in modes:
-        st.session_state["active_mode"] = MODE_CULRAV_25 if culrav25_path else MODE_DEMO
+        st.session_state["active_mode"] = MODE_DEMO if demo_available else (MODE_CULRAV_25 if culrav25_path else MODE_DEMO)
 
     with st.container(key="ff_mode_bar"):
         nav_cols = st.columns(3)
@@ -704,7 +704,7 @@ def main() -> None:
                           <div class="bento-title">Culrav '26 — Drops Right After Fest Photography Wraps</div>
                           <div class="bento-copy">
                             Full-resolution DSLR frames from Culrav '26 will be indexed with <b>SCRFD-10G + ArcFace R50</b> here so you can locate every frame of yourself in milliseconds.<br/>
-                            Want to test right now? Switch to <b>Culrav '25</b> (default tab) or <b>Demo Gallery</b> above.
+                            Want to test right now? Switch to <b>Demo Gallery</b> (default tab) or <b>Culrav '25</b> above.
                           </div>
                         </div>
                         """,
