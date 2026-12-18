@@ -133,6 +133,9 @@ DECLARE
     v_modes JSONB := '[]'::JSONB;
     v_presets JSONB := '[]'::JSONB;
     v_daily_trend JSONB := '[]'::JSONB;
+    v_sim_buckets JSONB := '[]'::JSONB;
+    v_sim_summary JSONB := '{}'::JSONB;
+    v_top_highlights JSONB := '[]'::JSONB;
     v_reviews JSONB := '[]'::JSONB;
 BEGIN
     SELECT COUNT(DISTINCT session_id)
@@ -334,6 +337,72 @@ BEGIN
     FROM public.feedback
     WHERE (v_mode IS NULL OR mode = v_mode);
 
+    SELECT jsonb_build_object(
+        'max_score', COALESCE(ROUND(MAX(top_score)::NUMERIC, 1), 0),
+        'avg_score', COALESCE(ROUND(AVG(top_score)::NUMERIC, 1), 0),
+        'matched_searches', COUNT(*)
+    )
+    INTO v_sim_summary
+    FROM public.events
+    WHERE event_name = 'search_completed'
+      AND is_sample_demo = FALSE
+      AND COALESCE(zero_match, FALSE) = FALSE
+      AND top_score IS NOT NULL
+      AND top_score > 0
+      AND (v_mode IS NULL OR mode = v_mode);
+
+    SELECT COALESCE(jsonb_agg(row_to_json(t)), '[]'::JSONB)
+    INTO v_sim_buckets
+    FROM (
+        SELECT bucket_label, COUNT(*) AS searches
+        FROM (
+            SELECT
+                CASE
+                    WHEN top_score >= 80 THEN '80–100% · Exact Lock'
+                    WHEN top_score >= 65 THEN '65–79% · Strong Match'
+                    WHEN top_score >= 50 THEN '50–64% · Stage / Angle Rescue'
+                    ELSE '<50% · Borderline Recall'
+                END AS bucket_label,
+                CASE
+                    WHEN top_score >= 80 THEN 1
+                    WHEN top_score >= 65 THEN 2
+                    WHEN top_score >= 50 THEN 3
+                    ELSE 4
+                END AS sort_order
+            FROM public.events
+            WHERE event_name = 'search_completed'
+              AND is_sample_demo = FALSE
+              AND COALESCE(zero_match, FALSE) = FALSE
+              AND top_score IS NOT NULL
+              AND top_score > 0
+              AND (v_mode IS NULL OR mode = v_mode)
+        ) b
+        GROUP BY bucket_label, sort_order
+        ORDER BY sort_order ASC
+    ) t;
+
+    SELECT COALESCE(jsonb_agg(row_to_json(t)), '[]'::JSONB)
+    INTO v_top_highlights
+    FROM (
+        SELECT
+            COALESCE(mode, 'FaceFind') AS mode,
+            COALESCE(NULLIF(matched_folders[1], ''), 'Gallery') AS top_folder,
+            COALESCE(probe_count, 1) AS probe_count,
+            COALESCE(matches_count, 0) AS matches_count,
+            ROUND(top_score::NUMERIC, 1) AS top_score,
+            COALESCE(NULLIF(preset, ''), 'Balanced') AS preset,
+            ROUND(COALESCE(search_ms, 0)::NUMERIC, 1) AS search_ms
+        FROM public.events
+        WHERE event_name = 'search_completed'
+          AND is_sample_demo = FALSE
+          AND COALESCE(zero_match, FALSE) = FALSE
+          AND top_score IS NOT NULL
+          AND top_score > 0
+          AND (v_mode IS NULL OR mode = v_mode)
+        ORDER BY top_score DESC, created_at DESC
+        LIMIT 6
+    ) t;
+
     SELECT COALESCE(jsonb_agg(row_to_json(t)), '[]'::JSONB)
     INTO v_reviews
     FROM (
@@ -382,6 +451,9 @@ BEGIN
         'mode_breakdown', v_modes,
         'preset_breakdown', v_presets,
         'daily_trend', v_daily_trend,
+        'similarity_buckets', v_sim_buckets,
+        'peak_similarity_summary', v_sim_summary,
+        'top_match_highlights', v_top_highlights,
         'funnel_counts', jsonb_build_object(
             'visited_sessions', CASE WHEN v_mode IS NULL THEN GREATEST(v_total_sessions, v_real_searching_sessions) ELSE v_real_searching_sessions END,
             'searching_sessions', v_real_searching_sessions,

@@ -362,6 +362,9 @@ def empty_public_metrics(
         "mode_breakdown": [],
         "preset_breakdown": [],
         "daily_trend": [],
+        "similarity_buckets": [],
+        "peak_similarity_summary": {"max_score": 0.0, "avg_score": 0.0, "matched_searches": 0},
+        "top_match_highlights": [],
         "funnel_counts": {
             "visited_sessions": 0,
             "searching_sessions": 0,

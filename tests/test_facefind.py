@@ -793,3 +793,60 @@ def test_review_cat_mascot_asset_loads():
         "Missed Some": "missed_few",
         "No Match": "missed_all",
     }
+
+
+def test_similarity_buckets_and_top_match_highlights_df():
+    from facefind.analytics import empty_public_metrics
+    from facefind.product_views import build_similarity_buckets_html, build_top_match_highlights_df
+
+    base = empty_public_metrics()
+    assert "similarity_buckets" in base
+    assert "peak_similarity_summary" in base
+    assert "top_match_highlights" in base
+    assert build_top_match_highlights_df(base).empty
+    assert "Peak Similarity Distribution" in build_similarity_buckets_html(base)
+
+    populated = {
+        "peak_similarity_summary": {"max_score": 88.4, "avg_score": 74.2, "matched_searches": 5},
+        "similarity_buckets": [
+            {"bucket_label": "80–100% · Exact Lock", "searches": 2},
+            {"bucket_label": "65–79% · Strong Match", "searches": 3},
+        ],
+        "top_match_highlights": [
+            {
+                "mode": "Culrav '25",
+                "top_folder": "Desi Sync",
+                "probe_count": 3,
+                "matches_count": 14,
+                "top_score": 88.4,
+                "search_ms": 42.1,
+            },
+            {
+                "mode": "Live Search",
+                "top_folder": "Uploaded",
+                "probe_count": 1,
+                "matches_count": 4,
+                "top_score": 71.5,
+                "search_ms": 18.0,
+            },
+        ],
+    }
+    bucket_html = build_similarity_buckets_html(populated)
+    assert "Best Peak: 88.4%" in bucket_html
+    assert "Avg Top Match: 74.2%" in bucket_html
+    assert "ff-fill-emerald" in bucket_html
+    assert "ff-fill-sky" in bucket_html
+    assert not any(ln.startswith("    ") for ln in bucket_html.splitlines())
+
+    df = build_top_match_highlights_df(populated)
+    assert list(df.columns) == [
+        "Edition",
+        "Top Event",
+        "Angles",
+        "Matches",
+        "Peak Similarity",
+        "Latency (ms)",
+    ]
+    assert len(df) == 2
+    assert float(df.iloc[0]["Peak Similarity"]) == 88.4
+    assert str(df.iloc[0]["Top Event"]) == "Desi Sync"

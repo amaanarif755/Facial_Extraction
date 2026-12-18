@@ -527,6 +527,97 @@ def build_bar_card_html(
     )
 
 
+def build_similarity_buckets_html(metrics: dict[str, Any]) -> str:
+    """Render confidence score buckets and all-time peak top_score in a dark-glass card."""
+    buckets = metrics.get("similarity_buckets") or []
+    summary = metrics.get("peak_similarity_summary") or {}
+    max_score = float(summary.get("max_score") or 0.0)
+    avg_score = float(summary.get("avg_score") or 0.0)
+
+    if not buckets:
+        return _compact_html(
+            """
+            <div class="ff-bar-card">
+              <div class="bento-kicker">Confidence Buckets</div>
+              <div class="bento-title" style="font-size:1rem;">Peak Similarity Distribution</div>
+              <div class="bento-copy" style="font-size:0.82rem;margin-top:8px;">Similarity score buckets populate once real matched searches complete.</div>
+            </div>
+            """
+        )
+
+    vals = [float(b.get("searches") or 0) for b in buckets]
+    max_val = max(vals) if vals else 1.0
+    total_val = sum(vals) if sum(vals) > 0 else 1.0
+
+    fill_by_prefix = (
+        ("80", "ff-fill-emerald"),
+        ("65", "ff-fill-sky"),
+        ("50", "ff-fill-indigo"),
+    )
+
+    rows = []
+    for idx, item in enumerate(buckets[:6]):
+        raw_lbl = str(item.get("bucket_label") or "Other")
+        val = float(item.get("searches") or 0)
+        val_fmt = f"{int(val):,}" if val.is_integer() else f"{val:.1f}"
+        share_pct = round((val / total_val) * 100.0, 1)
+        bar_pct = min(100.0, max(6.0 if val > 0 else 0.0, (val / max(1e-6, max_val)) * 100.0))
+        fill_cls = "ff-fill-amber"
+        for prefix, cls_name in fill_by_prefix:
+            if raw_lbl.startswith(prefix):
+                fill_cls = cls_name
+                break
+        rows.append(
+            f"""
+            <div class="ff-bar-item">
+              <div class="ff-bar-head">
+                <span class="ff-bar-name">{html.escape(raw_lbl)}</span>
+                <span class="ff-bar-val">{val_fmt} ({share_pct}%)</span>
+              </div>
+              <div class="ff-bar-track">
+                <div class="ff-bar-fill {fill_cls}" style="width:{bar_pct:.1f}%;animation-delay:{idx * 0.06:.2f}s;"></div>
+              </div>
+            </div>
+            """
+        )
+
+    return _compact_html(
+        f"""
+        <div class="ff-bar-card">
+          <div class="bento-kicker">Confidence Buckets · #1 Output Score</div>
+          <div class="bento-title" style="font-size:1rem;">Peak Similarity Distribution</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px 0;">
+            <span class="ff-funnel-pill">Best Peak: {max_score:.1f}%</span>
+            <span class="ff-funnel-pill">Avg Top Match: {avg_score:.1f}%</span>
+          </div>
+          {''.join(rows)}
+        </div>
+        """
+    )
+
+
+def build_top_match_highlights_df(metrics: dict[str, Any]) -> pd.DataFrame:
+    """Convert anonymous top_match_highlights telemetry into a clean display DataFrame."""
+    rows = metrics.get("top_match_highlights") or []
+    cols = ["Edition", "Top Event", "Angles", "Matches", "Peak Similarity", "Latency (ms)"]
+    if not rows:
+        return pd.DataFrame(columns=cols)
+
+    parsed: list[dict[str, Any]] = []
+    for item in rows[:8]:
+        parsed.append(
+            {
+                "Edition": str(item.get("mode") or "FaceFind"),
+                "Top Event": str(item.get("top_folder") or "Gallery"),
+                "Angles": int(item.get("probe_count") or 1),
+                "Matches": int(item.get("matches_count") or 0),
+                "Peak Similarity": round(float(item.get("top_score") or 0.0), 1),
+                "Latency (ms)": round(float(item.get("search_ms") or 0.0), 1),
+            }
+        )
+    return pd.DataFrame(parsed, columns=cols)
+
+
 def build_daily_trend_chart(daily_trend: Sequence[dict[str, Any]]) -> alt.Chart | None:
     """Create a dark-glass Altair glowing area + point chart for fest-week search volume."""
     if not daily_trend or len(daily_trend) < 2:
@@ -754,6 +845,56 @@ def render_product_impact_page() -> None:
                 </div>
                 """,
                 unsafe_allow_html=True,
+            )
+
+        st.markdown("#### Peak Match Quality & Similarity Highlights")
+        sim_left, sim_right = st.columns([1.0, 1.25])
+        with sim_left:
+            st.markdown(build_similarity_buckets_html(metrics), unsafe_allow_html=True)
+        with sim_right:
+            highlights_df = build_top_match_highlights_df(metrics)
+            with st.container(border=True):
+                st.markdown(
+                    '<div class="bento-kicker">Top-1 Output Per Search · Privacy-Safe</div>'
+                    '<div class="bento-title" style="font-size:1rem;margin-bottom:4px;">Highest Similarity Snapshot</div>'
+                    '<div class="bento-copy" style="font-size:0.80rem;margin-bottom:8px;">Anonymous peak cosine match achieved by the #1 output photo across recent searches (zero photos or selfies stored).</div>',
+                    unsafe_allow_html=True,
+                )
+                if not highlights_df.empty:
+                    st.dataframe(
+                        highlights_df,
+                        width="stretch",
+                        hide_index=True,
+                        height=228,
+                        column_config={
+                            "Edition": st.column_config.TextColumn("Edition", width="small"),
+                            "Top Event": st.column_config.TextColumn("Top Event", width="small"),
+                            "Angles": st.column_config.NumberColumn("Angles", format="%d"),
+                            "Matches": st.column_config.NumberColumn("Matches", format="%d"),
+                            "Peak Similarity": st.column_config.ProgressColumn(
+                                "Peak Similarity",
+                                min_value=0.0,
+                                max_value=100.0,
+                                format="%.1f%%",
+                            ),
+                            "Latency (ms)": st.column_config.NumberColumn("Latency", format="%.1f ms"),
+                        },
+                    )
+                else:
+                    st.caption(
+                        "Peak similarity rows populate once real matched searches are logged "
+                        "(ensure the latest sql/supabase_schema.sql has been executed in Supabase)."
+                    )
+
+        if (
+            metrics.get("reachable")
+            and real_searches > 0
+            and not (metrics.get("preset_breakdown") or [])
+            and not (metrics.get("similarity_buckets") or [])
+        ):
+            st.caption(
+                "Schema sync note: Re-run the latest `sql/supabase_schema.sql` in your Supabase SQL Editor once "
+                "to enable Sensitivity Presets, Similarity Buckets, and Peak Highlights for existing searches."
             )
 
         b_col1, b_col2 = st.columns(2)
