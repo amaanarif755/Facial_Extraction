@@ -148,26 +148,80 @@ APPLE_CSS = """
         overflow: hidden;
     }
     .ff-hero-top {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 10px 14px;
+        margin-bottom: 16px;
+        animation: heroRiseIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ff-hero-top-left {
         display: inline-flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 10px;
-        margin-bottom: 16px;
-        animation: heroRiseIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .ff-mhm-pill {
+    .ff-github-pill {
         display: inline-flex;
         align-items: center;
-        padding: 4px 12px;
+        gap: 7px;
+        padding: 5px 12px;
         background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(125, 211, 252, 0.28);
-        color: #7dd3fc;
+        border: 1px solid rgba(125, 211, 252, 0.30);
+        color: #e0f2fe !important;
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-weight: 700;
-        font-size: 12px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: 12.5px;
+        letter-spacing: 0.01em;
+        text-decoration: none !important;
         border-radius: 999px;
+        transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ff-github-pill:hover {
+        background: rgba(56, 189, 248, 0.22);
+        border-color: rgba(125, 211, 252, 0.62);
+        color: #ffffff !important;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.45);
+    }
+    .ff-github-pill svg {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+        flex-shrink: 0;
+    }
+    .ff-culrav26-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 13px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(56, 189, 248, 0.18), rgba(168, 85, 247, 0.16));
+        border: 1px solid rgba(110, 231, 183, 0.42);
+        color: #ecfeff;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-weight: 700;
+        font-size: 11.8px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        box-shadow: 0 0 22px -6px rgba(56, 189, 248, 0.55);
+        white-space: nowrap;
+    }
+    .ff-culrav26-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 10px rgba(52, 211, 153, 0.95);
+        animation: ffPulseLive 1.8s ease-in-out infinite;
+    }
+    @keyframes ffPulseLive {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.38); opacity: 0.55; }
     }
     .ff-eyebrow {
         font-size: 13px;
@@ -187,6 +241,17 @@ APPLE_CSS = """
         margin: 0;
         animation: heroRiseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
     }
+    .ff-hero-emoji {
+        display: inline-block;
+        background: none !important;
+        -webkit-background-clip: border-box !important;
+        -webkit-text-fill-color: initial !important;
+        font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+        font-size: 0.86em;
+        vertical-align: middle;
+        margin-left: 6px;
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+    }
     .ff-sky-accent {
         background: linear-gradient(90deg, #e0f2fe 0%, #7dd3fc 48%, #38bdf8 100%);
         -webkit-background-clip: text;
@@ -200,6 +265,13 @@ APPLE_CSS = """
         color: #94a3b8;
         max-width: 630px;
         animation: heroRiseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+    }
+    .ff-sab-lite {
+        display: block;
+        margin-top: 6px;
+        color: #e2e8f0;
+        font-weight: 600;
+        letter-spacing: -0.01em;
     }
     .ff-step-grid {
         display: grid;

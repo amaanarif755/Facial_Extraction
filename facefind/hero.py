@@ -883,45 +883,49 @@ def render_apple_hero() -> None:
     import streamlit as st
 
     hero_svg = _build_neural_svg(active_stage=0, compact=False)
-    st.markdown(
-        f"""
-        <div class="ff-hero-stage">
-          <div class="ff-hero-neural-bg">{hero_svg}</div>
-          <div class="ff-hero-top">
-            <span class="ff-mhm-pill">MHM</span>
-            <span class="ff-eyebrow">Culrav Photo Search</span>
-          </div>
-          <h1 class="ff-hero-title">Media House of MNNIT (MHM)<br/>Leftover Work</h1>
-          <p class="ff-hero-lead">
-            Your fest photos, found in seconds. Drop one selfie—FaceFind scans thousands of fest frames
-            so you stop looking like a background NPC. Sab lite hai.
-          </p>
-          <div class="ff-step-grid">
-            <div class="ff-step-card">
-              <div class="ff-step-num">Step 01</div>
-              <div class="ff-step-name">Add a Selfie</div>
-              <div class="ff-step-desc">Upload or snap with camera</div>
-            </div>
-            <div class="ff-step-card">
-              <div class="ff-step-num">Step 02</div>
-              <div class="ff-step-name">Spot Every Face</div>
-              <div class="ff-step-desc">Works in stage lights &amp; crowds</div>
-            </div>
-            <div class="ff-step-card">
-              <div class="ff-step-num">Step 03</div>
-              <div class="ff-step-name">Match Angles</div>
-              <div class="ff-step-desc">Finds side profiles &amp; candids</div>
-            </div>
-            <div class="ff-step-card">
-              <div class="ff-step-num">Step 04</div>
-              <div class="ff-step-name">Download Fast</div>
-              <div class="ff-step-desc">One-click ZIP or exact filename</div>
-            </div>
-          </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    gh_icon = (
+        '<svg viewBox="0 0 16 16" aria-hidden="true">'
+        '<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 '
+        '0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.'
+        '63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 '
+        '0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 '
+        '2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 '
+        '3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>'
+        "</svg>"
     )
+    hero_html = "\n".join(
+        [
+            '<div class="ff-hero-stage">',
+            f'<div class="ff-hero-neural-bg">{hero_svg}</div>',
+            '<div class="ff-hero-top">',
+            '<div class="ff-hero-top-left">',
+            '<a class="ff-github-pill" href="https://github.com/amaanarif755" target="_blank" rel="noopener noreferrer" title="GitHub: @amaanarif755">',
+            gh_icon,
+            '<span>amaanarif755</span>',
+            "</a>",
+            '<span class="ff-eyebrow">Culrav Photo Search</span>',
+            "</div>",
+            '<div class="ff-culrav26-badge">',
+            '<span class="ff-culrav26-dot"></span>',
+            "<span>Culrav &#39;26 Dropping Soon ⚡</span>",
+            "</div>",
+            "</div>",
+            '<h1 class="ff-hero-title">Media House of MNNIT (MHM)<br/>Leftover Work <span class="ff-hero-emoji">😝</span></h1>',
+            '<p class="ff-hero-lead">',
+            "Your fest photos, found in seconds. Drop one selfie—FaceFind scans thousands of fest frames "
+            "so you stop looking like a background NPC.",
+            '<span class="ff-sab-lite">Sab lite hai.</span>',
+            "</p>",
+            '<div class="ff-step-grid">',
+            '<div class="ff-step-card"><div class="ff-step-num">Step 01</div><div class="ff-step-name">Add a Selfie</div><div class="ff-step-desc">Upload or snap with camera</div></div>',
+            '<div class="ff-step-card"><div class="ff-step-num">Step 02</div><div class="ff-step-name">Spot Every Face</div><div class="ff-step-desc">Works in stage lights &amp; crowds</div></div>',
+            '<div class="ff-step-card"><div class="ff-step-num">Step 03</div><div class="ff-step-name">Match Angles</div><div class="ff-step-desc">Finds side profiles &amp; candids</div></div>',
+            '<div class="ff-step-card"><div class="ff-step-num">Step 04</div><div class="ff-step-name">Download Fast</div><div class="ff-step-desc">One-click ZIP or exact filename</div></div>',
+            "</div>",
+            "</div>",
+        ]
+    )
+    st.markdown(hero_html, unsafe_allow_html=True)
 
 
 @lru_cache(maxsize=1)
