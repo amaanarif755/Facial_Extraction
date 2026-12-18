@@ -676,3 +676,27 @@ def test_analytics_supabase_post_and_rpc_with_mock(monkeypatch: pytest.MonkeyPat
     )
     assert "keepalive: true" in drive_js
     assert "drive_open" in drive_js
+
+
+def test_to_face_index_handles_reloaded_faceindex_instance():
+    from facefind.matcher import _to_face_index
+
+    class _StaleReloadedFaceIndex:
+        def __init__(self) -> None:
+            self.paths = ["Desi Sync/DSC_001.jpg"]
+            v = np.zeros((1, 512), dtype=np.float32)
+            v[0, 0] = 1.0
+            self.embeddings = v
+            self.engine = PRIMARY_ENGINE
+            self.bboxes = [[10, 20, 80, 90]]
+            self._faiss_index = None
+
+        def get_faiss_index(self) -> None:
+            return None
+
+    stale = _StaleReloadedFaceIndex()
+    converted = _to_face_index(stale)  # type: ignore[arg-type]
+    assert isinstance(converted, FaceIndex)
+    matches = find_matches([stale.embeddings[0]], stale, threshold=0.40, verify_paths=False)  # type: ignore[arg-type]
+    assert len(matches) == 1
+    assert matches[0]["path"] == "Desi Sync/DSC_001.jpg"

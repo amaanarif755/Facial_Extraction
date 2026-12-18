@@ -120,6 +120,16 @@ def cosine_distance(vec_a: np.ndarray | Sequence[float], vec_b: np.ndarray | Seq
 def _to_face_index(database: FaceIndex | Sequence[dict[str, Any]]) -> FaceIndex:
     if isinstance(database, FaceIndex):
         return database
+    # Duck-type guard across Streamlit hot-reloads where @st.cache_resource may hold a prior FaceIndex class ref
+    if hasattr(database, "paths") and hasattr(database, "embeddings") and hasattr(database, "get_faiss_index"):
+        rebound = FaceIndex(
+            paths=database.paths,
+            embeddings=database.embeddings,
+            engine=getattr(database, "engine", PRIMARY_ENGINE),
+            bboxes=getattr(database, "bboxes", None),
+        )
+        rebound._faiss_index = getattr(database, "_faiss_index", None)
+        return rebound
 
     paths: list[str] = []
     vectors: list[np.ndarray] = []
