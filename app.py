@@ -610,34 +610,35 @@ def main() -> None:
     admin_param = str(st.query_params.get("admin", "")).lower() in ("1", "true", "yes")
     active_view = st.session_state.get("active_view", "search")
 
-    # Compact top-right corner utility pills (Product Impact + What Changed)
-    st.markdown('<div class="ff-utility-bar-marker"></div>', unsafe_allow_html=True)
+    # Compact Top Bar: Product Impact (left), centered metrics box, What Changed (top-right)
     if admin_param:
-        u1, _ = st.columns([1, 0.01])
-        with u1:
-            if st.button("← Back to Search", key="admin_back_search"):
-                st.query_params.pop("admin", None)
-                st.session_state["active_view"] = "search"
-                st.rerun()
+        with st.container(key="ff_utility_bar"):
+            u1, _ = st.columns([1, 0.01])
+            with u1:
+                if st.button("← Back to Search", key="admin_back_search"):
+                    st.query_params.pop("admin", None)
+                    st.session_state["active_view"] = "search"
+                    st.rerun()
         render_admin_moderation_page()
         return
 
-    u1, _sp, u2 = st.columns([1.4, 4.8, 1.3], vertical_alignment="center")
-    with u1:
-        impact_lbl = "← Back to Search" if active_view == "impact" else "Product Impact"
-        if st.button(impact_lbl, key="top_right_product_impact"):
-            st.session_state["active_view"] = "search" if active_view == "impact" else "impact"
-            st.rerun()
-    with _sp:
-        if active_view == "search":
-            top_proof_html = build_live_proof_pill_html(mobile_only=False)
-            if top_proof_html:
-                st.markdown(top_proof_html, unsafe_allow_html=True)
-    with u2:
-        changes_lbl = "← Back to Search" if active_view == "changelog" else "What Changed (v2)"
-        if st.button(changes_lbl, key="top_right_what_changed"):
-            st.session_state["active_view"] = "search" if active_view == "changelog" else "changelog"
-            st.rerun()
+    with st.container(key="ff_utility_bar"):
+        u1, _sp, u2 = st.columns([1.4, 4.8, 1.3], vertical_alignment="center")
+        with u1:
+            impact_lbl = "← Back to Search" if active_view == "impact" else "Product Impact"
+            if st.button(impact_lbl, key="top_right_product_impact"):
+                st.session_state["active_view"] = "search" if active_view == "impact" else "impact"
+                st.rerun()
+        with _sp:
+            if active_view == "search":
+                top_proof_html = build_live_proof_pill_html(mobile_only=False)
+                if top_proof_html:
+                    st.markdown(top_proof_html, unsafe_allow_html=True)
+        with u2:
+            changes_lbl = "← Back to Search" if active_view == "changelog" else "What Changed (v2)"
+            if st.button(changes_lbl, key="top_right_what_changed"):
+                st.session_state["active_view"] = "search" if active_view == "changelog" else "changelog"
+                st.rerun()
 
     if active_view == "impact":
         render_product_impact_page()
@@ -659,19 +660,19 @@ def main() -> None:
     if st.session_state.get("active_mode") not in modes:
         st.session_state["active_mode"] = MODE_CULRAV_25 if culrav25_path else MODE_DEMO
 
-    st.markdown('<div class="ff-mode-bar-marker"></div>', unsafe_allow_html=True)
-    nav_cols = st.columns(3)
-    for idx, label in enumerate(modes):
-        with nav_cols[idx]:
-            is_active = st.session_state["active_mode"] == label
-            if st.button(
-                label,
-                key=f"mode_pill_{idx}",
-                disabled=is_active,
-                width="stretch",
-            ):
-                st.session_state["active_mode"] = label
-                st.rerun()
+    with st.container(key="ff_mode_bar"):
+        nav_cols = st.columns(3)
+        for idx, label in enumerate(modes):
+            with nav_cols[idx]:
+                is_active = st.session_state["active_mode"] == label
+                if st.button(
+                    label,
+                    key=f"mode_pill_{idx}",
+                    disabled=is_active,
+                    width="stretch",
+                ):
+                    st.session_state["active_mode"] = label
+                    st.rerun()
 
     mode = st.session_state["active_mode"]
 

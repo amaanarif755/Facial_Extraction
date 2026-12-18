@@ -611,7 +611,7 @@ APPLE_CSS = """
     }
 
     /* Compact Top Bar: Product Impact (left), centered rectangular metrics, What Changed (top-right) */
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] {
+    div.st-key-ff_utility_bar div[data-testid="stHorizontalBlock"] {
         position: relative !important;
         display: flex !important;
         flex-direction: row !important;
@@ -623,22 +623,22 @@ APPLE_CSS = """
         gap: 10px !important;
         margin-bottom: 10px !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div {
+    div.st-key-ff_utility_bar div[data-testid="stHorizontalBlock"] > div {
         min-width: 0 !important;
         display: flex !important;
         align-items: center !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child,
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:last-child {
+    div.st-key-ff_utility_bar div[data-testid="stHorizontalBlock"] > div:first-child,
+    div.st-key-ff_utility_bar div[data-testid="stHorizontalBlock"] > div:last-child {
         width: auto !important;
         flex: 0 0 auto !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:last-child {
+    div.st-key-ff_utility_bar div[data-testid="stHorizontalBlock"] > div:last-child {
         margin-left: auto !important;
         justify-content: flex-end !important;
     }
     @media (min-width: 641px) {
-        div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
+        div.st-key-ff_utility_bar div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
             position: absolute !important;
             left: 50% !important;
             top: 50% !important;
@@ -650,18 +650,17 @@ APPLE_CSS = """
         }
     }
     @media (max-width: 640px) {
-        div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
+        div.st-key-ff_utility_bar div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
             display: none !important;
         }
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] .stButton,
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] div[data-testid="stElementContainer"],
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] div[data-testid="stMarkdown"] {
+    div.st-key-ff_utility_bar .stButton,
+    div.st-key-ff_utility_bar div[data-testid="stElementContainer"],
+    div.st-key-ff_utility_bar div[data-testid="stMarkdown"] {
         width: auto !important;
         margin: 0 !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button,
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] button {
+    div.st-key-ff_utility_bar button {
         width: auto !important;
         min-height: 38px !important;
         padding: 6px 16px !important;
@@ -676,8 +675,7 @@ APPLE_CSS = """
         transition: all 0.2s ease !important;
         white-space: nowrap !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button:hover,
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] button:hover {
+    div.st-key-ff_utility_bar button:hover {
         background: rgba(56, 189, 248, 0.14) !important;
         border-color: rgba(148, 163, 184, 0.55) !important;
         color: #ffffff !important;
@@ -780,7 +778,7 @@ APPLE_CSS = """
     }
 
     /* Mode Selector Pill Bar (3x1 on desktop, clean 2-col + full-width upcoming pill on mobile) */
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] {
         display: grid !important;
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 8px !important;
@@ -792,19 +790,19 @@ APPLE_CSS = """
         backdrop-filter: blur(22px);
     }
     @media (max-width: 720px) {
-        div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
+        div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 6px !important;
         }
-        div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) {
+        div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) {
             grid-column: 1 / -1 !important;
         }
     }
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div {
         width: 100% !important;
         min-width: 0 !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] button {
+    div.st-key-ff_mode_bar button {
         min-height: 44px !important;
         border-radius: 12px !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
@@ -815,11 +813,11 @@ APPLE_CSS = """
         color: #94a3b8 !important;
         transition: all 0.22s ease !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] button:hover {
+    div.st-key-ff_mode_bar button:hover {
         background: rgba(255, 255, 255, 0.07) !important;
         color: #f8fafc !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] button:disabled {
+    div.st-key-ff_mode_bar button:disabled {
         opacity: 1 !important;
         background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(41, 151, 255, 0.18)) !important;
         border-color: rgba(125, 211, 252, 0.50) !important;
@@ -828,7 +826,7 @@ APPLE_CSS = """
         cursor: default !important;
     }
     /* Distinct "Upcoming" styling on 3rd mode pill (Culrav '26) */
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button {
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) button {
         border: 1px dashed rgba(251, 191, 36, 0.48) !important;
         background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(255, 77, 109, 0.07)) !important;
         color: #fde68a !important;
@@ -837,7 +835,7 @@ APPLE_CSS = """
         justify-content: center !important;
         gap: 7px !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button::after {
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) button::after {
         content: "SOON";
         padding: 1px 6px;
         border-radius: 999px;
@@ -848,8 +846,8 @@ APPLE_CSS = """
         font-weight: 800;
         letter-spacing: 0.07em;
     }
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button:hover,
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button:disabled {
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) button:hover,
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) button:disabled {
         background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(123, 97, 255, 0.18)) !important;
         border: 1px solid rgba(251, 191, 36, 0.72) !important;
         color: #fffbeb !important;
