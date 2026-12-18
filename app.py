@@ -621,7 +621,7 @@ def main() -> None:
         render_admin_moderation_page()
         return
 
-    u1, u2 = st.columns([1, 1])
+    u1, _sp, u2 = st.columns([1.4, 4.8, 1.3], vertical_alignment="center")
     with u1:
         impact_lbl = "← Back to Search" if active_view == "impact" else "Product Impact"
         if st.button(impact_lbl, key="top_right_product_impact"):
@@ -671,25 +671,14 @@ def main() -> None:
 
     use_sample_selfie = False
     uploaded_selfies: list[Any] = []
-    camera_photo = None
+    camera_photos: list[io.BytesIO] = []
 
     with st.container(border=True):
         if mode == MODE_CULRAV_25:
-            c25_drive = get_drive_url_for_mode(MODE_CULRAV_25)
-            col_a, col_b = st.columns([2, 1]) if c25_drive else (st.container(), None)
-            with col_a:
-                if culrav25_path:
-                    st.success("Culrav '25 archive is ready — add a selfie below to find your photos.")
-                else:
-                    st.warning("Culrav '25 archive is currently unavailable on this server.")
-            if col_b is not None and c25_drive:
-                with col_b:
-                    st.link_button(
-                        "Open Culrav '25 Drive",
-                        c25_drive,
-                        type="secondary",
-                        width="stretch",
-                    )
+            if culrav25_path:
+                st.success("Culrav '25 archive is ready — add a selfie below to find your photos.")
+            else:
+                st.warning("Culrav '25 archive is currently unavailable on this server.")
             st.caption(
                 "Covers 5 Culrav '25 folders (Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb) "
                 "with instant preview thumbnails—use Find More Like This on any match for extra recall."
@@ -805,11 +794,50 @@ def main() -> None:
 
         with tab_camera:
             st.caption(
-                "Opened from WhatsApp or Instagram? If the camera stays blank, tap **⋮ → Open in Chrome / Safari** or use **Upload Photo**."
+                "Snap up to **3 angles** (1. Front Face, 2. Left, 3. Right) for maximum stage & side-profile recall. "
+                "Opened from WhatsApp/Instagram? Tap **⋮ → Open in Chrome / Safari** if the camera stays blank."
             )
-            camera_photo = st.camera_input("Snap a crisp selfie right from your phone or webcam")
-            if camera_photo is not None:
-                use_sample_selfie = False
+            cam_angles = ("1. Front Face", "2. Left Angle (Optional)", "3. Right Angle (Optional)")
+            cam_shots: dict[str, bytes] = st.session_state.setdefault("camera_angle_shots", {})
+            cam_gen = int(st.session_state.get("camera_reset_gen", 0))
+
+            cam_slot = st.radio(
+                "Angle to Capture",
+                options=list(cam_angles),
+                horizontal=True,
+                key="camera_angle_selector",
+            )
+            live_cam_snap = st.camera_input(
+                f"Snap {cam_slot} right from your phone or webcam",
+                key=f"camera_input_{cam_slot}_{cam_gen}",
+            )
+            if live_cam_snap is not None:
+                raw_cam = live_cam_snap.getvalue()
+                if raw_cam:
+                    cam_shots[cam_slot] = raw_cam
+                    use_sample_selfie = False
+
+            if cam_shots:
+                slot_cols = st.columns(3)
+                for idx, angle_lbl in enumerate(cam_angles):
+                    with slot_cols[idx]:
+                        if angle_lbl in cam_shots:
+                            st.image(cam_shots[angle_lbl], caption=f"{angle_lbl} · Ready", width=115)
+                        else:
+                            st.caption(f"{angle_lbl}: Not snapped")
+                if st.button("Clear Camera Shots", key="clear_camera_shots_btn"):
+                    st.session_state["camera_angle_shots"] = {}
+                    st.session_state["camera_reset_gen"] = cam_gen + 1
+                    st.rerun()
+
+            for idx, angle_lbl in enumerate(cam_angles):
+                if angle_lbl in cam_shots:
+                    raw_b = cam_shots[angle_lbl]
+                    buf = io.BytesIO(raw_b)
+                    buf.name = f"camera_angle_{idx + 1}.jpg"  # type: ignore[attr-defined]
+                    buf.size = len(raw_b)  # type: ignore[attr-defined]
+                    camera_photos.append(buf)
+                    use_sample_selfie = False
 
         render_clipboard_paste_bridge()
 
@@ -833,7 +861,9 @@ def main() -> None:
                 help="Slide right to catch harder side-angles & dim stage lighting; slide left for stricter matches.",
             )
 
-        primary_check_file = camera_photo or (uploaded_selfies[0] if uploaded_selfies else None)
+        primary_check_file = (camera_photos[0] if camera_photos else None) or (
+            uploaded_selfies[0] if uploaded_selfies else None
+        )
         if primary_check_file is not None and not use_sample_selfie:
             try:
                 file_sig = (
@@ -881,9 +911,9 @@ def main() -> None:
                 with preview_cols[idx % len(preview_cols)]:
                     st.image(img_path, caption=os.path.basename(img_path), width="stretch")
 
-    target_selfie_files = []
-    if camera_photo is not None:
-        target_selfie_files.append(camera_photo)
+    target_selfie_files: list[Any] = []
+    if camera_photos:
+        target_selfie_files.extend(camera_photos)
     if uploaded_selfies:
         target_selfie_files.extend(uploaded_selfies)
 

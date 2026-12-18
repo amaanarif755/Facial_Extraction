@@ -76,7 +76,7 @@ def get_config_value(key: str, default: str = "") -> str:
 
 
 def get_culrav_25_drive_url() -> str:
-    return get_config_value("CULRAV_25_DRIVE_URL", ONEDRIVE_URL)
+    return get_config_value("CULRAV_25_DRIVE_URL", "")
 
 
 def get_culrav_26_drive_url() -> str:

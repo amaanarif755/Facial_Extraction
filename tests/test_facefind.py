@@ -519,13 +519,17 @@ def test_analytics_offline_fallback_and_sanitization(monkeypatch: pytest.MonkeyP
         "SUPABASE_ANON_KEY",
         "SUPABASE_SERVICE_ROLE_KEY",
         "ANALYTICS_PIN",
+        "CULRAV_25_DRIVE_URL",
         "CULRAV_26_DRIVE_URL",
     ):
         monkeypatch.delenv(var, raising=False)
 
     assert Path(CULRAV_25_NPZ_PATH).name == "culrav_25_index.npz"
-    assert get_drive_url_for_mode("Culrav '25").startswith("https://")
+    assert get_drive_url_for_mode("Culrav '25") == ""
     assert get_drive_url_for_mode("Culrav '26") == ""
+
+    monkeypatch.setenv("CULRAV_25_DRIVE_URL", "https://drive.example.com/culrav25")
+    assert get_drive_url_for_mode("Culrav '25") == "https://drive.example.com/culrav25"
 
     monkeypatch.setenv("CULRAV_26_DRIVE_URL", "https://drive.example.com/culrav26")
     assert get_drive_url_for_mode("Culrav '26") == "https://drive.example.com/culrav26"

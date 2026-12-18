@@ -601,22 +601,34 @@ APPLE_CSS = """
     /* Compact Top Bar: Impressive Product Impact (left) + What Changed (pinned top-right) */
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] {
         display: flex !important;
+        flex-direction: row !important;
         justify-content: space-between !important;
         align-items: center !important;
-        flex-wrap: wrap !important;
+        flex-wrap: nowrap !important;
         width: 100% !important;
         gap: 10px !important;
         margin-bottom: 10px !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
-        width: fit-content !important;
-        flex: 0 0 auto !important;
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div {
         min-width: 0 !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) {
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child,
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:last-child {
+        width: auto !important;
+        flex: 0 0 auto !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
+        flex: 1 1 auto !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:last-child {
         margin-left: auto !important;
         display: flex !important;
         justify-content: flex-end !important;
+    }
+    @media (max-width: 640px) {
+        div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
+            display: none !important;
+        }
     }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] .stButton {
         width: auto !important;
@@ -637,8 +649,9 @@ APPLE_CSS = """
         backdrop-filter: blur(18px) !important;
         box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.55) !important;
         transition: all 0.22s ease !important;
+        white-space: nowrap !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child button {
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child button {
         display: inline-flex !important;
         align-items: center !important;
         gap: 8px !important;
@@ -650,7 +663,7 @@ APPLE_CSS = """
         font-size: 0.83rem !important;
         box-shadow: 0 0 24px -6px rgba(0, 229, 255, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child button::before {
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child button::before {
         content: "";
         width: 7px;
         height: 7px;
@@ -659,7 +672,7 @@ APPLE_CSS = """
         box-shadow: 0 0 8px rgba(52, 211, 153, 0.95);
         flex-shrink: 0;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-child button:hover {
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child button:hover {
         background: linear-gradient(135deg, rgba(0, 229, 255, 0.26), rgba(123, 97, 255, 0.30), rgba(255, 77, 109, 0.22)) !important;
         border-color: rgba(125, 211, 252, 0.90) !important;
         box-shadow: 0 10px 28px -6px rgba(0, 229, 255, 0.68) !important;
