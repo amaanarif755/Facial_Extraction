@@ -721,10 +721,10 @@ APPLE_CSS = """
         line-height: 1.45;
     }
 
-    /* Mode Selector Pill Bar (4x1 on desktop, clean 2x2 grid on mobile) */
+    /* Mode Selector Pill Bar (3x1 on desktop, clean 2-col + full-width upcoming pill on mobile) */
     div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
         display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 8px !important;
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid var(--border-hairline);
@@ -737,6 +737,9 @@ APPLE_CSS = """
         div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 6px !important;
+        }
+        div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) {
+            grid-column: 1 / -1 !important;
         }
     }
     div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
@@ -766,8 +769,8 @@ APPLE_CSS = """
         box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.40) !important;
         cursor: default !important;
     }
-    /* Distinct "Upcoming" styling on 4th mode pill (Culrav '26) */
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button {
+    /* Distinct "Upcoming" styling on 3rd mode pill (Culrav '26) */
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button {
         border: 1px dashed rgba(251, 191, 36, 0.48) !important;
         background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(255, 77, 109, 0.07)) !important;
         color: #fde68a !important;
@@ -776,7 +779,7 @@ APPLE_CSS = """
         justify-content: center !important;
         gap: 7px !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button::after {
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button::after {
         content: "SOON";
         padding: 1px 6px;
         border-radius: 999px;
@@ -787,8 +790,8 @@ APPLE_CSS = """
         font-weight: 800;
         letter-spacing: 0.07em;
     }
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button:hover,
-    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button:disabled {
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button:hover,
+    div[data-testid="stElementContainer"]:has(.ff-mode-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button:disabled {
         background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(123, 97, 255, 0.18)) !important;
         border: 1px solid rgba(251, 191, 36, 0.72) !important;
         color: #fffbeb !important;

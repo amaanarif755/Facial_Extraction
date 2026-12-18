@@ -9,6 +9,7 @@ import os
 import time
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 from PIL import Image
@@ -32,7 +33,6 @@ from facefind.config import (
     DEMO_INDEX_PATH,
     DEMO_SELFIE_PATH,
     LEGACY_DEMO_INDEX_PATH,
-    MAX_CLOUD_GALLERY_FILES,
     MAX_SELFIE_FILES,
     MAX_THRESHOLD,
     MIN_THRESHOLD,
@@ -70,14 +70,12 @@ from facefind.vision import (
     draw_face_box_overlay,
     extract_embeddings,
     extract_selfie_embeddings,
-    index_uploaded_gallery,
     load_face_models,
     load_image_from_path,
     load_thumbnails_from_sqlite,
 )
 
 MODE_DEMO = "Demo Gallery"
-MODE_LIVE = "Live Search"
 MODE_CULRAV_25 = "Culrav '25"
 MODE_CULRAV_26 = "Culrav '26"
 
@@ -651,12 +649,12 @@ def main() -> None:
     render_landing_proof_strip()
     render_culrav_collage()
 
-    modes = [MODE_CULRAV_25, MODE_DEMO, MODE_LIVE, MODE_CULRAV_26]
+    modes = [MODE_CULRAV_25, MODE_DEMO, MODE_CULRAV_26]
     if st.session_state.get("active_mode") not in modes:
         st.session_state["active_mode"] = MODE_CULRAV_25 if culrav25_path else MODE_DEMO
 
     st.markdown('<div class="ff-mode-bar-marker"></div>', unsafe_allow_html=True)
-    nav_cols = st.columns(4)
+    nav_cols = st.columns(3)
     for idx, label in enumerate(modes):
         with nav_cols[idx]:
             is_active = st.session_state["active_mode"] == label
@@ -671,20 +669,12 @@ def main() -> None:
 
     mode = st.session_state["active_mode"]
 
-    uploaded_gallery = None
     use_sample_selfie = False
     uploaded_selfies: list[Any] = []
     camera_photo = None
 
     with st.container(border=True):
-        if mode == MODE_LIVE:
-            st.markdown("#### 1. Add Group / Event Photos")
-            uploaded_gallery = st.file_uploader(
-                "Drag & drop, browse, or paste (Ctrl+V / Paste) event photos to scan",
-                type=["jpg", "jpeg", "png"],
-                accept_multiple_files=True,
-            )
-        elif mode == MODE_CULRAV_25:
+        if mode == MODE_CULRAV_25:
             c25_drive = get_drive_url_for_mode(MODE_CULRAV_25)
             col_a, col_b = st.columns([2, 1]) if c25_drive else (st.container(), None)
             with col_a:
@@ -751,7 +741,7 @@ def main() -> None:
                         value=os.path.exists(DEMO_SELFIE_PATH),
                     )
                     st.caption(
-                        "Try FaceFind in one click with this pre-loaded festival portrait—or uncheck to upload your own photo (switch to **Live Search** for custom group albums)."
+                        "Try FaceFind in one click with this pre-loaded festival portrait—or uncheck to test with your own selfie."
                     )
                 with c_prev:
                     if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
@@ -876,9 +866,6 @@ def main() -> None:
         if mode == MODE_DEMO and not demo_available:
             st.error("Sample gallery photos are missing under `sample_data/`.")
             valid_to_run = False
-        elif mode == MODE_LIVE and not uploaded_gallery:
-            st.warning("Please add at least 1 group or event photo above first.")
-            valid_to_run = False
         elif mode == MODE_CULRAV_25 and not culrav25_path:
             st.error("Culrav '25 archive is not configured on this server.")
             valid_to_run = False
@@ -925,48 +912,10 @@ def main() -> None:
                     active_db_path = culrav26_path
                     thumbs_db_candidate = CULRAV_26_THUMBS_PATH
                     live_stats["vectors_total"] = len(database)
-                else:  # MODE_LIVE
-                    active_db_path = None
-                    if len(uploaded_gallery) > MAX_CLOUD_GALLERY_FILES:
-                        st.warning(f"Scanning the first {MAX_CLOUD_GALLERY_FILES} uploaded photos.")
-
-                    pipe_box.markdown(
-                        build_live_pipeline_html(1, {"photos_total": min(len(uploaded_gallery), MAX_CLOUD_GALLERY_FILES)}),
-                        unsafe_allow_html=True,
-                    )
-                    engine_ctx = get_cached_engine(PRIMARY_ENGINE)
-
-                    def _on_progress(current: int, total: int, filename: str, faces_so_far: int) -> None:
-                        pipe_box.markdown(
-                            build_live_pipeline_html(
-                                2,
-                                {
-                                    "photos_done": current,
-                                    "photos_total": total,
-                                    "current_file": filename,
-                                    "faces_detected": faces_so_far,
-                                    "vectors_total": faces_so_far,
-                                },
-                            ),
-                            unsafe_allow_html=True,
-                        )
-
-                    database, memory_thumbnails, source_shapes, skipped, live_stats = index_uploaded_gallery(
-                        uploaded_gallery,
-                        loaded_engine=engine_ctx,
-                        max_files=MAX_CLOUD_GALLERY_FILES,
-                        progress_callback=_on_progress,
-                    )
-                    live_stats["photos_done"] = live_stats["photos_scanned"]
-                    live_stats["photos_total"] = live_stats["photos_scanned"]
-                    live_stats["vectors_total"] = len(database)
-
-                    if skipped:
-                        st.warning(f"Couldn't spot a clear face in {len(skipped)} photo(s): {', '.join(skipped)}")
-                    if len(database) == 0:
-                        pipe_box.empty()
-                        st.error("No faces were detected in the uploaded group photos.")
-                        database = FaceIndex(paths=[], embeddings=database.embeddings)
+                else:
+                    pipe_box.empty()
+                    st.warning("Selected archive is unavailable right now.")
+                    database = FaceIndex(paths=[], embeddings=np.empty((0, 512), dtype=np.float32))
 
                 if len(database) > 0:
                     active_engine_name = database.engine or PRIMARY_ENGINE
@@ -1116,7 +1065,7 @@ def main() -> None:
             st.html(tracker_html, unsafe_allow_javascript=True)
 
     # Keep Culrav '25 and Culrav '26 focused strictly on student photo search
-    if mode in (MODE_DEMO, MODE_LIVE):
+    if mode == MODE_DEMO:
         st.divider()
         render_neural_deep_dive()
 
