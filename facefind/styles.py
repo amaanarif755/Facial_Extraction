@@ -2,7 +2,7 @@
 
 APPLE_CSS = """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Syne:wght@700;800&family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;500&display=swap');
 
     :root {
         --bg-canvas: #03040a;
@@ -195,20 +195,31 @@ APPLE_CSS = """
         flex-shrink: 0;
     }
     .ff-culrav26-callout {
-        font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
-        font-weight: 800;
-        font-size: clamp(1.18rem, 2.2vw, 1.72rem);
-        letter-spacing: -0.02em;
-        line-height: 1.1;
-        background: linear-gradient(95deg, #fde68a 0%, #fbbf24 45%, #fb7185 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: transparent;
+        font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+        font-weight: 600;
+        font-size: clamp(0.95rem, 1.35vw, 1.12rem);
+        letter-spacing: 0.02em;
+        line-height: 1.2;
+        color: #fde68a;
+        text-shadow: 0 0 18px rgba(251, 191, 36, 0.28);
         white-space: nowrap;
         text-align: right;
     }
+    .ff-culrav26-callout-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #fbbf24;
+        box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+        flex-shrink: 0;
+    }
     @media (max-width: 720px) {
         .ff-culrav26-callout {
-            font-size: 1.08rem;
+            font-size: 0.92rem;
             text-align: left;
         }
     }
