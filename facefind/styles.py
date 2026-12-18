@@ -598,135 +598,103 @@ APPLE_CSS = """
         margin-bottom: 10px;
     }
 
-    /* Compact Top Bar: Impressive Product Impact (left) + What Changed (pinned top-right) */
+    /* Compact Top Bar: Product Impact (left), centered rectangular metrics, What Changed (top-right) */
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] {
+        position: relative !important;
         display: flex !important;
         flex-direction: row !important;
         justify-content: space-between !important;
         align-items: center !important;
         flex-wrap: nowrap !important;
         width: 100% !important;
+        min-height: 42px !important;
         gap: 10px !important;
         margin-bottom: 10px !important;
     }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div {
         min-width: 0 !important;
+        display: flex !important;
+        align-items: center !important;
     }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child,
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:last-child {
         width: auto !important;
         flex: 0 0 auto !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
-        flex: 1 1 auto !important;
-    }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:last-child {
         margin-left: auto !important;
-        display: flex !important;
         justify-content: flex-end !important;
+    }
+    @media (min-width: 641px) {
+        div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
+            position: absolute !important;
+            left: 50% !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            width: auto !important;
+            flex: 0 0 auto !important;
+            margin: 0 !important;
+            z-index: 2;
+        }
     }
     @media (max-width: 640px) {
         div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
             display: none !important;
         }
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] .stButton {
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] .stButton,
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] div[data-testid="stElementContainer"],
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] div[data-testid="stMarkdown"] {
         width: auto !important;
+        margin: 0 !important;
     }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button,
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] button {
         width: auto !important;
-        min-height: 36px !important;
-        padding: 5px 15px !important;
-        border-radius: 999px !important;
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        font-size: 0.79rem !important;
-        font-weight: 600 !important;
-        letter-spacing: 0.01em !important;
+        min-height: 38px !important;
+        padding: 6px 16px !important;
+        border-radius: 10px !important;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        font-size: 0.85rem !important;
+        font-weight: 500 !important;
         background: rgba(14, 18, 30, 0.78) !important;
-        border: 1px solid rgba(148, 163, 184, 0.30) !important;
-        color: #cbd5e1 !important;
+        border: 1px solid rgba(148, 163, 184, 0.28) !important;
+        color: #f1f5f9 !important;
         backdrop-filter: blur(18px) !important;
-        box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.55) !important;
-        transition: all 0.22s ease !important;
+        transition: all 0.2s ease !important;
         white-space: nowrap !important;
-    }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child button {
-        display: inline-flex !important;
-        align-items: center !important;
-        gap: 8px !important;
-        padding: 6px 18px !important;
-        background: linear-gradient(135deg, rgba(0, 229, 255, 0.16), rgba(123, 97, 255, 0.20), rgba(255, 77, 109, 0.14)) !important;
-        border: 1.5px solid rgba(56, 189, 248, 0.62) !important;
-        color: #f8fafc !important;
-        font-weight: 700 !important;
-        font-size: 0.83rem !important;
-        box-shadow: 0 0 24px -6px rgba(0, 229, 255, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
-    }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child button::before {
-        content: "";
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #34d399;
-        box-shadow: 0 0 8px rgba(52, 211, 153, 0.95);
-        flex-shrink: 0;
-    }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:first-child button:hover {
-        background: linear-gradient(135deg, rgba(0, 229, 255, 0.26), rgba(123, 97, 255, 0.30), rgba(255, 77, 109, 0.22)) !important;
-        border-color: rgba(125, 211, 252, 0.90) !important;
-        box-shadow: 0 10px 28px -6px rgba(0, 229, 255, 0.68) !important;
-        transform: translateY(-1px) !important;
     }
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button:hover,
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] button:hover {
-        background: rgba(56, 189, 248, 0.16) !important;
-        border-color: rgba(125, 211, 252, 0.65) !important;
+        background: rgba(56, 189, 248, 0.14) !important;
+        border-color: rgba(148, 163, 184, 0.55) !important;
         color: #ffffff !important;
-        transform: translateY(-1px) !important;
     }
 
     .ff-top-proof-pill {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        margin: 0 auto;
-        padding: 6px 15px;
-        border-radius: 999px;
-        background: rgba(12, 17, 29, 0.74);
-        border: 1px solid rgba(56, 189, 248, 0.28);
+        gap: 10px;
+        min-height: 38px;
+        padding: 6px 18px;
+        border-radius: 10px;
+        background: rgba(14, 18, 30, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.28);
         backdrop-filter: blur(18px);
-        color: #cbd5e1;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 0.77rem;
-        line-height: 1.2;
+        color: #e2e8f0;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 0.87rem;
+        font-weight: 500;
+        line-height: 1.25;
         white-space: nowrap;
-        box-shadow: 0 6px 20px -10px rgba(56, 189, 248, 0.40);
     }
     .ff-top-proof-pill b {
         color: #f8fafc;
-        font-weight: 700;
+        font-weight: 600;
     }
     .ff-top-proof-pill .ff-proof-sep {
-        color: rgba(148, 163, 184, 0.50);
-    }
-    .ff-live-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #34d399;
-        box-shadow: 0 0 8px rgba(52, 211, 153, 0.95);
-        flex-shrink: 0;
-    }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-    }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) div[data-testid="stMarkdown"] {
-        display: flex !important;
-        justify-content: center !important;
+        color: rgba(148, 163, 184, 0.55);
     }
 
     /* Subtle Post-Launch Social Proof Pill & Review Quote Cards */

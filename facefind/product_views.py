@@ -146,7 +146,6 @@ def build_live_proof_pill_html(
     return _compact_html(
         f"""
         <div class="ff-top-proof-pill">
-          <span class="ff-live-dot"></span>
           {rating_seg}
           <span class="ff-proof-sep">·</span>
           <span><b>{match_rate:.0f}%</b> match</span>
