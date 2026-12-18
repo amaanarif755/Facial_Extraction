@@ -228,6 +228,10 @@ APPLE_CSS = """
         font-weight: 500;
         color: #94a3b8;
     }
+    .ff-hero-stage [data-testid="stHeaderActionElements"],
+    .ff-hero-title a[href^="#"] {
+        display: none !important;
+    }
     .ff-hero-title {
         font-family: 'Share Tech Mono', monospace;
         font-size: clamp(1.95rem, 4.3vw, 3.35rem);

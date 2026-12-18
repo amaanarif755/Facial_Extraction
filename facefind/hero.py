@@ -905,7 +905,7 @@ def render_apple_hero() -> None:
             "</div>",
             '<span class="ff-culrav26-callout"><span class="ff-culrav26-callout-dot"></span>Upcoming · Culrav &#39;26</span>',
             "</div>",
-            '<h1 class="ff-hero-title">Media House of MNNIT (MHM)<br/>Leftover Work <span class="ff-hero-emoji">😝</span></h1>',
+            '<div class="ff-hero-title" role="heading" aria-level="1">Media House of MNNIT (MHM)<br/>Leftover Work <span class="ff-hero-emoji">😝</span></div>',
             '<p class="ff-hero-lead">',
             "Your fest photos, found in seconds. Drop one selfie—FaceFind scans thousands of fest frames "
             "so you stop looking like a background NPC.",
