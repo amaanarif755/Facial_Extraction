@@ -228,9 +228,12 @@ def sanitize_feedback_payload(
 def _supabase_headers(api_key: str, *, prefer: str | None = None, accept: str | None = None) -> dict[str, str]:
     headers = {
         "apikey": api_key,
-        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
+    # Only legacy JWT keys (eyJ...) should be passed as Bearer tokens;
+    # modern Supabase sb_publishable_/sb_secret_ keys fail with 401 if sent in Authorization.
+    if api_key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {api_key}"
     if prefer:
         headers["Prefer"] = prefer
     if accept:
@@ -497,6 +500,7 @@ def build_drive_click_tracker_html(
     ctx = {
         "endpoint": f"{url}/rest/v1/events",
         "apikey": anon_key,
+        "isJwt": anon_key.startswith("eyJ"),
         "driveUrl": drive_url,
         "basePayload": sanitize_event_payload(
             session_id=session_id,
@@ -528,15 +532,18 @@ def build_drive_click_tracker_html(
       const txt = (target.textContent || "").toLowerCase();
       if ((ctx.driveUrl && href === ctx.driveUrl) || txt.includes("drive")) {{
         try {{
+          const reqHeaders = {{
+            "Content-Type": "application/json",
+            "apikey": ctx.apikey,
+            "Prefer": "return=minimal"
+          }};
+          if (ctx.isJwt) {{
+            reqHeaders["Authorization"] = "Bearer " + ctx.apikey;
+          }}
           fetch(ctx.endpoint, {{
             method: "POST",
             keepalive: true,
-            headers: {{
-              "Content-Type": "application/json",
-              "apikey": ctx.apikey,
-              "Authorization": "Bearer " + ctx.apikey,
-              "Prefer": "return=minimal"
-            }},
+            headers: reqHeaders,
             body: JSON.stringify(ctx.basePayload)
           }}).catch(function () {{}});
         }} catch (_) {{}}

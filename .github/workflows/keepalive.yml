@@ -18,9 +18,13 @@ jobs:
             echo "SUPABASE_URL or SUPABASE_ANON_KEY secret is not configured; skipping ping."
             exit 0
           fi
+          AUTH_HEADER=()
+          if [[ "$SUPABASE_ANON_KEY" == eyJ* ]]; then
+            AUTH_HEADER=(-H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          fi
           curl -fsS -X POST "${SUPABASE_URL%/}/rest/v1/rpc/get_public_product_metrics" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${AUTH_HEADER[@]}" \
             -H "Content-Type: application/json" \
             -d '{"target_mode": null}' > /dev/null
           echo "Supabase keepalive RPC ping succeeded."

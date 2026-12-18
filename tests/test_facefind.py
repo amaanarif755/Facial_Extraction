@@ -633,7 +633,7 @@ def test_analytics_supabase_post_and_rpc_with_mock(monkeypatch: pytest.MonkeyPat
             return _DummyResp(201, {})
 
     monkeypatch.setenv("SUPABASE_URL", "https://demo-proj.supabase.co/")
-    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon-test-key")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "sb_publishable_test_key")
     monkeypatch.setattr("facefind.analytics._get_http_session", lambda: _DummySession())
 
     assert (
@@ -649,8 +649,15 @@ def test_analytics_supabase_post_and_rpc_with_mock(monkeypatch: pytest.MonkeyPat
         is True
     )
     assert calls[-1][0] == "https://demo-proj.supabase.co/rest/v1/events"
-    assert calls[-1][1]["apikey"] == "anon-test-key"
+    assert calls[-1][1]["apikey"] == "sb_publishable_test_key"
+    assert "Authorization" not in calls[-1][1]
     assert calls[-1][2]["mode"] == "Culrav '26"
+
+    # Legacy eyJ... JWT keys keep Authorization Bearer compatibility
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "eyJlegacy.jwt.token")
+    assert track_event(sync=True, session_id="s2", event_name="session_started") is True
+    assert calls[-1][1]["Authorization"] == "Bearer eyJlegacy.jwt.token"
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "sb_publishable_test_key")
 
     ok, _ = submit_feedback(
         session_id="s1",
