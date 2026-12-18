@@ -426,7 +426,7 @@ APPLE_CSS = """
     .ff-mosaic-strip {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
-        grid-template-rows: repeat(4, 148px);
+        grid-template-rows: repeat(4, 154px);
         gap: 11px;
     }
     .ff-mosaic-card {
@@ -439,22 +439,27 @@ APPLE_CSS = """
         animation: heroRiseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0s) both;
         transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
     }
-    .ff-mosaic-card.slot-1  { grid-column: 1 / 4;  grid-row: 1 / 3; }
-    .ff-mosaic-card.slot-2  { grid-column: 4 / 7;  grid-row: 1 / 2; }
-    .ff-mosaic-card.slot-3  { grid-column: 7 / 10; grid-row: 1 / 2; }
+    /* First featured frame (slot-1) spans 5x2 cols/rows: prominently larger than every other card */
+    .ff-mosaic-card.slot-1  { grid-column: 1 / 6;  grid-row: 1 / 3; }
+    .ff-mosaic-card.slot-2  { grid-column: 6 / 10; grid-row: 1 / 2; }
     .ff-mosaic-card.slot-4  { grid-column: 10 / 13; grid-row: 1 / 2; }
-    .ff-mosaic-card.slot-5  { grid-column: 4 / 9;  grid-row: 2 / 3; }
-    .ff-mosaic-card.slot-6  { grid-column: 9 / 13; grid-row: 2 / 3; }
+    .ff-mosaic-card.slot-6  { grid-column: 6 / 10; grid-row: 2 / 3; }
+    .ff-mosaic-card.slot-11 { grid-column: 10 / 13; grid-row: 2 / 3; }
+    .ff-mosaic-card.slot-5  { grid-column: 1 / 3;  grid-row: 3 / 5; }
+    .ff-mosaic-card.slot-3  { grid-column: 3 / 5;  grid-row: 3 / 5; }
+    .ff-mosaic-card.slot-8  { grid-column: 5 / 8;  grid-row: 3 / 4; }
+    .ff-mosaic-card.slot-9  { grid-column: 8 / 10; grid-row: 3 / 4; }
+    .ff-mosaic-card.slot-10 { grid-column: 5 / 7;  grid-row: 4 / 5; }
+    .ff-mosaic-card.slot-12 { grid-column: 7 / 10; grid-row: 4 / 5; }
     .ff-mosaic-card.slot-7  { grid-column: 10 / 13; grid-row: 3 / 5; }
-    .ff-mosaic-card.slot-8  { grid-column: 1 / 4;  grid-row: 3 / 4; }
-    .ff-mosaic-card.slot-9  { grid-column: 4 / 7;  grid-row: 3 / 4; }
-    .ff-mosaic-card.slot-10 { grid-column: 7 / 10; grid-row: 3 / 4; }
-    .ff-mosaic-card.slot-11 { grid-column: 1 / 6;  grid-row: 4 / 5; }
-    .ff-mosaic-card.slot-12 { grid-column: 6 / 10; grid-row: 4 / 5; }
 
     .ff-mosaic-card.featured {
         border-color: rgba(125, 211, 252, 0.42);
         box-shadow: 0 18px 38px -14px rgba(56, 189, 248, 0.30);
+    }
+    .ff-mosaic-card.slot-1 {
+        border-color: rgba(125, 211, 252, 0.56);
+        box-shadow: 0 22px 46px -14px rgba(56, 189, 248, 0.38);
     }
     .ff-mosaic-card::after {
         content: "";
@@ -475,12 +480,17 @@ APPLE_CSS = """
         z-index: 4;
     }
     .ff-mosaic-img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center 22%;
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        object-fit: cover !important;
+        object-position: center 20% !important;
         transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ff-mosaic-card.slot-1 .ff-mosaic-img {
+        object-position: center 14% !important;
     }
     .ff-mosaic-card:hover .ff-mosaic-img {
         transform: scale(1.06);
@@ -502,7 +512,7 @@ APPLE_CSS = """
         background: linear-gradient(180deg, transparent 0%, rgba(4, 6, 12, 0.78) 55%, rgba(4, 6, 12, 0.94) 100%);
     }
     .ff-mosaic-card.featured .ff-mosaic-tag {
-        font-size: 0.84rem;
+        font-size: 0.86rem;
         padding: 24px 14px 11px;
     }
     .ff-mosaic-dot {
@@ -517,7 +527,7 @@ APPLE_CSS = """
         .ff-mosaic-wrap { padding: 14px; border-radius: 18px; }
         .ff-mosaic-strip {
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: 265px 135px 135px 155px 265px 135px 135px 155px;
+            grid-template-rows: 340px 145px 145px 165px 255px 145px 145px 165px;
             gap: 9px;
         }
         .ff-mosaic-card.slot-1  { grid-column: 1 / 3; grid-row: 1 / 2; }
