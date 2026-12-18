@@ -49,6 +49,11 @@ VERDICT_LABEL_TO_CODE = {
 RATING_LABELS = ("5 ★", "4 ★", "3 ★", "2 ★", "1 ★")
 
 
+def _compact_html(raw: str) -> str:
+    """Strip leading indentation so Streamlit Markdown never parses nested HTML as a code block."""
+    return "".join(line.strip() for line in raw.splitlines() if line.strip())
+
+
 @lru_cache(maxsize=1)
 def _get_review_cat_data_uri() -> str:
     """Load the tracked review cat mascot image once per process as a base64 JPEG URI."""
@@ -355,35 +360,37 @@ def build_kpi_strip_html(metrics: dict[str, Any]) -> str:
     rating_display = f"{avg_rating} ★" if avg_rating else "—"
     fb_total = int(fb.get("total_count") or 0)
 
-    return f"""
-    <div class="ff-kpi-grid">
-      <div class="ff-kpi-tile hero-star">
-        <div class="ff-kpi-label">North Star · Search → Value</div>
-        <div class="ff-kpi-value">{conv}%</div>
-        <div class="ff-kpi-sub">{zip_cnt} ZIP · {csv_cnt} CSV · {drv_cnt} Drive</div>
-      </div>
-      <div class="ff-kpi-tile">
-        <div class="ff-kpi-label">Real Searches</div>
-        <div class="ff-kpi-value">{real_searches:,}</div>
-        <div class="ff-kpi-sub">{searching_users:,} unique searchers</div>
-      </div>
-      <div class="ff-kpi-tile">
-        <div class="ff-kpi-label">Match Success (≥1)</div>
-        <div class="ff-kpi-value">{match_rate}%</div>
-        <div class="ff-kpi-sub">Zero-match: {metrics.get('zero_match_rate', 0.0)}%</div>
-      </div>
-      <div class="ff-kpi-tile">
-        <div class="ff-kpi-label">Median Latency</div>
-        <div class="ff-kpi-value">{latency} ms</div>
-        <div class="ff-kpi-sub">Quality pass: {qual_pass}%</div>
-      </div>
-      <div class="ff-kpi-tile">
-        <div class="ff-kpi-label">Student CSAT</div>
-        <div class="ff-kpi-value">{rating_display}</div>
-        <div class="ff-kpi-sub">{fb_total} feedback responses</div>
-      </div>
-    </div>
-    """
+    return _compact_html(
+        f"""
+        <div class="ff-kpi-grid">
+          <div class="ff-kpi-tile hero-star">
+            <div class="ff-kpi-label">North Star · Search → Value</div>
+            <div class="ff-kpi-value">{conv}%</div>
+            <div class="ff-kpi-sub">{zip_cnt} ZIP · {csv_cnt} CSV · {drv_cnt} Drive</div>
+          </div>
+          <div class="ff-kpi-tile">
+            <div class="ff-kpi-label">Real Searches</div>
+            <div class="ff-kpi-value">{real_searches:,}</div>
+            <div class="ff-kpi-sub">{searching_users:,} unique searchers</div>
+          </div>
+          <div class="ff-kpi-tile">
+            <div class="ff-kpi-label">Match Success (≥1)</div>
+            <div class="ff-kpi-value">{match_rate}%</div>
+            <div class="ff-kpi-sub">Zero-match: {metrics.get('zero_match_rate', 0.0)}%</div>
+          </div>
+          <div class="ff-kpi-tile">
+            <div class="ff-kpi-label">Median Latency</div>
+            <div class="ff-kpi-value">{latency} ms</div>
+            <div class="ff-kpi-sub">Quality pass: {qual_pass}%</div>
+          </div>
+          <div class="ff-kpi-tile">
+            <div class="ff-kpi-label">Student CSAT</div>
+            <div class="ff-kpi-value">{rating_display}</div>
+            <div class="ff-kpi-sub">{fb_total} feedback responses</div>
+          </div>
+        </div>
+        """
+    )
 
 
 def build_conversion_funnel_html(metrics: dict[str, Any]) -> str:
@@ -424,14 +431,16 @@ def build_conversion_funnel_html(metrics: dict[str, Any]) -> str:
             """
         )
 
-    return f"""
-    <div class="ff-funnel-card">
-      <div class="bento-kicker">Activation Funnel</div>
-      <div class="bento-title" style="margin-bottom:2px;">End-to-End Student Conversion</div>
-      <div class="bento-copy" style="font-size:0.80rem;margin-bottom:6px;">Tracks real non-demo sessions from visit through export or Drive launch.</div>
-      {''.join(rows_html)}
-    </div>
-    """
+    return _compact_html(
+        f"""
+        <div class="ff-funnel-card">
+          <div class="bento-kicker">Activation Funnel</div>
+          <div class="bento-title" style="margin-bottom:2px;">End-to-End Student Conversion</div>
+          <div class="bento-copy" style="font-size:0.80rem;margin-bottom:6px;">Tracks real non-demo sessions from visit through export or Drive launch.</div>
+          {''.join(rows_html)}
+        </div>
+        """
+    )
 
 
 def build_bar_card_html(
@@ -447,13 +456,15 @@ def build_bar_card_html(
 ) -> str:
     """Render a reusable dark-glass horizontal progress bar card for mobile & desktop."""
     if not items:
-        return f"""
-        <div class="ff-bar-card">
-          <div class="bento-kicker">{html.escape(kicker)}</div>
-          <div class="bento-title" style="font-size:1rem;">{html.escape(title)}</div>
-          <div class="bento-copy" style="font-size:0.82rem;margin-top:8px;">{html.escape(empty_text)}</div>
-        </div>
-        """
+        return _compact_html(
+            f"""
+            <div class="ff-bar-card">
+              <div class="bento-kicker">{html.escape(kicker)}</div>
+              <div class="bento-title" style="font-size:1rem;">{html.escape(title)}</div>
+              <div class="bento-copy" style="font-size:0.82rem;margin-top:8px;">{html.escape(empty_text)}</div>
+            </div>
+            """
+        )
 
     numeric_vals = [float(item.get(value_key) or 0) for item in items]
     max_val = max(numeric_vals) if numeric_vals else 1.0
@@ -483,13 +494,15 @@ def build_bar_card_html(
             """
         )
 
-    return f"""
-    <div class="ff-bar-card">
-      <div class="bento-kicker">{html.escape(kicker)}</div>
-      <div class="bento-title" style="font-size:1rem;">{html.escape(title)}</div>
-      {''.join(rows)}
-    </div>
-    """
+    return _compact_html(
+        f"""
+        <div class="ff-bar-card">
+          <div class="bento-kicker">{html.escape(kicker)}</div>
+          <div class="bento-title" style="font-size:1rem;">{html.escape(title)}</div>
+          {''.join(rows)}
+        </div>
+        """
+    )
 
 
 def build_daily_trend_chart(daily_trend: Sequence[dict[str, Any]]) -> alt.Chart | None:

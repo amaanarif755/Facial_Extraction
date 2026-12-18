@@ -738,12 +738,14 @@ def test_visual_product_impact_funnel_bars_and_trend_chart():
     assert "ff-kpi-grid" in kpi_html
     assert "62.5%" in kpi_html
     assert "4.8" in kpi_html
+    assert not any(ln.startswith("    ") for ln in kpi_html.splitlines())
 
     funnel_html = build_conversion_funnel_html(sample_metrics)
     assert "ff-funnel-card" in funnel_html
     assert "1. Sessions Landed" in funnel_html
     assert "4. Value Action (ZIP / CSV / Drive)" in funnel_html
     assert "50" in funnel_html
+    assert not any(ln.startswith("    ") for ln in funnel_html.splitlines())
 
     bar_html = build_bar_card_html(
         kicker="Archive Demand",
@@ -756,6 +758,7 @@ def test_visual_product_impact_funnel_bars_and_trend_chart():
     assert "ff-bar-card" in bar_html
     assert "&lt;Desi Sync&gt;" in bar_html
     assert "75.0%" in bar_html
+    assert not any(ln.startswith("    ") for ln in bar_html.splitlines())
 
     empty_bar = build_bar_card_html(
         kicker="Archive",
