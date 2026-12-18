@@ -728,6 +728,31 @@ def main() -> None:
 
         tab_upload, tab_camera = st.tabs(["Upload Photo", "Camera Selfie"])
 
+        def _render_selfie_uploaders() -> list[Any]:
+            st.caption(
+                "Drag & drop, browse, or **paste (`Ctrl+V` / `Paste`)** your photos into any slot below."
+            )
+            u_front, u_left, u_right = st.columns(3)
+            with u_front:
+                f_front = st.file_uploader(
+                    "1. Front Face",
+                    type=["jpg", "jpeg", "png"],
+                    key="selfie_front",
+                )
+            with u_left:
+                f_left = st.file_uploader(
+                    "2. Left Angle (Optional)",
+                    type=["jpg", "jpeg", "png"],
+                    key="selfie_left",
+                )
+            with u_right:
+                f_right = st.file_uploader(
+                    "3. Right Angle (Optional)",
+                    type=["jpg", "jpeg", "png"],
+                    key="selfie_right",
+                )
+            return [f for f in (f_front, f_left, f_right) if f is not None]
+
         with tab_upload:
             if mode == MODE_DEMO:
                 c_chk, c_prev = st.columns([1.45, 1], vertical_alignment="center")
@@ -752,30 +777,31 @@ def main() -> None:
                             width=235,
                         )
 
-            if not use_sample_selfie:
-                st.caption(
-                    "Drag & drop, browse, or **paste (`Ctrl+V` / `Paste`)** your photos into any slot below."
-                )
-                u_front, u_left, u_right = st.columns(3)
-                with u_front:
-                    f_front = st.file_uploader(
-                        "1. Front Face",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_front",
-                    )
-                with u_left:
-                    f_left = st.file_uploader(
-                        "2. Left Angle (Optional)",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_left",
-                    )
-                with u_right:
-                    f_right = st.file_uploader(
-                        "3. Right Angle (Optional)",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_right",
-                    )
-                uploaded_selfies = [f for f in (f_front, f_left, f_right) if f is not None]
+            if mode == MODE_CULRAV_25 and os.path.exists(DEMO_SELFIE_PATH):
+                upload_col, corner_col = st.columns([2.65, 0.95], vertical_alignment="top")
+                with corner_col:
+                    with st.container(border=True):
+                        st.markdown(
+                            '<div class="ff-demo-pill"><span class="ff-demo-pill-dot"></span>Sample</div>',
+                            unsafe_allow_html=True,
+                        )
+                        st.markdown('<div class="ff-demo-img-marker"></div>', unsafe_allow_html=True)
+                        st.image(DEMO_SELFIE_PATH, width=135)
+                        use_sample_selfie = st.checkbox(
+                            "Try 1-click sample",
+                            value=False,
+                            key="culrav25_use_sample_selfie",
+                            help="Test searching all 2,023 Culrav '25 photos using this pre-loaded stage portrait.",
+                        )
+                with upload_col:
+                    if use_sample_selfie:
+                        st.info(
+                            "**Sample Stage Portrait active** — click **Find My Photos** below to search across all 2,023 Culrav '25 photos, or uncheck in the corner to upload your own selfie."
+                        )
+                    else:
+                        uploaded_selfies = _render_selfie_uploaders()
+            elif not use_sample_selfie:
+                uploaded_selfies = _render_selfie_uploaders()
 
         with tab_camera:
             st.caption(
