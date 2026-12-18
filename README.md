@@ -34,6 +34,28 @@ flowchart LR
 - **Culrav '25:** Searches **`12,658` v2 `InsightFace buffalo_l` face vectors** across `2,051` photos in `Desi Sync`, `Hasyamanch`, `Natyamanch`, `Nukkad`, and `Pratibimb` (`databases/culrav_25_index.npz`, `11.50 MB`) with instant SQLite preview thumbnails (`databases/culrav_25_thumbs.db`, `26.18 MB`), `.zip` previews, exact folder/file names, and a direct OneDrive originals link.
 - **Culrav '26:** Pre-wired for server-hosted `databases/culrav_26_index.npz` and `databases/culrav_26_thumbs.db`.
 - **✦ What Changed (v2):** Compact top-right corner toggle revealing the v1 → v2 architecture breakdown and interactive 5-layer neural pipeline visualizer.
+- **📊 Product Impact & Case Study:** Public read-only product funnel dashboard (North Star conversion, median latency, quality-gate pass rate, observational multi-angle vs single-angle lift, dynamic event folder trends, approved reviews, and an interactive **PM Case Study** — see also [docs/CASE_STUDY.md](docs/CASE_STUDY.md)).
+
+---
+
+## Product Telemetry, Feedback & Moderation Setup (Free / Zero-Card)
+
+FaceFind ships with a lightweight, async **Supabase REST telemetry layer** (`facefind/analytics.py`, zero extra SDK dependencies) designed to work cleanly on Streamlit Community Cloud **and** Docker/Azure VMs:
+
+1. **Create a free Supabase project** and run [sql/supabase_schema.sql](sql/supabase_schema.sql) in the SQL Editor (creates `events` and `feedback` tables with strict `INSERT`-only `anon` RLS plus the aggregated `get_public_product_metrics(target_mode)` RPC).
+2. **Add configuration** via OS environment variables (`.env` / Docker / Azure) or `.streamlit/secrets.toml` (Streamlit Cloud):
+   ```toml
+   SUPABASE_URL = "https://YOUR_PROJECT.supabase.co"
+   SUPABASE_ANON_KEY = "YOUR_ANON_KEY"
+   SUPABASE_SERVICE_ROLE_KEY = "YOUR_SERVICE_ROLE_KEY"
+   ANALYTICS_PIN = "choose-a-strong-pin"
+   CULRAV_26_DRIVE_URL = "https://your-culrav-26-drive-link"
+   ```
+3. **Keep-Alive Cron:** Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` to **GitHub Repository Secrets** so `.github/workflows/keepalive.yml` pings the Postgres read RPC every 4 days (preventing Supabase free-tier sleep without inflating Streamlit session counts).
+4. **Trackable QR / Social Links & Admin Moderation:**
+   - Share links with UTM attribution such as `?src=sac_qr`, `?src=insta`, or `?src=whatsapp`.
+   - Open `?admin=1` and enter `ANALYTICS_PIN` to approve/hide student reviews (`approved=false` by default), handle deletion requests, or export `events.csv` / `feedback.csv`.
+   - If secrets are omitted, FaceFind falls back silently to local offline mode with zero runtime impact.
 
 ---
 

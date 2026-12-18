@@ -496,3 +496,183 @@ def test_confirmed_match_vector_idx_boosts_hard_stage_recall():
     confirmed_vec = db.embeddings[initial[0]["vector_idx"]]
     boosted = find_matches([v_selfie, confirmed_vec], db, threshold=0.50, top_n=10, verify_paths=False)
     assert {m["path"] for m in boosted} == {"Natyamanch/stage1.jpg", "Natyamanch/stage2.jpg"}
+
+
+def test_analytics_offline_fallback_and_sanitization(monkeypatch: pytest.MonkeyPatch):
+    from facefind.analytics import (
+        detect_device_and_bot,
+        empty_public_metrics,
+        fetch_public_product_metrics,
+        is_admin_configured,
+        is_telemetry_enabled,
+        sanitize_event_payload,
+        sanitize_feedback_payload,
+        sanitize_utm_source,
+        submit_feedback,
+        track_event,
+        verify_admin_pin,
+    )
+    from facefind.config import CULRAV_25_NPZ_PATH, get_config_value, get_drive_url_for_mode
+
+    for var in (
+        "SUPABASE_URL",
+        "SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "ANALYTICS_PIN",
+        "CULRAV_26_DRIVE_URL",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    assert Path(CULRAV_25_NPZ_PATH).name == "culrav_25_index.npz"
+    assert get_drive_url_for_mode("Culrav '25").startswith("https://")
+    assert get_drive_url_for_mode("Culrav '26") == ""
+
+    monkeypatch.setenv("CULRAV_26_DRIVE_URL", "https://drive.example.com/culrav26")
+    assert get_drive_url_for_mode("Culrav '26") == "https://drive.example.com/culrav26"
+    assert get_config_value("MISSING_KEY", "fallback") == "fallback"
+
+    assert is_telemetry_enabled() is False
+    assert is_admin_configured() is False
+    assert track_event(session_id="sess1", event_name="session_started", sync=True) is False
+
+    ok, msg = submit_feedback(
+        session_id="sess1",
+        search_id="search1",
+        mode="Culrav '26",
+        verdict="nailed_it",
+    )
+    assert ok is False
+    assert "offline" in msg.lower() or "persist" in msg.lower()
+
+    offline = fetch_public_product_metrics("Culrav '26")
+    assert offline == empty_public_metrics("Culrav '26", configured=False, reachable=False)
+
+    assert detect_device_and_bot({"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile"}) == (
+        "mobile",
+        False,
+    )
+    assert detect_device_and_bot({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}) == ("desktop", False)
+    assert detect_device_and_bot({"User-Agent": "Googlebot/2.1 (+http://www.google.com/bot.html)"})[1] is True
+    assert detect_device_and_bot(None) == ("unknown", False)
+
+    assert sanitize_utm_source("SAC Poster! QR#1") == "sac_poster_qr_1"
+    assert sanitize_utm_source("") is None
+
+    ev = sanitize_event_payload(
+        session_id="sess-uuid",
+        search_id="12345",
+        event_name="search_completed",
+        mode="Culrav '26",
+        is_sample_demo=False,
+        matched_folders=["Desi Sync", "Natyamanch"],
+        utm_source="Insta Story!",
+        device_type="mobile",
+    )
+    assert set(ev.keys()) == {
+        "session_id",
+        "search_id",
+        "event_name",
+        "mode",
+        "is_sample_demo",
+        "preset",
+        "probe_count",
+        "threshold",
+        "matches_count",
+        "top_score",
+        "matched_folders",
+        "zero_match",
+        "search_ms",
+        "boost_used",
+        "action_target",
+        "utm_source",
+        "device_type",
+    }
+    assert ev["utm_source"] == "insta_story"
+    assert ev["matched_folders"] == ["Desi Sync", "Natyamanch"]
+
+    fb = sanitize_feedback_payload(
+        session_id="sess-uuid",
+        search_id="12345",
+        mode="Culrav '26",
+        verdict="missed_few",
+        rating=5,
+        review_text="<script>alert(1)</script> Caught my stage dance! " + ("x" * 250),
+    )
+    assert fb["approved"] is False
+    assert "<" not in fb["review_text"]
+    assert len(fb["review_text"]) <= 200
+
+    monkeypatch.setenv("ANALYTICS_PIN", "2026pin")
+    assert verify_admin_pin("2026pin") is True
+    assert verify_admin_pin("wrong") is False
+
+
+def test_analytics_supabase_post_and_rpc_with_mock(monkeypatch: pytest.MonkeyPatch):
+    from facefind.analytics import (
+        build_drive_click_tracker_html,
+        fetch_public_product_metrics,
+        submit_feedback,
+        track_event,
+    )
+
+    calls: list[tuple[str, dict[str, str], dict[str, object]]] = []
+
+    class _DummyResp:
+        def __init__(self, status_code: int, payload: object):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self) -> object:
+            return self._payload
+
+    class _DummySession:
+        def post(self, url: str, headers: dict[str, str], json: dict[str, object], timeout: float):
+            calls.append((url, headers, json))
+            if url.endswith("/rpc/get_public_product_metrics"):
+                return _DummyResp(200, {"total_real_searches": 42, "target_mode": json.get("target_mode")})
+            return _DummyResp(201, {})
+
+    monkeypatch.setenv("SUPABASE_URL", "https://demo-proj.supabase.co/")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon-test-key")
+    monkeypatch.setattr("facefind.analytics._get_http_session", lambda: _DummySession())
+
+    assert (
+        track_event(
+            sync=True,
+            session_id="s1",
+            event_name="search_completed",
+            mode="Culrav '26",
+            is_sample_demo=False,
+            matched_folders=["EventA"],
+            device_type="mobile",
+        )
+        is True
+    )
+    assert calls[-1][0] == "https://demo-proj.supabase.co/rest/v1/events"
+    assert calls[-1][1]["apikey"] == "anon-test-key"
+    assert calls[-1][2]["mode"] == "Culrav '26"
+
+    ok, _ = submit_feedback(
+        session_id="s1",
+        search_id="sr1",
+        mode="Culrav '26",
+        verdict="nailed_it",
+        rating=5,
+        review_text="Fast!",
+    )
+    assert ok is True
+
+    metrics = fetch_public_product_metrics("Culrav '26")
+    assert metrics["configured"] is True
+    assert metrics["reachable"] is True
+    assert metrics["total_real_searches"] == 42
+    assert metrics["target_mode"] == "Culrav '26"
+
+    drive_js = build_drive_click_tracker_html(
+        session_id="s1",
+        mode="Culrav '25",
+        search_id="sr1",
+        drive_url="https://drive.example.com/culrav25",
+    )
+    assert "keepalive: true" in drive_js
+    assert "drive_open" in drive_js

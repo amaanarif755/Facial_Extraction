@@ -517,17 +517,25 @@ APPLE_CSS = """
         margin-bottom: 10px;
     }
 
-    /* Compact Top-Right Corner Utility Pill (What Changed) */
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"],
+    /* Compact Top-Right Corner Utility Pills (Product Impact + What Changed) */
     div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] {
         display: flex !important;
         justify-content: flex-end !important;
-        margin-bottom: 6px !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        margin-bottom: 8px !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] .stButton {
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        min-width: 0 !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] .stButton {
         width: auto !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button {
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button,
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] button {
         width: auto !important;
         min-height: 34px !important;
         padding: 4px 14px !important;
@@ -543,11 +551,60 @@ APPLE_CSS = """
         box-shadow: 0 6px 18px -8px rgba(56, 189, 248, 0.40) !important;
         transition: all 0.22s ease !important;
     }
-    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button:hover {
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stElementContainer"] button:hover,
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] button:hover {
         background: rgba(56, 189, 248, 0.16) !important;
         border-color: rgba(125, 211, 252, 0.65) !important;
         color: #ffffff !important;
         transform: translateY(-1px) !important;
+    }
+
+    /* Subtle Post-Launch Social Proof Pill & Review Quote Cards */
+    .ff-proof-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 16px;
+        margin-bottom: 12px;
+        border-radius: 16px;
+        background: rgba(12, 17, 29, 0.72);
+        border: 1px solid rgba(56, 189, 248, 0.24);
+        font-size: 0.84rem;
+        color: #cbd5e1;
+    }
+    .ff-proof-highlight {
+        color: #7dd3fc;
+        font-weight: 600;
+    }
+    .ff-privacy-note {
+        margin-top: 10px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: rgba(15, 23, 42, 0.56);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        font-size: 0.78rem;
+        line-height: 1.5;
+        color: #94a3b8;
+    }
+    .ff-review-card {
+        background: rgba(16, 18, 28, 0.68);
+        border: 1px solid rgba(125, 211, 252, 0.22);
+        border-radius: 16px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+    }
+    .ff-review-meta {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.70rem;
+        color: #7dd3fc;
+        margin-bottom: 6px;
+    }
+    .ff-review-body {
+        font-size: 0.88rem;
+        color: #f1f5f9;
+        line-height: 1.45;
     }
 
     /* Mode Selector Pill Bar (4x1 on desktop, clean 2x2 grid on mobile) */

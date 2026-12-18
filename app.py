@@ -13,6 +13,13 @@ import pandas as pd
 import streamlit as st
 from PIL import Image
 
+from facefind.analytics import (
+    build_drive_click_tracker_html,
+    detect_device_and_bot,
+    new_session_id,
+    sanitize_utm_source,
+    track_event,
+)
 from facefind.config import (
     CULRAV_25_NPZ_PATH,
     CULRAV_25_THUMBS_PATH,
@@ -29,9 +36,9 @@ from facefind.config import (
     MAX_SELFIE_FILES,
     MAX_THRESHOLD,
     MIN_THRESHOLD,
-    ONEDRIVE_URL,
     PRIMARY_ENGINE,
     THUMBNAIL_MAX_SIZE,
+    get_drive_url_for_mode,
 )
 from facefind.hero import (
     build_live_pipeline_html,
@@ -48,6 +55,12 @@ from facefind.matcher import (
     find_matches,
     load_face_index,
     split_folder_and_name,
+)
+from facefind.product_views import (
+    render_admin_moderation_page,
+    render_landing_proof_strip,
+    render_post_results_feedback,
+    render_product_impact_page,
 )
 from facefind.styles import APPLE_CSS
 from facefind.vision import (
@@ -356,17 +369,29 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
     df = pd.DataFrame(rows)
     st.dataframe(df, width="stretch", hide_index=True)
 
-    dl_cols = st.columns(3 if payload.get("mode") == MODE_CULRAV_25 else 2)
+    active_mode_str = str(payload.get("mode") or "")
+    drive_url = get_drive_url_for_mode(active_mode_str)
+    dl_cols = st.columns(3 if drive_url else 2)
     with dl_cols[0]:
         csv_buf = io.StringIO()
         df.to_csv(csv_buf, index=False)
-        st.download_button(
+        if st.download_button(
             label="⬇️ Photo List (.csv)",
             data=csv_buf.getvalue(),
             file_name="facefind_matches.csv",
             mime="text/csv",
             width="stretch",
-        )
+        ):
+            track_event(
+                session_id=str(st.session_state.get("ff_session_id", "")),
+                search_id=search_id,
+                event_name="value_action",
+                mode=active_mode_str,
+                is_sample_demo=bool(payload.get("is_sample_demo", False)),
+                action_target="csv",
+                utm_source=st.session_state.get("ff_utm_source"),
+                device_type=str(st.session_state.get("ff_device_type", "unknown")),
+            )
     with dl_cols[1]:
         if renderable:
             zip_key = tuple(m["path"] for m in renderable)
@@ -378,18 +403,28 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                 payload["_zip_cache_key"] = zip_key
             zip_bytes = payload.get("_zip_cache_bytes")
             if zip_bytes:
-                st.download_button(
+                if st.download_button(
                     label="📦 Preview Photos (.zip)",
                     data=zip_bytes,
                     file_name="facefind_matched_photos.zip",
                     mime="application/zip",
                     width="stretch",
-                )
-    if payload.get("mode") == MODE_CULRAV_25:
+                ):
+                    track_event(
+                        session_id=str(st.session_state.get("ff_session_id", "")),
+                        search_id=search_id,
+                        event_name="value_action",
+                        mode=active_mode_str,
+                        is_sample_demo=bool(payload.get("is_sample_demo", False)),
+                        action_target="zip",
+                        utm_source=st.session_state.get("ff_utm_source"),
+                        device_type=str(st.session_state.get("ff_device_type", "unknown")),
+                    )
+    if drive_url:
         with dl_cols[2]:
             st.link_button(
                 "☁️ Open Drive Originals",
-                ONEDRIVE_URL,
+                drive_url,
                 type="secondary",
                 width="stretch",
             )
@@ -440,6 +475,19 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                         new_mem = load_thumbnails_from_sqlite(tdb, [m["path"] for m in boost_matches]) or None
                     updated_stats = dict(pipeline_stats)
                     updated_stats["search_ms"] = boost_ms
+                    extra_delta = max(0, len(boost_matches) - len(all_matches))
+                    track_event(
+                        session_id=str(st.session_state.get("ff_session_id", "")),
+                        search_id=search_id,
+                        event_name="match_boosted",
+                        mode=active_mode_str,
+                        is_sample_demo=bool(payload.get("is_sample_demo", False)),
+                        matches_count=extra_delta,
+                        search_ms=boost_ms,
+                        boost_used=True,
+                        utm_source=st.session_state.get("ff_utm_source"),
+                        device_type=str(st.session_state.get("ff_device_type", "unknown")),
+                    )
                     for old_k in [k for k in st.session_state if str(k).startswith(("event_folder_filter_", "boost_match_selector_"))]:
                         st.session_state.pop(old_k, None)
                     st.session_state["last_results"] = {
@@ -451,6 +499,16 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                         "pipeline_stats": updated_stats,
                     }
                     st.rerun()
+
+    render_post_results_feedback(
+        session_id=str(st.session_state.get("ff_session_id", "")),
+        search_id=search_id,
+        mode=active_mode_str,
+        utm_source=st.session_state.get("ff_utm_source"),
+        device_type=str(st.session_state.get("ff_device_type", "unknown")),
+        folder_options=folder_map,
+        zero_match=False,
+    )
 
 
 def _list_demo_gallery_paths() -> list[str]:
@@ -491,21 +549,73 @@ def _resolve_culrav26_path() -> str | None:
     return None
 
 
+def _init_session_telemetry() -> tuple[str, str | None, str]:
+    """Initialize once-per-session anonymous UUID, UTM source, and mobile/desktop bucket."""
+    if "ff_session_id" not in st.session_state:
+        st.session_state["ff_session_id"] = new_session_id()
+    session_id = str(st.session_state["ff_session_id"])
+
+    if "ff_utm_source" not in st.session_state:
+        raw_utm = st.query_params.get("src") or st.query_params.get("utm_source")
+        st.session_state["ff_utm_source"] = sanitize_utm_source(raw_utm)
+    utm_source = st.session_state.get("ff_utm_source")
+
+    headers = getattr(getattr(st, "context", None), "headers", None)
+    device_type, is_bot = detect_device_and_bot(headers)
+    st.session_state["ff_device_type"] = device_type
+
+    if not st.session_state.get("ff_session_logged") and not is_bot:
+        st.session_state["ff_session_logged"] = True
+        track_event(
+            session_id=session_id,
+            event_name="session_started",
+            utm_source=utm_source,
+            device_type=device_type,
+        )
+
+    return session_id, utm_source, device_type
+
+
 def main() -> None:
+    session_id, utm_source, device_type = _init_session_telemetry()
+
     demo_index_path = _resolve_demo_index_path()
     demo_available = demo_index_path is not None and bool(_list_demo_gallery_paths())
     culrav25_path = _resolve_culrav25_path()
     culrav26_path = _resolve_culrav26_path()
 
-    # Compact top-right corner utility button for "What Changed"
-    st.markdown('<div class="ff-utility-bar-marker"></div>', unsafe_allow_html=True)
-    showing_changes = bool(st.session_state.get("show_changelog", False))
-    top_btn_label = "← Back to Search" if showing_changes else "✦ What Changed (v2)"
-    if st.button(top_btn_label, key="top_right_what_changed"):
-        st.session_state["show_changelog"] = not showing_changes
-        st.rerun()
+    admin_param = str(st.query_params.get("admin", "")).lower() in ("1", "true", "yes")
+    active_view = st.session_state.get("active_view", "search")
 
-    if showing_changes:
+    # Compact top-right corner utility pills (Product Impact + What Changed)
+    st.markdown('<div class="ff-utility-bar-marker"></div>', unsafe_allow_html=True)
+    if admin_param:
+        u1, _ = st.columns([1, 0.01])
+        with u1:
+            if st.button("← Back to Search", key="admin_back_search"):
+                st.query_params.pop("admin", None)
+                st.session_state["active_view"] = "search"
+                st.rerun()
+        render_admin_moderation_page()
+        return
+
+    u1, u2 = st.columns([1, 1])
+    with u1:
+        impact_lbl = "← Back to Search" if active_view == "impact" else "📊 Product Impact"
+        if st.button(impact_lbl, key="top_right_product_impact"):
+            st.session_state["active_view"] = "search" if active_view == "impact" else "impact"
+            st.rerun()
+    with u2:
+        changes_lbl = "← Back to Search" if active_view == "changelog" else "✦ What Changed (v2)"
+        if st.button(changes_lbl, key="top_right_what_changed"):
+            st.session_state["active_view"] = "search" if active_view == "changelog" else "changelog"
+            st.rerun()
+
+    if active_view == "impact":
+        render_product_impact_page()
+        return
+
+    if active_view == "changelog":
         _render_what_changed_overview()
         st.divider()
         render_old_vs_new_section()
@@ -514,6 +624,7 @@ def main() -> None:
         return
 
     render_apple_hero()
+    render_landing_proof_strip()
     render_culrav_collage()
 
     modes = [MODE_DEMO, MODE_LIVE, MODE_CULRAV_25, MODE_CULRAV_26]
@@ -550,31 +661,44 @@ def main() -> None:
                 accept_multiple_files=True,
             )
         elif mode == MODE_CULRAV_25:
-            col_a, col_b = st.columns([2, 1])
+            c25_drive = get_drive_url_for_mode(MODE_CULRAV_25)
+            col_a, col_b = st.columns([2, 1]) if c25_drive else (st.container(), None)
             with col_a:
                 if culrav25_path:
                     st.success("🎉 Culrav '25 photos are ready—upload a selfie below to find yours.")
                 else:
                     st.warning("Culrav '25 archive is currently unavailable on this server.")
-            with col_b:
-                st.link_button(
-                    "☁️ Open Culrav '25 Drive",
-                    ONEDRIVE_URL,
-                    type="secondary",
-                    width="stretch",
-                )
+            if col_b is not None and c25_drive:
+                with col_b:
+                    st.link_button(
+                        "☁️ Open Culrav '25 Drive",
+                        c25_drive,
+                        type="secondary",
+                        width="stretch",
+                    )
             st.caption(
                 "Note: Covers 5 Culrav '25 folders (Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb) "
                 "on our upgraded v2 engine with instant preview thumbnails—use **Find More Like This** on any match for extra recall."
             )
         elif mode == MODE_CULRAV_26:
-            if culrav26_path:
-                st.success("🚀 Culrav '26 photos are live—drop your selfie below to find every shot!")
-            else:
-                st.info(
-                    "🚀 **Culrav '26 — Coming Soon:** Once Culrav '26 photography is edited and indexed, "
-                    "simply drop your selfie here to preview your photos and get exact file names."
-                )
+            c26_drive = get_drive_url_for_mode(MODE_CULRAV_26)
+            col_a, col_b = st.columns([2, 1]) if (culrav26_path and c26_drive) else (st.container(), None)
+            with col_a:
+                if culrav26_path:
+                    st.success("🚀 Culrav '26 photos are live—drop your selfie below to find every shot!")
+                else:
+                    st.info(
+                        "🚀 **Culrav '26 — Coming Soon:** Once Culrav '26 photography is edited and indexed, "
+                        "simply drop your selfie here to preview your photos and get exact file names."
+                    )
+            if col_b is not None and c26_drive:
+                with col_b:
+                    st.link_button(
+                        "☁️ Open Culrav '26 Drive",
+                        c26_drive,
+                        type="secondary",
+                        width="stretch",
+                    )
 
         st.markdown("#### Add Your Selfie")
         _render_selfie_guide()
@@ -679,6 +803,15 @@ def main() -> None:
                     )
                     primary_check_file.seek(0)
                     st.session_state["selfie_quality_cache"] = {"sig": file_sig, "report": q_report}
+                    track_event(
+                        session_id=session_id,
+                        event_name="selfie_checked",
+                        mode=mode,
+                        is_sample_demo=False,
+                        action_target="passed" if q_report.get("ok") else "failed",
+                        utm_source=utm_source,
+                        device_type=device_type,
+                    )
                 if not q_report["ok"]:
                     st.error(f"⚠️ {q_report['message']}")
                 elif q_report["warnings"]:
@@ -725,6 +858,7 @@ def main() -> None:
 
         if valid_to_run:
             st.session_state.pop("last_results", None)
+            st.session_state.pop("last_zero_search", None)
             gc.collect()
             if len(target_selfie_files) > MAX_SELFIE_FILES:
                 target_selfie_files = target_selfie_files[:MAX_SELFIE_FILES]
@@ -841,19 +975,51 @@ def main() -> None:
                         thumbs = load_thumbnails_from_sqlite(thumbs_db_candidate, [m["path"] for m in matches])
                         memory_thumbnails = thumbs or None
 
+                    search_id_now = str(time.time_ns())
+                    is_sample_run = bool(use_sample_selfie)
+                    probe_count_now = 1 if is_sample_run else max(1, len(target_selfie_files))
+                    matched_folders_now: list[str] = []
+                    for m_item in matches:
+                        f_name, _ = split_folder_and_name(m_item["path"])
+                        if f_name not in matched_folders_now:
+                            matched_folders_now.append(f_name)
+
+                    track_event(
+                        session_id=session_id,
+                        search_id=search_id_now,
+                        event_name="search_completed",
+                        mode=mode,
+                        is_sample_demo=is_sample_run,
+                        preset=preset,
+                        probe_count=probe_count_now,
+                        threshold=effective_threshold,
+                        matches_count=len(matches),
+                        top_score=matches[0]["score_percent"] if matches else 0.0,
+                        matched_folders=matched_folders_now,
+                        zero_match=(len(matches) == 0),
+                        search_ms=live_stats.get("search_ms"),
+                        utm_source=utm_source,
+                        device_type=device_type,
+                    )
+
                     if not matches:
                         st.session_state.pop("last_results", None)
-                        st.markdown(build_live_pipeline_html(5, live_stats), unsafe_allow_html=True)
-                        st.info(
-                            "No matches found with the current setting. "
-                            "Tap **⚙️ Tune Match Sensitivity** above and try **Wide Search**, or add another angle."
-                        )
+                        st.session_state["last_zero_search"] = {
+                            "search_id": search_id_now,
+                            "mode": mode,
+                            "pipeline_stats": live_stats,
+                            "folder_options": sorted(
+                                {split_folder_and_name(p)[0] for p in database.paths}
+                            ),
+                        }
                     else:
                         for old_k in [k for k in st.session_state if str(k).startswith(("event_folder_filter_", "boost_match_selector_"))]:
                             st.session_state.pop(old_k, None)
+                        st.session_state.pop("last_zero_search", None)
                         st.session_state["last_results"] = {
-                            "search_id": str(time.time_ns()),
+                            "search_id": search_id_now,
                             "mode": mode,
+                            "is_sample_demo": is_sample_run,
                             "matches": matches,
                             "threshold": effective_threshold,
                             "db_path": active_db_path,
@@ -877,9 +1043,43 @@ def main() -> None:
                 st.error(f"Something went wrong while searching: {exc}")
 
     cached_res = st.session_state.get("last_results")
+    cached_zero = st.session_state.get("last_zero_search")
     if cached_res and cached_res.get("mode") == mode:
         st.success(f"Found {len(cached_res['matches'])} matching photo(s)!")
         _render_results(cached_res, top_n=DEFAULT_MAX_RESULTS, show_boxes=default_show_boxes)
+    elif cached_zero and cached_zero.get("mode") == mode:
+        if cached_zero.get("pipeline_stats"):
+            st.markdown(build_live_pipeline_html(5, cached_zero["pipeline_stats"]), unsafe_allow_html=True)
+        st.info(
+            "No matches found with the current setting. "
+            "Tap **⚙️ Tune Match Sensitivity** above and try **Wide Search**, or add another angle."
+        )
+        render_post_results_feedback(
+            session_id=session_id,
+            search_id=str(cached_zero["search_id"]),
+            mode=mode,
+            utm_source=utm_source,
+            device_type=device_type,
+            folder_options=list(cached_zero.get("folder_options") or []),
+            zero_match=True,
+        )
+
+    active_drive_url = get_drive_url_for_mode(mode)
+    if active_drive_url:
+        tracker_html = build_drive_click_tracker_html(
+            session_id=session_id,
+            mode=mode,
+            search_id=(
+                str(cached_res["search_id"])
+                if (cached_res and cached_res.get("mode") == mode)
+                else (str(cached_zero["search_id"]) if (cached_zero and cached_zero.get("mode") == mode) else None)
+            ),
+            utm_source=utm_source,
+            device_type=device_type,
+            drive_url=active_drive_url,
+        )
+        if tracker_html:
+            st.html(tracker_html, unsafe_allow_javascript=True)
 
     # Keep Culrav '25 and Culrav '26 focused strictly on student photo search
     if mode in (MODE_DEMO, MODE_LIVE):
