@@ -1183,7 +1183,7 @@ CLIPBOARD_PASTE_BRIDGE_HTML = """
           const btn = doc.createElement("button");
           btn.type = "button";
           btn.className = "ff-paste-btn";
-          btn.textContent = "📋 Paste";
+          btn.textContent = "Paste";
           btn.title = "Paste a copied photo (or press Ctrl+V)";
           btn.addEventListener("click", async (ev) => {
             ev.preventDefault();
@@ -1202,17 +1202,17 @@ CLIPBOARD_PASTE_BRIDGE_HTML = """
                 }
                 if (imgFiles.length) {
                   dispatchImagesToDropzone(dz, imgFiles);
-                  btn.textContent = "✅ Pasted!";
-                  setTimeout(() => { btn.textContent = "📋 Paste"; }, 1600);
+                  btn.textContent = "Pasted";
+                  setTimeout(() => { btn.textContent = "Paste"; }, 1600);
                   return;
                 }
-                btn.textContent = "No image in clipboard";
-                setTimeout(() => { btn.textContent = "📋 Paste"; }, 1800);
+                btn.textContent = "No image copied";
+                setTimeout(() => { btn.textContent = "Paste"; }, 1800);
                 return;
               }
             } catch (_) {}
             btn.textContent = "Press Ctrl+V";
-            setTimeout(() => { btn.textContent = "📋 Paste"; }, 2200);
+            setTimeout(() => { btn.textContent = "Paste"; }, 2200);
           });
           dz.appendChild(btn);
         }

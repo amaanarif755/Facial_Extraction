@@ -775,16 +775,25 @@ APPLE_CSS = """
         overflow: hidden;
     }
 
+    /* Clean modern Plus Jakarta Sans typography on all interactive buttons */
+    .stButton > button,
+    .stDownloadButton > button,
+    .stLinkButton > a {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        font-weight: 600 !important;
+        letter-spacing: -0.01em !important;
+    }
+
     /* Mobile-friendly >=50px touch CTA button */
     .stButton > button[kind="primary"] {
         min-height: 50px;
         background: linear-gradient(135deg, #2997ff 0%, #38bdf8 55%, #5e5ce6 100%);
         background-size: 200% 200%;
         color: #ffffff !important;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 700 !important;
         font-size: 1rem;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.015em !important;
         border: none;
         border-radius: 999px;
         padding: 0.78rem 1.5rem;
@@ -1101,6 +1110,61 @@ APPLE_CSS = """
     .ff-fill-amber {
         background: linear-gradient(90deg, #d97706, #f59e0b 75%, #fcd34d);
         box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+
+    /* Polite Review Cat Card + Clean Copy-Link Share Panel */
+    .ff-cat-hero {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(15, 23, 42, 0.72));
+        border: 1px solid rgba(125, 211, 252, 0.24);
+    }
+    .ff-cat-avatar {
+        width: 72px;
+        height: 80px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        object-fit: cover;
+        object-position: center 20%;
+        border: 1px solid rgba(125, 211, 252, 0.40);
+        box-shadow: 0 8px 20px -8px rgba(56, 189, 248, 0.45);
+    }
+    .ff-cat-title {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 1.02rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #f8fafc;
+        line-height: 1.25;
+    }
+    .ff-cat-sub {
+        margin-top: 4px;
+        font-size: 0.82rem;
+        line-height: 1.4;
+        color: #94a3b8;
+    }
+    .ff-share-box {
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: rgba(10, 14, 24, 0.76);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.76rem;
+        color: #bae6fd;
+        word-break: break-all;
+        margin-bottom: 10px;
+    }
+    .ff-pipe-section-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7dd3fc;
+        margin: 8px 0 2px;
     }
 </style>
 

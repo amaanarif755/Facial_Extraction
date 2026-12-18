@@ -1,8 +1,12 @@
-"""Post-results feedback bar, DPDP privacy notice, visual Product Impact & Case Study, and PIN-gated Admin view."""
+"""Post-results review prompt with cat mascot, DPDP notice, visual Product Impact, and Admin view."""
 
 from __future__ import annotations
 
+import base64
 import html
+import json
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Sequence
 
 import altair as alt
@@ -14,7 +18,9 @@ from facefind.analytics import (
     fetch_admin_feedback,
     fetch_admin_table_csv,
     fetch_public_product_metrics,
+    get_supabase_config,
     is_admin_configured,
+    sanitize_event_payload,
     set_feedback_approved,
     submit_feedback,
     track_event,
@@ -35,6 +41,22 @@ MISS_REASONS = (
     "Blurry selfie",
 )
 EDITION_OPTIONS = ("All Real Traffic", "Culrav '26", "Culrav '25", "Live Search")
+VERDICT_LABEL_TO_CODE = {
+    "Found All": "nailed_it",
+    "Missed Some": "missed_few",
+    "No Match": "missed_all",
+}
+RATING_LABELS = ("5 ★", "4 ★", "3 ★", "2 ★", "1 ★")
+
+
+@lru_cache(maxsize=1)
+def _get_review_cat_data_uri() -> str:
+    """Load the tracked review cat mascot image once per process as a base64 JPEG URI."""
+    cat_path = Path(__file__).resolve().parent.parent / "assets" / "review_cat.jpg"
+    if not cat_path.is_file():
+        return ""
+    encoded = base64.b64encode(cat_path.read_bytes()).decode("ascii")
+    return f"data:image/jpeg;base64,{encoded}"
 
 
 @st.cache_data(ttl=120, show_spinner=False, max_entries=6)
@@ -49,7 +71,7 @@ def render_privacy_notice() -> None:
     st.markdown(
         f"""
         <div class="ff-privacy-note">
-          <b>🔒 Privacy &amp; DPDP Notice:</b> Selfies are processed strictly in memory (RAM) for facial matching and are immediately discarded—FaceFind never stores uploaded photos, raw faces, IP addresses, or facial embeddings. Only anonymous event counts (scores, latency, mode, device bucket) and optional comments you choose to submit are logged. To request deletion of a submitted review, contact {contact}.
+          <b>Privacy &amp; DPDP Notice:</b> Selfies are processed strictly in memory (RAM) for facial matching and immediately discarded—FaceFind never stores uploaded photos, raw faces, IP addresses, or facial embeddings. Only anonymous event counts (scores, latency, mode, device bucket) and optional reviews you choose to submit are logged. To request deletion of a submitted review, contact {contact}.
         </div>
         """,
         unsafe_allow_html=True,
@@ -69,19 +91,108 @@ def render_landing_proof_strip() -> None:
     match_rate = metrics.get("match_success_rate", 0.0)
     fb = metrics.get("feedback_summary") or {}
     avg_rating = fb.get("avg_rating")
-    rating_txt = f" · ⭐ <b>{avg_rating}/5</b>" if avg_rating else ""
+    rating_txt = f" · <b>{avg_rating}/5 ★</b>" if avg_rating else ""
 
     st.markdown(
         f"""
         <div class="ff-proof-strip">
           <span>
-            <span class="ff-proof-highlight">⚡ {real_searches:,}+ real student searches</span>
-            · <b>{match_rate}%</b> found matches{rating_txt}
+            <span class="ff-proof-highlight">{real_searches:,}+ real student searches</span>
+            · <b>{match_rate}%</b> match rate{rating_txt}
           </span>
-          <span style="color:#94a3b8;font-size:0.78rem;">Open <b>📊 Product Impact</b> above for live funnel &amp; verified reviews</span>
+          <span style="color:#94a3b8;font-size:0.78rem;">Open <b>Product Impact</b> above for live funnel &amp; verified reviews</span>
         </div>
         """,
         unsafe_allow_html=True,
+    )
+
+
+def _render_share_copy_button(
+    *,
+    share_url: str,
+    session_id: str,
+    search_id: str,
+    mode: str,
+    utm_source: str | None,
+    device_type: str,
+) -> None:
+    cfg = get_supabase_config(require_service_role=False)
+    telemetry_cfg: dict[str, Any] = {}
+    if cfg is not None:
+        url, anon_key = cfg
+        telemetry_cfg = {
+            "endpoint": f"{url}/rest/v1/events",
+            "apikey": anon_key,
+            "isJwt": anon_key.startswith("eyJ"),
+            "payload": sanitize_event_payload(
+                session_id=session_id,
+                search_id=search_id,
+                event_name="share_clicked",
+                mode=mode,
+                action_target="student_share",
+                utm_source=utm_source,
+                device_type=device_type,
+            ),
+        }
+
+    safe_url_js = json.dumps(share_url)
+    cfg_json = json.dumps(telemetry_cfg).replace("</", "<\\/")
+    st.html(
+        f"""
+        <button id="ffShareCopyBtn" type="button" style="
+          width: 100%;
+          min-height: 44px;
+          border-radius: 999px;
+          border: 1px solid rgba(125, 211, 252, 0.36);
+          background: rgba(56, 189, 248, 0.14);
+          color: #e0f2fe;
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-size: 0.88rem;
+          font-weight: 600;
+          letter-spacing: -0.01em;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        ">Copy Share Link</button>
+        <script>
+        (function () {{
+          const btn = document.getElementById("ffShareCopyBtn");
+          if (!btn || btn.dataset.bound) return;
+          btn.dataset.bound = "1";
+          const shareUrl = {safe_url_js};
+          const telCfg = {cfg_json};
+          btn.addEventListener("click", async function () {{
+            try {{
+              if (navigator.clipboard && navigator.clipboard.writeText) {{
+                await navigator.clipboard.writeText(shareUrl);
+              }}
+              btn.textContent = "Copied Link to Clipboard";
+              btn.style.background = "rgba(48, 209, 88, 0.18)";
+              btn.style.borderColor = "rgba(48, 209, 88, 0.55)";
+              if (telCfg && telCfg.endpoint && telCfg.apikey) {{
+                const h = {{
+                  "Content-Type": "application/json",
+                  "apikey": telCfg.apikey,
+                  "Prefer": "return=minimal"
+                }};
+                if (telCfg.isJwt) h["Authorization"] = "Bearer " + telCfg.apikey;
+                fetch(telCfg.endpoint, {{
+                  method: "POST",
+                  keepalive: true,
+                  headers: h,
+                  body: JSON.stringify(telCfg.payload)
+                }}).catch(function () {{}});
+              }}
+              setTimeout(function () {{
+                btn.textContent = "Copy Share Link";
+                btn.style.background = "rgba(56, 189, 248, 0.14)";
+                btn.style.borderColor = "rgba(125, 211, 252, 0.36)";
+              }}, 2200);
+            }} catch (_) {{}}
+          }});
+        }})();
+        </script>
+        """,
+        unsafe_allow_javascript=True,
     )
 
 
@@ -95,114 +206,134 @@ def render_post_results_feedback(
     folder_options: list[str],
     zero_match: bool,
 ) -> None:
-    """Render frictionless 1-tap feedback + share box strictly BELOW photo results."""
+    """Render sleek review-cat prompt + 1-tap share card strictly BELOW photo results."""
     st.divider()
     share_url = get_config_value("PUBLIC_APP_URL", DEFAULT_PUBLIC_APP_URL).rstrip("/") + "/?src=student_share"
 
-    fb_col, share_col = st.columns([2.2, 1])
+    fb_col, share_col = st.columns([2.15, 1])
 
     with share_col:
         with st.container(border=True):
-            st.markdown("##### 📲 Found your photos?")
-            st.caption("Send this link to your fest crew—copy & tap once.")
-            st.code(share_url, language=None)
-            if st.button(
-                "✨ Mark Link Shared",
-                key=f"share_btn_{search_id}",
-                width="stretch",
-            ):
-                track_event(
-                    session_id=session_id,
-                    search_id=search_id,
-                    event_name="share_clicked",
-                    mode=mode,
-                    action_target="student_share",
-                    utm_source=utm_source,
-                    device_type=device_type,
-                )
-                st.success("Thanks for spreading the word!")
+            st.markdown("##### Share With Your Crew")
+            st.caption("Save your friends from scrolling thousands of Drive photos.")
+            st.markdown(f'<div class="ff-share-box">{html.escape(share_url)}</div>', unsafe_allow_html=True)
+            _render_share_copy_button(
+                share_url=share_url,
+                session_id=session_id,
+                search_id=search_id,
+                mode=mode,
+                utm_source=utm_source,
+                device_type=device_type,
+            )
 
     with fb_col:
         submitted_ids: dict[str, str] = st.session_state.setdefault("submitted_feedback_ids", {})
         if search_id in submitted_ids:
-            st.success(f"✅ {submitted_ids[search_id]}")
+            cat_uri = _get_review_cat_data_uri()
+            cat_img = f'<img class="ff-cat-avatar" src="{cat_uri}" alt="Grateful cat" />' if cat_uri else ""
+            st.markdown(
+                f"""
+                <div class="ff-cat-hero">
+                  {cat_img}
+                  <div>
+                    <div class="ff-cat-title">Thank you — review saved!</div>
+                    <div class="ff-cat-sub">{html.escape(submitted_ids[search_id])}</div>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
             render_privacy_notice()
             return
 
         with st.container(border=True):
-            st.markdown("##### 🎯 Did FaceFind catch your shots?")
-            verdict_key = f"fb_verdict_{search_id}"
-            v1, v2, v3 = st.columns(3)
-            with v1:
-                if st.button("🎯 Nailed it", key=f"v_nailed_{search_id}", width="stretch"):
-                    st.session_state[verdict_key] = "nailed_it"
-            with v2:
-                if st.button("🤏 Missed a few", key=f"v_few_{search_id}", width="stretch"):
-                    st.session_state[verdict_key] = "missed_few"
-            with v3:
-                if st.button("❌ Didn't find me", key=f"v_miss_{search_id}", width="stretch"):
-                    st.session_state[verdict_key] = "missed_all"
+            cat_uri = _get_review_cat_data_uri()
+            cat_img = f'<img class="ff-cat-avatar" src="{cat_uri}" alt="Please review" />' if cat_uri else ""
+            prompt_title = (
+                "Missed your photos? Please tell us why."
+                if zero_match
+                else "Got your photos? Please leave a quick review."
+            )
+            prompt_sub = (
+                "One 5-second note tells us which stage lighting or angles to fix next."
+                if zero_match
+                else "A 5-second rating helps us tune FaceFind before Culrav '26 drops."
+            )
+            st.markdown(
+                f"""
+                <div class="ff-cat-hero">
+                  {cat_img}
+                  <div>
+                    <div class="ff-cat-title">{html.escape(prompt_title)}</div>
+                    <div class="ff-cat-sub">{html.escape(prompt_sub)}</div>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
-            chosen_verdict = st.session_state.get(verdict_key) or ("missed_all" if zero_match else None)
-            if chosen_verdict:
-                verdict_labels = {
-                    "nailed_it": "🎯 Nailed it",
-                    "missed_few": "🤏 Missed a few",
-                    "missed_all": "❌ Didn't find me",
-                }
-                st.caption(f"Selected: **{verdict_labels[chosen_verdict]}**")
+            default_verdict_idx = 2 if zero_match else 0
+            chosen_label = st.radio(
+                "How did the search do?",
+                options=list(VERDICT_LABEL_TO_CODE.keys()),
+                index=default_verdict_idx,
+                horizontal=True,
+                key=f"fb_verdict_radio_{search_id}",
+            )
+            verdict_code = VERDICT_LABEL_TO_CODE.get(chosen_label or "Found All", "nailed_it")
 
-                reason_tag: str | None = None
-                event_folder: str | None = None
-                if chosen_verdict in ("missed_few", "missed_all"):
-                    r1, r2 = st.columns(2)
-                    with r1:
-                        picked_reason = st.selectbox(
-                            "What was tricky? (Optional)",
-                            options=["(Skip)"] + list(MISS_REASONS),
-                            key=f"fb_reason_{search_id}",
-                        )
-                        reason_tag = None if picked_reason == "(Skip)" else picked_reason
-                    with r2:
-                        folder_choices = ["(Any / Not sure)"] + sorted(set(folder_options))
-                        picked_folder = st.selectbox(
-                            "Which event? (Optional)",
-                            options=folder_choices,
-                            key=f"fb_folder_{search_id}",
-                        )
-                        event_folder = None if picked_folder == "(Any / Not sure)" else picked_folder
-
-                rating_choice = st.radio(
-                    "Quick rating (Optional)",
-                    options=["Skip", "⭐ 5", "⭐ 4", "⭐ 3", "⭐ 2", "⭐ 1"],
-                    horizontal=True,
-                    index=0,
-                    key=f"fb_rating_{search_id}",
-                )
-                rating_val = None if rating_choice == "Skip" else int(rating_choice.split()[-1])
-
-                review_text = st.text_input(
-                    f"1-line feedback (Optional, max {MAX_REVIEW_CHARS} chars)",
-                    max_chars=MAX_REVIEW_CHARS,
-                    placeholder="e.g., Caught my Natyamanch stage shot immediately!",
-                    key=f"fb_text_{search_id}",
-                )
-
-                if st.button("Send Anonymous Feedback", type="primary", key=f"fb_submit_{search_id}"):
-                    _, msg = submit_feedback(
-                        session_id=session_id,
-                        search_id=search_id,
-                        mode=mode,
-                        verdict=chosen_verdict,
-                        reason_tag=reason_tag,
-                        event_folder=event_folder,
-                        rating=rating_val,
-                        review_text=review_text,
-                        utm_source=utm_source,
-                        device_type=device_type,
+            reason_tag: str | None = None
+            event_folder: str | None = None
+            if verdict_code in ("missed_few", "missed_all"):
+                r1, r2 = st.columns(2)
+                with r1:
+                    picked_reason = st.selectbox(
+                        "What was tricky? (Optional)",
+                        options=["(Skip)"] + list(MISS_REASONS),
+                        key=f"fb_reason_{search_id}",
                     )
-                    submitted_ids[search_id] = msg
-                    st.rerun()
+                    reason_tag = None if picked_reason == "(Skip)" else picked_reason
+                with r2:
+                    folder_choices = ["(Any / Not sure)"] + sorted(set(folder_options))
+                    picked_folder = st.selectbox(
+                        "Which event? (Optional)",
+                        options=folder_choices,
+                        key=f"fb_folder_{search_id}",
+                    )
+                    event_folder = None if picked_folder == "(Any / Not sure)" else picked_folder
+
+            rating_pick = st.radio(
+                "Quick Rating (Optional)",
+                options=["Skip"] + list(RATING_LABELS),
+                index=0,
+                horizontal=True,
+                key=f"fb_rating_radio_{search_id}",
+            )
+            rating_val = None if (not rating_pick or rating_pick == "Skip") else int(rating_pick.split()[0])
+
+            review_text = st.text_area(
+                f"One quick line (Optional, max {MAX_REVIEW_CHARS} chars)",
+                max_chars=MAX_REVIEW_CHARS,
+                height=74,
+                placeholder="e.g., Found my Natyamanch stage photos in 2 seconds.",
+                key=f"fb_text_{search_id}",
+            )
+
+            if st.button("Submit Review", type="primary", key=f"fb_submit_{search_id}", width="stretch"):
+                _, msg = submit_feedback(
+                    session_id=session_id,
+                    search_id=search_id,
+                    mode=mode,
+                    verdict=verdict_code,
+                    reason_tag=reason_tag,
+                    event_folder=event_folder,
+                    rating=rating_val,
+                    review_text=review_text,
+                    utm_source=utm_source,
+                    device_type=device_type,
+                )
+                submitted_ids[search_id] = msg
+                st.rerun()
 
     render_privacy_notice()
 
@@ -221,7 +352,7 @@ def build_kpi_strip_html(metrics: dict[str, Any]) -> str:
     drv_cnt = int(va.get("drive_open") or 0)
     fb = metrics.get("feedback_summary") or {}
     avg_rating = fb.get("avg_rating")
-    rating_display = f"{avg_rating}★" if avg_rating else "—"
+    rating_display = f"{avg_rating} ★" if avg_rating else "—"
     fb_total = int(fb.get("total_count") or 0)
 
     return f"""
@@ -263,7 +394,6 @@ def build_conversion_funnel_html(metrics: dict[str, Any]) -> str:
     matched = int(fc.get("matched_sessions") or 0)
     valued = int(fc.get("value_sessions") or 0)
 
-    # Derive fallback matched count cleanly when RPC predates funnel_counts
     if matched == 0 and searching > 0 and float(metrics.get("match_success_rate") or 0) > 0:
         matched = int(round(searching * (float(metrics["match_success_rate"]) / 100.0)))
 
@@ -411,7 +541,7 @@ def build_daily_trend_chart(daily_trend: Sequence[dict[str, Any]]) -> alt.Chart 
 
 
 def _render_case_study_tab() -> None:
-    st.markdown("### 📄 PM Case Study — FaceFind (Culrav '25 → '26)")
+    st.markdown("### PM Case Study — FaceFind (Culrav '25 → '26)")
     st.caption(
         "Product problem, trade-offs, engineering constraints, and roadmap built for mobile-first festival retrieval."
     )
@@ -481,12 +611,12 @@ def _render_case_study_tab() -> None:
 
 def render_product_impact_page() -> None:
     """Render the public read-only Product Impact funnel + visual charts + PM Case Study view."""
-    st.markdown("### 📊 FaceFind Product Impact & Telemetry")
+    st.markdown("### FaceFind Product Impact & Telemetry")
     st.caption(
         "Read-only aggregate funnel metrics (1-click Demo Sample Portrait runs excluded automatically)."
     )
 
-    tab_funnel, tab_case = st.tabs(["📈 Live Funnel & Proof", "📄 PM Case Study"])
+    tab_funnel, tab_case = st.tabs(["Live Funnel & Proof", "PM Case Study"])
 
     with tab_case:
         _render_case_study_tab()
@@ -518,10 +648,8 @@ def render_product_impact_page() -> None:
                 "Public homepage social proof stays hidden until real traffic reaches 25+ searches—zero seeded or inflated numbers."
             )
 
-        # 1. Dark-glass responsive KPI strip
         st.markdown(build_kpi_strip_html(metrics), unsafe_allow_html=True)
 
-        # 2. Conversion Funnel + Fest-Week Daily Traffic Sparkline
         viz_left, viz_right = st.columns([1.15, 1])
         with viz_left:
             st.markdown(build_conversion_funnel_html(metrics), unsafe_allow_html=True)
@@ -546,7 +674,6 @@ def render_product_impact_page() -> None:
                     else:
                         st.caption("Daily search spike chart renders automatically once multi-day telemetry arrives.")
 
-        # 3. Observational Feature Impact
         st.markdown("#### Feature Impact *(Observational — Self-Selected Cohorts)*")
         ma = metrics.get("multi_angle_lift") or {}
         sa = ma.get("single_angle") or {}
@@ -584,7 +711,7 @@ def render_product_impact_page() -> None:
             st.markdown(
                 f"""
                 <div class="bento-card">
-                  <div class="bento-kicker">✨ Find More Like This</div>
+                  <div class="bento-kicker">Find More Like This</div>
                   <div class="bento-title">{bi.get('boost_clicks', 0)} boosts triggered</div>
                   <div class="bento-copy">
                     Average extra stage shots recovered per boost: <b>+{bi.get('avg_extra_matches', 0)}</b>
@@ -594,7 +721,6 @@ def render_product_impact_page() -> None:
                 unsafe_allow_html=True,
             )
 
-        # 4. Mobile-friendly Visual Progress Bar Cards (replacing plain tables)
         b_col1, b_col2 = st.columns(2)
         with b_col1:
             st.markdown(
@@ -689,7 +815,7 @@ def render_product_impact_page() -> None:
 
 def render_admin_moderation_page() -> None:
     """PIN-gated admin portal (`?admin=1`) for review moderation and resume CSV export."""
-    st.markdown("### 🔐 FaceFind Admin & Analytics Moderation")
+    st.markdown("### FaceFind Admin & Analytics Moderation")
 
     if not is_admin_configured():
         st.warning(
@@ -731,7 +857,7 @@ def render_admin_moderation_page() -> None:
             st.session_state["admin_events_csv"] = fetch_admin_table_csv("events")
         if st.session_state.get("admin_events_csv"):
             st.download_button(
-                "⬇️ Download events.csv",
+                "Download events.csv",
                 data=st.session_state["admin_events_csv"],
                 file_name="facefind_events.csv",
                 mime="text/csv",
@@ -742,7 +868,7 @@ def render_admin_moderation_page() -> None:
             st.session_state["admin_feedback_csv"] = fetch_admin_table_csv("feedback")
         if st.session_state.get("admin_feedback_csv"):
             st.download_button(
-                "⬇️ Download feedback.csv",
+                "Download feedback.csv",
                 data=st.session_state["admin_feedback_csv"],
                 file_name="facefind_feedback.csv",
                 mime="text/csv",
@@ -760,7 +886,7 @@ def render_admin_moderation_page() -> None:
     for row in rows:
         fid = int(row["id"])
         is_app = bool(row.get("approved"))
-        badge = "✅ APPROVED" if is_app else "⏳ PENDING"
+        badge = "APPROVED" if is_app else "PENDING"
         with st.container(border=True):
             c_txt, c_act1, c_act2 = st.columns([3.2, 0.9, 0.9])
             with c_txt:

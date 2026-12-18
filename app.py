@@ -114,7 +114,7 @@ def get_cached_index(db_path: str) -> FaceIndex:
 
 def _render_selfie_guide() -> None:
     """Display a clean, beginner-friendly visual guide for getting the best matches."""
-    with st.expander("✨ Tips for the best matches", expanded=False):
+    with st.expander("Tips for the Best Matches", expanded=False):
         g1, g2, g3 = st.columns(3)
         with g1:
             st.markdown(
@@ -221,7 +221,7 @@ def _render_photo_grid(
                     )
 
                 st.image(pil_img, width="stretch")
-                st.caption(f"📂 {caption_folder} / {file_name} · {score}% match")
+                st.caption(f"{caption_folder} / {file_name} · {score}% match")
             except Exception:
                 st.warning(f"Could not preview `{file_name}`.")
 
@@ -232,9 +232,6 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
     memory_thumbnails: dict[str, bytes] | None = payload.get("memory_thumbnails")
     source_shapes: dict[str, tuple[int, int]] | None = payload.get("source_shapes")
     pipeline_stats: dict[str, Any] = payload.get("pipeline_stats") or {}
-
-    if pipeline_stats:
-        st.markdown(build_live_pipeline_html(active_stage=5, stats=pipeline_stats), unsafe_allow_html=True)
 
     folder_map: list[str] = []
     for m in all_matches:
@@ -264,7 +261,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         )
     with ctrl3:
         zoom_face_inline = st.toggle(
-            "✂️ Zoom to Face",
+            "Zoom to Face",
             value=False,
             key="zoom_face_inline",
             help="Crop tightly to the detected face so you can verify crowd shots cleanly on mobile.",
@@ -338,7 +335,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                 )
     else:
         st.info(
-            "📍 **Where to grab your HD photos:** Copy any file name below to jump straight to the full-resolution photo in the drive."
+            "**Where to grab your HD photos:** Copy any file name below to jump straight to the full-resolution photo in the drive."
         )
 
     st.divider()
@@ -376,7 +373,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         csv_buf = io.StringIO()
         df.to_csv(csv_buf, index=False)
         if st.download_button(
-            label="⬇️ Photo List (.csv)",
+            label="Photo List (.csv)",
             data=csv_buf.getvalue(),
             file_name="facefind_matches.csv",
             mime="text/csv",
@@ -404,7 +401,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
             zip_bytes = payload.get("_zip_cache_bytes")
             if zip_bytes:
                 if st.download_button(
-                    label="📦 Preview Photos (.zip)",
+                    label="Preview Photos (.zip)",
                     data=zip_bytes,
                     file_name="facefind_matched_photos.zip",
                     mime="application/zip",
@@ -423,7 +420,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
     if drive_url:
         with dl_cols[2]:
             st.link_button(
-                "☁️ Open Drive Originals",
+                "Open Drive Originals",
                 drive_url,
                 type="secondary",
                 width="stretch",
@@ -433,7 +430,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
     live_db_ref = payload.get("live_db")
     prior_vecs = payload.get("selfie_vectors")
     if prior_vecs and (db_path_ref or live_db_ref is not None):
-        with st.expander("🔎 Missed a few stage shots? Boost search from a confirmed match", expanded=False):
+        with st.expander("Missed a stage shot? Boost search from a confirmed match", expanded=False):
             st.caption(
                 "Pick any photo below that is definitely you—FaceFind will re-scan the archive using "
                 "that photo's exact stage lighting, outfit, and angle vector (never done automatically)."
@@ -450,7 +447,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                     key=f"boost_match_selector_{search_id}",
                 )
             with b2:
-                boost_clicked = st.button("✨ Find More Like This", key="boost_from_match_btn", width="stretch")
+                boost_clicked = st.button("Find More Like This", key="boost_from_match_btn", width="stretch")
 
             if boost_clicked:
                 db_obj = live_db_ref if live_db_ref is not None else get_cached_index(db_path_ref)
@@ -509,6 +506,10 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         folder_options=folder_map,
         zero_match=False,
     )
+
+    if pipeline_stats:
+        st.markdown('<div class="ff-pipe-section-label">Under the Hood · Search Execution Summary</div>', unsafe_allow_html=True)
+        st.markdown(build_live_pipeline_html(active_stage=5, stats=pipeline_stats), unsafe_allow_html=True)
 
 
 def _list_demo_gallery_paths() -> list[str]:
@@ -601,12 +602,12 @@ def main() -> None:
 
     u1, u2 = st.columns([1, 1])
     with u1:
-        impact_lbl = "← Back to Search" if active_view == "impact" else "📊 Product Impact"
+        impact_lbl = "← Back to Search" if active_view == "impact" else "Product Impact"
         if st.button(impact_lbl, key="top_right_product_impact"):
             st.session_state["active_view"] = "search" if active_view == "impact" else "impact"
             st.rerun()
     with u2:
-        changes_lbl = "← Back to Search" if active_view == "changelog" else "✦ What Changed (v2)"
+        changes_lbl = "← Back to Search" if active_view == "changelog" else "What Changed (v2)"
         if st.button(changes_lbl, key="top_right_what_changed"):
             st.session_state["active_view"] = "search" if active_view == "changelog" else "changelog"
             st.rerun()
@@ -656,7 +657,7 @@ def main() -> None:
         if mode == MODE_LIVE:
             st.markdown("#### 1. Add Group / Event Photos")
             uploaded_gallery = st.file_uploader(
-                "Drag & drop, browse, or paste (Ctrl+V / 📋 Paste) event photos to scan",
+                "Drag & drop, browse, or paste (Ctrl+V / Paste) event photos to scan",
                 type=["jpg", "jpeg", "png"],
                 accept_multiple_files=True,
             )
@@ -665,36 +666,36 @@ def main() -> None:
             col_a, col_b = st.columns([2, 1]) if c25_drive else (st.container(), None)
             with col_a:
                 if culrav25_path:
-                    st.success("🎉 Culrav '25 photos are ready—upload a selfie below to find yours.")
+                    st.success("Culrav '25 archive is ready — add a selfie below to find your photos.")
                 else:
                     st.warning("Culrav '25 archive is currently unavailable on this server.")
             if col_b is not None and c25_drive:
                 with col_b:
                     st.link_button(
-                        "☁️ Open Culrav '25 Drive",
+                        "Open Culrav '25 Drive",
                         c25_drive,
                         type="secondary",
                         width="stretch",
                     )
             st.caption(
-                "Note: Covers 5 Culrav '25 folders (Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb) "
-                "on our upgraded v2 engine with instant preview thumbnails—use **Find More Like This** on any match for extra recall."
+                "Covers 5 Culrav '25 folders (Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb) "
+                "with instant preview thumbnails—use Find More Like This on any match for extra recall."
             )
         elif mode == MODE_CULRAV_26:
             c26_drive = get_drive_url_for_mode(MODE_CULRAV_26)
             col_a, col_b = st.columns([2, 1]) if (culrav26_path and c26_drive) else (st.container(), None)
             with col_a:
                 if culrav26_path:
-                    st.success("🚀 Culrav '26 photos are live—drop your selfie below to find every shot!")
+                    st.success("Culrav '26 archive is live — drop your selfie below to find every shot.")
                 else:
                     st.info(
-                        "🚀 **Culrav '26 — Coming Soon:** Once Culrav '26 photography is edited and indexed, "
-                        "simply drop your selfie here to preview your photos and get exact file names."
+                        "**Culrav '26 — Coming Soon:** Once Culrav '26 photography is edited and indexed, "
+                        "drop your selfie here to preview your photos and copy exact file names."
                     )
             if col_b is not None and c26_drive:
                 with col_b:
                     st.link_button(
-                        "☁️ Open Culrav '26 Drive",
+                        "Open Culrav '26 Drive",
                         c26_drive,
                         type="secondary",
                         width="stretch",
@@ -703,7 +704,7 @@ def main() -> None:
         st.markdown("#### Add Your Selfie")
         _render_selfie_guide()
 
-        tab_upload, tab_camera = st.tabs(["📤 Upload Photo", "📷 Take Selfie (Camera)"])
+        tab_upload, tab_camera = st.tabs(["Upload Photo", "Camera Selfie"])
 
         with tab_upload:
             if mode == MODE_DEMO:
@@ -731,7 +732,7 @@ def main() -> None:
 
             if not use_sample_selfie:
                 st.caption(
-                    "Drag & drop, browse, or **copy & paste (`Ctrl+V` / `📋 Paste`)** your photos into any slot below."
+                    "Drag & drop, browse, or **paste (`Ctrl+V` / `Paste`)** your photos into any slot below."
                 )
                 u_front, u_left, u_right = st.columns(3)
                 with u_front:
@@ -764,7 +765,7 @@ def main() -> None:
 
         render_clipboard_paste_bridge()
 
-        with st.expander("⚙️ Tune Match Sensitivity (Optional)", expanded=False):
+        with st.expander("Match Sensitivity (Optional)", expanded=False):
             t_col1, t_col2 = st.columns([2, 1])
             with t_col1:
                 preset = st.selectbox(
@@ -813,15 +814,15 @@ def main() -> None:
                         device_type=device_type,
                     )
                 if not q_report["ok"]:
-                    st.error(f"⚠️ {q_report['message']}")
+                    st.error(q_report["message"])
                 elif q_report["warnings"]:
-                    st.warning(f"⚠️ {q_report['message']} " + " ".join(q_report["warnings"]))
+                    st.warning(f"{q_report['message']} " + " ".join(q_report["warnings"]))
                 else:
-                    st.success(f"✅ {q_report['message']}")
+                    st.success(q_report["message"])
             except Exception:
                 pass
 
-        search_clicked = st.button("⚡ Find My Photos", type="primary", width="stretch")
+        search_clicked = st.button("Find My Photos", type="primary", width="stretch")
 
     if mode == MODE_DEMO and demo_available:
         demo_paths = _list_demo_gallery_paths()
@@ -1048,11 +1049,9 @@ def main() -> None:
         st.success(f"Found {len(cached_res['matches'])} matching photo(s)!")
         _render_results(cached_res, top_n=DEFAULT_MAX_RESULTS, show_boxes=default_show_boxes)
     elif cached_zero and cached_zero.get("mode") == mode:
-        if cached_zero.get("pipeline_stats"):
-            st.markdown(build_live_pipeline_html(5, cached_zero["pipeline_stats"]), unsafe_allow_html=True)
         st.info(
             "No matches found with the current setting. "
-            "Tap **⚙️ Tune Match Sensitivity** above and try **Wide Search**, or add another angle."
+            "Open Match Sensitivity above and try Wide Search, or add another angle."
         )
         render_post_results_feedback(
             session_id=session_id,
@@ -1063,6 +1062,9 @@ def main() -> None:
             folder_options=list(cached_zero.get("folder_options") or []),
             zero_match=True,
         )
+        if cached_zero.get("pipeline_stats"):
+            st.markdown('<div class="ff-pipe-section-label">Under the Hood · Search Execution Summary</div>', unsafe_allow_html=True)
+            st.markdown(build_live_pipeline_html(5, cached_zero["pipeline_stats"]), unsafe_allow_html=True)
 
     active_drive_url = get_drive_url_for_mode(mode)
     if active_drive_url:
