@@ -707,3 +707,74 @@ def test_to_face_index_handles_reloaded_faceindex_instance():
     matches = find_matches([stale.embeddings[0]], stale, threshold=0.40, verify_paths=False)  # type: ignore[arg-type]
     assert len(matches) == 1
     assert matches[0]["path"] == "Desi Sync/DSC_001.jpg"
+
+
+def test_visual_product_impact_funnel_bars_and_trend_chart():
+    from facefind.product_views import (
+        build_bar_card_html,
+        build_conversion_funnel_html,
+        build_daily_trend_chart,
+        build_kpi_strip_html,
+    )
+
+    sample_metrics = {
+        "total_real_searches": 120,
+        "real_searching_sessions": 80,
+        "search_to_value_conversion_rate": 62.5,
+        "match_success_rate": 91.2,
+        "zero_match_rate": 8.8,
+        "median_search_ms": 14.3,
+        "quality_pass_rate": 94.0,
+        "value_actions_breakdown": {"zip": 25, "csv": 12, "drive_open": 30},
+        "feedback_summary": {"avg_rating": 4.8, "total_count": 19},
+        "funnel_counts": {
+            "visited_sessions": 100,
+            "searching_sessions": 80,
+            "matched_sessions": 73,
+            "value_sessions": 50,
+        },
+    }
+    kpi_html = build_kpi_strip_html(sample_metrics)
+    assert "ff-kpi-grid" in kpi_html
+    assert "62.5%" in kpi_html
+    assert "4.8" in kpi_html
+
+    funnel_html = build_conversion_funnel_html(sample_metrics)
+    assert "ff-funnel-card" in funnel_html
+    assert "1. Sessions Landed" in funnel_html
+    assert "4. Value Action (ZIP / CSV / Drive)" in funnel_html
+    assert "50" in funnel_html
+
+    bar_html = build_bar_card_html(
+        kicker="Archive Demand",
+        title="Folders",
+        items=[{"folder_name": "<Desi Sync>", "hits": 30}, {"folder_name": "Nukkad", "hits": 10}],
+        label_key="folder_name",
+        value_key="hits",
+        empty_text="None",
+    )
+    assert "ff-bar-card" in bar_html
+    assert "&lt;Desi Sync&gt;" in bar_html
+    assert "75.0%" in bar_html
+
+    empty_bar = build_bar_card_html(
+        kicker="Archive",
+        title="Empty",
+        items=[],
+        label_key="k",
+        value_key="v",
+        empty_text="Nothing yet",
+    )
+    assert "Nothing yet" in empty_bar
+
+    assert build_daily_trend_chart([]) is None
+    assert build_daily_trend_chart([{"day": "2026-12-18", "searches": 5}]) is None
+    chart = build_daily_trend_chart(
+        [
+            {"day": "2026-12-18", "searches": 12, "matched_searches": 10},
+            {"day": "2026-12-19", "searches": 48, "matched_searches": 44},
+        ]
+    )
+    assert chart is not None
+    spec = chart.to_dict()
+    assert spec["mark"]["type"] == "area"

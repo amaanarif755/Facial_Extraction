@@ -971,6 +971,137 @@ APPLE_CSS = """
         line-height: 1.5;
         color: #94a3b8;
     }
+
+    /* Dark-Glass Product Impact Funnel, Bento KPIs & Animated Bar Cards */
+    .ff-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+        margin: 12px 0 14px;
+    }
+    .ff-kpi-tile {
+        background: linear-gradient(180deg, rgba(16, 20, 32, 0.80), rgba(10, 12, 20, 0.92));
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 18px;
+        padding: 14px 16px;
+        backdrop-filter: blur(18px);
+        transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .ff-kpi-tile:hover {
+        transform: translateY(-2px);
+        border-color: rgba(56, 189, 248, 0.45);
+    }
+    .ff-kpi-tile.hero-star {
+        border-color: rgba(56, 189, 248, 0.36);
+        background: linear-gradient(145deg, rgba(56, 189, 248, 0.12), rgba(10, 14, 24, 0.94));
+    }
+    .ff-kpi-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.67rem;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: #94a3b8;
+    }
+    .ff-kpi-value {
+        margin-top: 6px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #f8fafc;
+        line-height: 1.1;
+    }
+    .ff-kpi-sub {
+        margin-top: 5px;
+        font-size: 0.75rem;
+        color: #7dd3fc;
+    }
+    @media (max-width: 820px) {
+        .ff-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .ff-kpi-tile.hero-star {
+            grid-column: 1 / -1;
+        }
+        .ff-kpi-value { font-size: 1.25rem; }
+    }
+
+    @keyframes ffBarGrow {
+        from { transform: scaleX(0); opacity: 0.5; }
+        to   { transform: scaleX(1); opacity: 1; }
+    }
+    .ff-funnel-card, .ff-bar-card {
+        background: linear-gradient(180deg, rgba(14, 18, 30, 0.78), rgba(8, 10, 18, 0.92));
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 20px;
+        padding: 18px 20px;
+        margin-bottom: 12px;
+        backdrop-filter: blur(22px);
+    }
+    .ff-funnel-row, .ff-bar-item {
+        margin-top: 12px;
+    }
+    .ff-funnel-meta, .ff-bar-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.84rem;
+        margin-bottom: 6px;
+    }
+    .ff-funnel-name, .ff-bar-name {
+        color: #e2e8f0;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ff-funnel-stat, .ff-bar-val {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.78rem;
+        color: #bae6fd;
+        white-space: nowrap;
+    }
+    .ff-funnel-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        margin-left: 6px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(125, 211, 252, 0.30);
+        color: #7dd3fc;
+        font-size: 0.70rem;
+    }
+    .ff-funnel-track, .ff-bar-track {
+        width: 100%;
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        overflow: hidden;
+    }
+    .ff-bar-track { height: 8px; }
+    .ff-funnel-fill, .ff-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        transform-origin: left center;
+        animation: ffBarGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ff-fill-sky {
+        background: linear-gradient(90deg, #0284c7, #38bdf8 70%, #7dd3fc);
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+    }
+    .ff-fill-indigo {
+        background: linear-gradient(90deg, #4f46e5, #818cf8 75%, #38bdf8);
+        box-shadow: 0 0 14px rgba(129, 140, 248, 0.40);
+    }
+    .ff-fill-emerald {
+        background: linear-gradient(90deg, #10b981, #34d399 75%, #6ee7b7);
+        box-shadow: 0 0 14px rgba(52, 211, 153, 0.45);
+    }
+    .ff-fill-amber {
+        background: linear-gradient(90deg, #d97706, #f59e0b 75%, #fcd34d);
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
 </style>
 
 <div class="aurora-backdrop">

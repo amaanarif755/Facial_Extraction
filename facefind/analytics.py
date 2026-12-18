@@ -360,6 +360,14 @@ def empty_public_metrics(
         "device_breakdown": [],
         "utm_breakdown": [],
         "mode_breakdown": [],
+        "preset_breakdown": [],
+        "daily_trend": [],
+        "funnel_counts": {
+            "visited_sessions": 0,
+            "searching_sessions": 0,
+            "matched_sessions": 0,
+            "value_sessions": 0,
+        },
         "feedback_summary": {
             "total_count": 0,
             "avg_rating": None,

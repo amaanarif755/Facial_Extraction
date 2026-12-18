@@ -105,6 +105,7 @@ DECLARE
     v_mode TEXT := NULLIF(BTRIM(target_mode), '');
     v_total_sessions BIGINT := 0;
     v_real_searching_sessions BIGINT := 0;
+    v_matched_sessions BIGINT := 0;
     v_real_searches BIGINT := 0;
     v_zero_matches BIGINT := 0;
     v_median_ms NUMERIC := 0;
@@ -130,6 +131,8 @@ DECLARE
     v_devices JSONB := '[]'::JSONB;
     v_utms JSONB := '[]'::JSONB;
     v_modes JSONB := '[]'::JSONB;
+    v_presets JSONB := '[]'::JSONB;
+    v_daily_trend JSONB := '[]'::JSONB;
     v_reviews JSONB := '[]'::JSONB;
 BEGIN
     SELECT COUNT(DISTINCT session_id)
@@ -139,11 +142,13 @@ BEGIN
 
     SELECT
         COUNT(DISTINCT session_id),
+        COUNT(DISTINCT session_id) FILTER (WHERE COALESCE(zero_match, FALSE) = FALSE),
         COUNT(*),
         COUNT(*) FILTER (WHERE COALESCE(zero_match, FALSE)),
         COALESCE(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY search_ms) FILTER (WHERE search_ms IS NOT NULL), 0)
     INTO
         v_real_searching_sessions,
+        v_matched_sessions,
         v_real_searches,
         v_zero_matches,
         v_median_ms
@@ -287,6 +292,38 @@ BEGIN
         ORDER BY searches DESC
     ) t;
 
+    SELECT COALESCE(jsonb_agg(row_to_json(t)), '[]'::JSONB)
+    INTO v_presets
+    FROM (
+        SELECT
+            COALESCE(NULLIF(preset, ''), 'Balanced') AS preset,
+            COUNT(*) AS searches,
+            COALESCE(ROUND(AVG(COALESCE(matches_count, 0))::NUMERIC, 1), 0) AS avg_matches
+        FROM public.events
+        WHERE event_name = 'search_completed'
+          AND is_sample_demo = FALSE
+          AND (v_mode IS NULL OR mode = v_mode)
+        GROUP BY COALESCE(NULLIF(preset, ''), 'Balanced')
+        ORDER BY searches DESC
+        LIMIT 8
+    ) t;
+
+    SELECT COALESCE(jsonb_agg(row_to_json(t)), '[]'::JSONB)
+    INTO v_daily_trend
+    FROM (
+        SELECT
+            TO_CHAR((created_at AT TIME ZONE 'Asia/Kolkata')::DATE, 'YYYY-MM-DD') AS day,
+            COUNT(*) AS searches,
+            COUNT(*) FILTER (WHERE COALESCE(zero_match, FALSE) = FALSE) AS matched_searches
+        FROM public.events
+        WHERE event_name = 'search_completed'
+          AND is_sample_demo = FALSE
+          AND (v_mode IS NULL OR mode = v_mode)
+          AND created_at >= NOW() - INTERVAL '14 days'
+        GROUP BY (created_at AT TIME ZONE 'Asia/Kolkata')::DATE
+        ORDER BY (created_at AT TIME ZONE 'Asia/Kolkata')::DATE ASC
+    ) t;
+
     SELECT
         COUNT(*),
         ROUND(AVG(rating)::NUMERIC, 2),
@@ -343,6 +380,14 @@ BEGIN
         'device_breakdown', v_devices,
         'utm_breakdown', v_utms,
         'mode_breakdown', v_modes,
+        'preset_breakdown', v_presets,
+        'daily_trend', v_daily_trend,
+        'funnel_counts', jsonb_build_object(
+            'visited_sessions', CASE WHEN v_mode IS NULL THEN GREATEST(v_total_sessions, v_real_searching_sessions) ELSE v_real_searching_sessions END,
+            'searching_sessions', v_real_searching_sessions,
+            'matched_sessions', v_matched_sessions,
+            'value_sessions', v_value_sessions
+        ),
         'feedback_summary', jsonb_build_object(
             'total_count', v_fb_total,
             'avg_rating', v_fb_avg_rating,
