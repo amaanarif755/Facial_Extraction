@@ -431,6 +431,8 @@ APPLE_CSS = """
     }
     .ff-mosaic-card {
         position: relative;
+        width: 100%;
+        height: 100%;
         border-radius: 16px;
         overflow: hidden;
         background: #070a12;
