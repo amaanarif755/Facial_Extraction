@@ -686,20 +686,85 @@ APPLE_CSS = """
         transform: translateY(-1px) !important;
     }
 
-    /* Subtle Post-Launch Social Proof Pill & Review Quote Cards */
-    .ff-proof-strip {
-        display: flex;
+    .ff-top-proof-pill {
+        display: inline-flex;
         align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-        padding: 10px 16px;
-        margin-bottom: 12px;
-        border-radius: 16px;
-        background: rgba(12, 17, 29, 0.72);
-        border: 1px solid rgba(56, 189, 248, 0.24);
-        font-size: 0.84rem;
+        justify-content: center;
+        gap: 8px;
+        margin: 0 auto;
+        padding: 6px 15px;
+        border-radius: 999px;
+        background: rgba(12, 17, 29, 0.74);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        backdrop-filter: blur(18px);
         color: #cbd5e1;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.77rem;
+        line-height: 1.2;
+        white-space: nowrap;
+        box-shadow: 0 6px 20px -10px rgba(56, 189, 248, 0.40);
+    }
+    .ff-top-proof-pill b {
+        color: #f8fafc;
+        font-weight: 700;
+    }
+    .ff-top-proof-pill .ff-proof-sep {
+        color: rgba(148, 163, 184, 0.50);
+    }
+    .ff-live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 8px rgba(52, 211, 153, 0.95);
+        flex-shrink: 0;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-utility-bar-marker) + div[data-testid="stHorizontalBlock"] > div:nth-child(2) div[data-testid="stMarkdown"] {
+        display: flex !important;
+        justify-content: center !important;
+    }
+
+    /* Subtle Post-Launch Social Proof Pill & Review Quote Cards */
+    .ff-mobile-proof-wrap {
+        margin-bottom: 12px;
+    }
+    @media (min-width: 641px) {
+        .ff-mobile-proof-wrap {
+            display: none !important;
+        }
+    }
+    .ff-proof-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 16px;
+        background: rgba(12, 17, 29, 0.78);
+        border: 1px solid rgba(56, 189, 248, 0.26);
+        backdrop-filter: blur(18px);
+        text-align: center;
+    }
+    .ff-proof-chip {
+        padding: 5px 4px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.03);
+    }
+    .ff-proof-chip-val {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #f8fafc;
+        line-height: 1.15;
+    }
+    .ff-proof-chip-lbl {
+        font-size: 0.65rem;
+        color: #94a3b8;
+        margin-top: 2px;
     }
     .ff-proof-highlight {
         color: #7dd3fc;

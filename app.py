@@ -57,6 +57,7 @@ from facefind.matcher import (
     split_folder_and_name,
 )
 from facefind.product_views import (
+    build_live_proof_pill_html,
     render_admin_moderation_page,
     render_landing_proof_strip,
     render_post_results_feedback,
@@ -627,6 +628,11 @@ def main() -> None:
         if st.button(impact_lbl, key="top_right_product_impact"):
             st.session_state["active_view"] = "search" if active_view == "impact" else "impact"
             st.rerun()
+    with _sp:
+        if active_view == "search":
+            top_proof_html = build_live_proof_pill_html(mobile_only=False)
+            if top_proof_html:
+                st.markdown(top_proof_html, unsafe_allow_html=True)
     with u2:
         changes_lbl = "← Back to Search" if active_view == "changelog" else "What Changed (v2)"
         if st.button(changes_lbl, key="top_right_what_changed"):

@@ -93,33 +93,75 @@ def render_privacy_notice() -> None:
     )
 
 
-def render_landing_proof_strip() -> None:
-    """Show live aggregate proof ONLY once real non-demo searches pass PUBLIC_PROOF_MIN_SEARCHES."""
-    metrics = get_cached_public_metrics(None)
+def build_live_proof_pill_html(
+    metrics: dict[str, Any] | None = None,
+    *,
+    mobile_only: bool = False,
+) -> str:
+    """Build compact real-data social proof markup for desktop top bar and phone strip."""
+    if metrics is None:
+        metrics = get_cached_public_metrics(None)
     if not metrics.get("configured") or not metrics.get("reachable"):
-        return
+        return ""
 
     real_searches = int(metrics.get("total_real_searches") or 0)
-    if real_searches < PUBLIC_PROOF_MIN_SEARCHES:
-        return
-
-    match_rate = metrics.get("match_success_rate", 0.0)
     fb = metrics.get("feedback_summary") or {}
-    avg_rating = fb.get("avg_rating")
-    rating_txt = f" · <b>{avg_rating}/5 ★</b>" if avg_rating else ""
+    fb_total = int(fb.get("total_count") or 0)
+    if real_searches < PUBLIC_PROOF_MIN_SEARCHES and fb_total < 3:
+        return ""
 
-    st.markdown(
-        f"""
-        <div class="ff-proof-strip">
-          <span>
-            <span class="ff-proof-highlight">{real_searches:,}+ real student searches</span>
-            · <b>{match_rate}%</b> match rate{rating_txt}
-          </span>
-          <span style="color:#94a3b8;font-size:0.78rem;">Open <b>Product Impact</b> above for live funnel &amp; verified reviews</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    match_rate = float(metrics.get("match_success_rate") or 0.0)
+    latency = float(metrics.get("median_search_ms") or 0.0)
+    avg_rating = fb.get("avg_rating")
+
+    if mobile_only:
+        first_val = f"{avg_rating} ★" if avg_rating else f"{real_searches:,}+"
+        first_lbl = f"{fb_total} Reviews" if avg_rating else "Real Searches"
+        return _compact_html(
+            f"""
+            <div class="ff-mobile-proof-wrap">
+              <div class="ff-proof-strip">
+                <div class="ff-proof-chip">
+                  <div class="ff-proof-chip-val">{first_val}</div>
+                  <div class="ff-proof-chip-lbl">{first_lbl}</div>
+                </div>
+                <div class="ff-proof-chip">
+                  <div class="ff-proof-chip-val">{match_rate:.0f}%</div>
+                  <div class="ff-proof-chip-lbl">Match Rate</div>
+                </div>
+                <div class="ff-proof-chip">
+                  <div class="ff-proof-chip-val">{latency:.1f} ms</div>
+                  <div class="ff-proof-chip-lbl">Median Speed</div>
+                </div>
+              </div>
+            </div>
+            """
+        )
+
+    rating_seg = (
+        f"<span><b>{avg_rating} ★</b> ({fb_total} reviews)</span>"
+        if avg_rating
+        else f"<span><b>{real_searches:,}+</b> searches</span>"
     )
+    return _compact_html(
+        f"""
+        <div class="ff-top-proof-pill">
+          <span class="ff-live-dot"></span>
+          {rating_seg}
+          <span class="ff-proof-sep">·</span>
+          <span><b>{match_rate:.0f}%</b> match</span>
+          <span class="ff-proof-sep">·</span>
+          <span><b>{latency:.1f} ms</b></span>
+        </div>
+        """
+    )
+
+
+def render_landing_proof_strip() -> None:
+    """Show the phone-only 3-metric social proof bar below the hero on small screens."""
+    markup = build_live_proof_pill_html(mobile_only=True)
+    if markup:
+        st.markdown(markup, unsafe_allow_html=True)
 
 
 def _render_share_copy_button(
@@ -782,7 +824,7 @@ def render_product_impact_page() -> None:
         if real_searches < PUBLIC_PROOF_MIN_SEARCHES:
             st.info(
                 f"**Pre-Launch Telemetry Active ({real_searches}/{PUBLIC_PROOF_MIN_SEARCHES} real searches logged):** "
-                "Public homepage social proof stays hidden until real traffic reaches 25+ searches—zero seeded or inflated numbers."
+                f"Public homepage proof unlocks automatically at {PUBLIC_PROOF_MIN_SEARCHES}+ real searches—zero seeded numbers."
             )
 
         st.markdown(build_kpi_strip_html(metrics), unsafe_allow_html=True)

@@ -860,3 +860,36 @@ def test_similarity_buckets_and_top_match_highlights_df():
     assert len(df) == 2
     assert float(df.iloc[0]["Peak Similarity"]) == 88.4
     assert str(df.iloc[0]["Top Event"]) == "Desi Sync"
+
+
+def test_live_proof_pill_html_desktop_and_mobile():
+    from facefind.product_views import build_live_proof_pill_html
+
+    assert build_live_proof_pill_html({"configured": False, "reachable": False}) == ""
+    assert build_live_proof_pill_html(
+        {
+            "configured": True,
+            "reachable": True,
+            "total_real_searches": 2,
+            "feedback_summary": {"total_count": 1, "avg_rating": 5.0},
+        }
+    ) == ""
+
+    live = {
+        "configured": True,
+        "reachable": True,
+        "total_real_searches": 7,
+        "match_success_rate": 100.0,
+        "median_search_ms": 61.8,
+        "feedback_summary": {"total_count": 6, "avg_rating": 5.0},
+    }
+    desktop_html = build_live_proof_pill_html(live, mobile_only=False)
+    assert "ff-top-proof-pill" in desktop_html
+    assert "5.0 ★" in desktop_html and "6 reviews" in desktop_html and "61.8 ms" in desktop_html
+    assert not any(ln.startswith("    ") for ln in desktop_html.splitlines())
+
+    mobile_html = build_live_proof_pill_html(live, mobile_only=True)
+    assert "ff-mobile-proof-wrap" in mobile_html
+    assert "ff-proof-chip" in mobile_html
+    assert "6 Reviews" in mobile_html and "61.8 ms" in mobile_html
+    assert not any(ln.startswith("    ") for ln in mobile_html.splitlines())

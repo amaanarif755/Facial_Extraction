@@ -51,7 +51,7 @@ ONEDRIVE_URL = (
 )
 
 # Product telemetry, review guardrails & social proof gates
-PUBLIC_PROOF_MIN_SEARCHES = 25
+PUBLIC_PROOF_MIN_SEARCHES = 5
 MAX_REVIEW_CHARS = 200
 DEFAULT_PUBLIC_APP_URL = "https://facefind-amaan.streamlit.app/"
 DEFAULT_PRIVACY_CONTACT = "the project maintainer via GitHub Issues (amaanarif755/Facial_Extraction)"
