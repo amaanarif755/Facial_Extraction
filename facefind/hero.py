@@ -882,7 +882,6 @@ def render_apple_hero() -> None:
     """Render the auto-height native HTML/CSS hero card so it never overlaps on mobile."""
     import streamlit as st
 
-    hero_svg = _build_neural_svg(active_stage=0, compact=False)
     gh_icon = (
         '<svg viewBox="0 0 16 16" aria-hidden="true">'
         '<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 '
@@ -896,7 +895,6 @@ def render_apple_hero() -> None:
     hero_html = "\n".join(
         [
             '<div class="ff-hero-stage">',
-            f'<div class="ff-hero-neural-bg">{hero_svg}</div>',
             '<div class="ff-hero-top">',
             '<div class="ff-hero-top-left">',
             '<a class="ff-github-pill" href="https://github.com/amaanarif755" target="_blank" rel="noopener noreferrer" title="GitHub: @amaanarif755">',
@@ -905,10 +903,7 @@ def render_apple_hero() -> None:
             "</a>",
             '<span class="ff-eyebrow">Culrav Photo Search</span>',
             "</div>",
-            '<div class="ff-culrav26-badge">',
-            '<span class="ff-culrav26-dot"></span>',
-            "<span>Culrav &#39;26 Dropping Soon ⚡</span>",
-            "</div>",
+            '<span class="ff-culrav26-callout">Culrav &#39;26 Coming Soon</span>',
             "</div>",
             '<h1 class="ff-hero-title">Media House of MNNIT (MHM)<br/>Leftover Work <span class="ff-hero-emoji">😝</span></h1>',
             '<p class="ff-hero-lead">',

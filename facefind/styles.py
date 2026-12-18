@@ -2,7 +2,7 @@
 
 APPLE_CSS = """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Syne:wght@700;800&family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;500&display=swap');
 
     :root {
         --bg-canvas: #03040a;
@@ -194,34 +194,23 @@ APPLE_CSS = """
         fill: currentColor;
         flex-shrink: 0;
     }
-    .ff-culrav26-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 5px 13px;
-        border-radius: 999px;
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(56, 189, 248, 0.18), rgba(168, 85, 247, 0.16));
-        border: 1px solid rgba(110, 231, 183, 0.42);
-        color: #ecfeff;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-weight: 700;
-        font-size: 11.8px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        box-shadow: 0 0 22px -6px rgba(56, 189, 248, 0.55);
+    .ff-culrav26-callout {
+        font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
+        font-weight: 800;
+        font-size: clamp(1.18rem, 2.2vw, 1.72rem);
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        background: linear-gradient(95deg, #fde68a 0%, #fbbf24 45%, #fb7185 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
         white-space: nowrap;
+        text-align: right;
     }
-    .ff-culrav26-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #34d399;
-        box-shadow: 0 0 10px rgba(52, 211, 153, 0.95);
-        animation: ffPulseLive 1.8s ease-in-out infinite;
-    }
-    @keyframes ffPulseLive {
-        0%, 100% { transform: scale(1); opacity: 1; }
-        50% { transform: scale(1.38); opacity: 0.55; }
+    @media (max-width: 720px) {
+        .ff-culrav26-callout {
+            font-size: 1.08rem;
+            text-align: left;
+        }
     }
     .ff-eyebrow {
         font-size: 13px;
@@ -840,6 +829,51 @@ APPLE_CSS = """
         border-radius: 18px !important;
         backdrop-filter: blur(18px);
         overflow: hidden;
+    }
+    div[data-testid="stElementContainer"]:has(.ff-more-matches-marker) {
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+    div[data-testid="stVerticalBlock"]:has(> div[data-testid="stElementContainer"] .ff-more-matches-marker) div[data-testid="stExpander"] {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.12)) !important;
+        border: 1.5px solid rgba(56, 189, 248, 0.56) !important;
+        box-shadow: 0 12px 28px -14px rgba(56, 189, 248, 0.62) !important;
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+    }
+    div[data-testid="stVerticalBlock"]:has(> div[data-testid="stElementContainer"] .ff-more-matches-marker) div[data-testid="stExpander"]:hover {
+        transform: translateY(-2px);
+        border-color: rgba(125, 211, 252, 0.88) !important;
+        box-shadow: 0 16px 34px -14px rgba(56, 189, 248, 0.78) !important;
+    }
+    div[data-testid="stVerticalBlock"]:has(> div[data-testid="stElementContainer"] .ff-more-matches-marker) div[data-testid="stExpander"] details summary {
+        color: #e0f2fe !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 700 !important;
+        padding-top: 0.72rem !important;
+        padding-bottom: 0.72rem !important;
+    }
+    div[data-testid="stVerticalBlock"]:has(> div[data-testid="stElementContainer"] .ff-more-matches-marker) div[data-testid="stExpander"] details summary p {
+        color: #f0f9ff !important;
+        font-weight: 700 !important;
+        font-size: 0.96rem !important;
+    }
+    div[data-testid="stVerticalBlock"]:has(> div[data-testid="stElementContainer"] .ff-more-matches-marker) div[data-testid="stExpander"] details:not([open]) summary::after {
+        content: "TAP TO VIEW";
+        margin-left: auto;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.20);
+        border: 1px solid rgba(125, 211, 252, 0.55);
+        color: #bae6fd;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.70rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
     div[data-testid="stDataFrame"] {
         border: 1px solid var(--border-hairline);

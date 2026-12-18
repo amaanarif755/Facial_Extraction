@@ -311,6 +311,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         renderable_high = [m for m in high_conf if m in renderable]
         renderable_possible = [m for m in possible if m in renderable]
 
+        extra_high: list[dict[str, Any]] = []
         if renderable_high:
             st.markdown("#### Best Matches")
             top_preview = renderable_high[:8]
@@ -322,31 +323,35 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                 source_shapes,
                 zoom_face=zoom_face_inline,
             )
-            if extra_high:
-                with st.expander(
-                    f"View Remaining {len(extra_high)} Best Matches ({len(renderable_high)} total)",
-                    expanded=False,
-                ):
-                    _render_photo_grid(
-                        extra_high,
-                        show_boxes_inline,
-                        memory_thumbnails,
-                        source_shapes,
-                        zoom_face=zoom_face_inline,
-                    )
 
-        if renderable_possible:
-            with st.expander(
-                f"More Possible Matches ({len(renderable_possible)} Low-Light & Side Angles)",
-                expanded=(len(renderable_high) == 0),
-            ):
-                _render_photo_grid(
-                    renderable_possible,
-                    show_boxes_inline,
-                    memory_thumbnails,
-                    source_shapes,
-                    zoom_face=zoom_face_inline,
-                )
+        if extra_high or renderable_possible:
+            with st.container():
+                st.markdown('<div class="ff-more-matches-marker"></div>', unsafe_allow_html=True)
+                if extra_high:
+                    with st.expander(
+                        f"View {len(extra_high)} More Best Matches ({len(renderable_high)} total found)",
+                        expanded=False,
+                    ):
+                        _render_photo_grid(
+                            extra_high,
+                            show_boxes_inline,
+                            memory_thumbnails,
+                            source_shapes,
+                            zoom_face=zoom_face_inline,
+                        )
+
+                if renderable_possible:
+                    with st.expander(
+                        f"More Possible Matches ({len(renderable_possible)} Low-Light & Side Angles)",
+                        expanded=(len(renderable_high) == 0),
+                    ):
+                        _render_photo_grid(
+                            renderable_possible,
+                            show_boxes_inline,
+                            memory_thumbnails,
+                            source_shapes,
+                            zoom_face=zoom_face_inline,
+                        )
     else:
         st.info(
             "**Where to grab your HD photos:** Copy any file name below to jump straight to the full-resolution photo in the drive."
