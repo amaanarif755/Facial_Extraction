@@ -1004,36 +1004,6 @@ APPLE_CSS = """
         border-color: rgba(56, 189, 248, 0.48);
     }
 
-    /* Subtle spotlight framing for Sample Portrait */
-    div[data-testid="stElementContainer"]:has(.ff-demo-img-marker) + div[data-testid="stElementContainer"] div[data-testid="stImage"],
-    div[data-testid="stElementContainer"]:has(.ff-demo-img-marker) + div[data-testid="stImage"] {
-        border: 1px solid rgba(125, 211, 252, 0.38) !important;
-        box-shadow: 0 14px 36px -14px rgba(56, 189, 248, 0.35), inset 0 0 0 1px rgba(56, 189, 248, 0.12);
-        background: rgba(12, 17, 29, 0.92);
-    }
-    .ff-demo-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 3px 10px;
-        margin-bottom: 8px;
-        border-radius: 999px;
-        background: rgba(56, 189, 248, 0.10);
-        border: 1px solid rgba(125, 211, 252, 0.28);
-        color: #bae6fd;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 0.72rem;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-    }
-    .ff-demo-pill-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #38bdf8;
-        box-shadow: 0 0 6px #38bdf8;
-    }
-
     div[data-testid="stExpander"] {
         background: rgba(16, 18, 28, 0.66) !important;
         border: 1px solid var(--border-hairline) !important;
