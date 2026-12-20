@@ -29,7 +29,6 @@ from facefind.config import (
     CULRAV_26_THUMBS_PATH,
     DATABASES_DIR,
     DEFAULT_DB_PATH,
-    DEMO_SELFIE_PATH,
     MAX_SELFIE_FILES,
     MAX_THRESHOLD,
     MIN_THRESHOLD,
@@ -40,7 +39,6 @@ from facefind.config import (
 from facefind.hero import (
     build_live_pipeline_html,
     render_apple_hero,
-    render_clipboard_paste_bridge,
     render_culrav_collage,
     render_mid_neural_card,
     render_neural_deep_dive,
@@ -66,10 +64,8 @@ from facefind.vision import (
     build_matches_zip,
     crop_face_preview,
     draw_face_box_overlay,
-    extract_embeddings,
     extract_selfie_embeddings,
     load_face_models,
-    load_image_from_path,
     load_thumbnails_from_sqlite,
 )
 
@@ -651,7 +647,6 @@ def main() -> None:
 
     mode = st.session_state["active_mode"]
 
-    use_sample_selfie = False
     uploaded_selfies: list[Any] = []
     camera_photos: list[io.BytesIO] = []
     preset = "Balanced (Recommended)"
@@ -662,19 +657,35 @@ def main() -> None:
     with st.container(border=True):
         if mode == MODE_CULRAV_25:
             if culrav25_path:
-                st.success("Culrav '25 archive is ready — add your selfie below to find your photos.")
+                st.markdown(
+                    """
+                    <div class="ff-archive-banner">
+                      <span class="ff-archive-dot"></span>
+                      <span class="ff-archive-text">
+                        <b>Culrav &#39;25 Ready</b> · Desi Sync, Hasyamanch, Natyamanch, Nukkad &amp; Pratibimb
+                      </span>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
             else:
                 st.warning("Culrav '25 archive is currently unavailable on this server.")
-            st.caption(
-                "Covers 5 Culrav '25 folders (Desi Sync, Hasyamanch, Natyamanch, Nukkad & Pratibimb) "
-                "with instant preview thumbnails—use Find More Like This on any match for extra recall."
-            )
         elif mode == MODE_CULRAV_26:
             c26_drive = get_drive_url_for_mode(MODE_CULRAV_26)
             col_a, col_b = st.columns([2, 1]) if (culrav26_path and c26_drive) else (st.container(), None)
             with col_a:
                 if culrav26_path:
-                    st.success("Culrav '26 archive is live — drop your selfie below to find every shot.")
+                    st.markdown(
+                        """
+                        <div class="ff-archive-banner">
+                          <span class="ff-archive-dot"></span>
+                          <span class="ff-archive-text">
+                            <b>Culrav &#39;26 Live</b> · Full fest DSLR frames indexed &amp; ready
+                          </span>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
                 else:
                     st.markdown(
                         """
@@ -702,69 +713,41 @@ def main() -> None:
             mode == MODE_CULRAV_26 and culrav26_path is not None
         )
         if archive_ready:
-            st.markdown("#### Add Your Selfie")
+            st.markdown('<div class="ff-selfie-heading">Add Your Selfie</div>', unsafe_allow_html=True)
             _render_selfie_guide()
 
             tab_upload, tab_camera = st.tabs(["Upload Photo", "Camera Selfie"])
 
-            def _render_selfie_uploaders() -> list[Any]:
-                st.caption(
-                    "Upload at least a **Front Face** photo (add **Left** & **Right** angles to catch dramatic stage & side shots)."
-                )
-                u_front, u_left, u_right = st.columns(3)
-                with u_front:
-                    f_front = st.file_uploader(
-                        "1. Front Face",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_front",
-                    )
-                with u_left:
-                    f_left = st.file_uploader(
-                        "2. Left Angle (Optional)",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_left",
-                    )
-                with u_right:
-                    f_right = st.file_uploader(
-                        "3. Right Angle (Optional)",
-                        type=["jpg", "jpeg", "png"],
-                        key="selfie_right",
-                    )
-                return [f for f in (f_front, f_left, f_right) if f is not None]
-
             with tab_upload:
-                if mode == MODE_CULRAV_25 and os.path.exists(DEMO_SELFIE_PATH):
-                    upload_col, corner_col = st.columns([2.65, 0.95], vertical_alignment="top")
-                    with corner_col:
-                        with st.container(border=True):
-                            st.markdown(
-                                '<div class="ff-demo-pill"><span class="ff-demo-pill-dot"></span>Sample</div>',
-                                unsafe_allow_html=True,
-                            )
-                            st.markdown('<div class="ff-demo-img-marker"></div>', unsafe_allow_html=True)
-                            st.image(DEMO_SELFIE_PATH, width=135)
-                            use_sample_selfie = st.checkbox(
-                                "Try 1-click sample",
-                                value=False,
-                                key="culrav25_use_sample_selfie",
-                                help="Test searching all 2,023 Culrav '25 photos using this pre-loaded stage portrait.",
-                            )
-                    with upload_col:
-                        if use_sample_selfie:
-                            st.info(
-                                "**Sample Stage Portrait active** — click **Find My Photos** below to search across all 2,023 Culrav '25 photos, or uncheck in the corner to upload your own selfie."
-                            )
-                        else:
-                            uploaded_selfies = _render_selfie_uploaders()
-                elif not use_sample_selfie:
-                    uploaded_selfies = _render_selfie_uploaders()
+                st.caption("Front photo required · Left & Right angles optional.")
+                with st.container(key="ff_angle_row"):
+                    u_front, u_left, u_right = st.columns(3)
+                    with u_front:
+                        f_front = st.file_uploader(
+                            "1. Front *",
+                            type=["jpg", "jpeg", "png"],
+                            key="selfie_front",
+                        )
+                    with u_left:
+                        f_left = st.file_uploader(
+                            "2. Left",
+                            type=["jpg", "jpeg", "png"],
+                            key="selfie_left",
+                        )
+                    with u_right:
+                        f_right = st.file_uploader(
+                            "3. Right",
+                            type=["jpg", "jpeg", "png"],
+                            key="selfie_right",
+                        )
+                uploaded_selfies = [f for f in (f_front, f_left, f_right) if f is not None]
 
             with tab_camera:
                 st.caption(
-                    "Snap up to **3 angles** (1. Front Face, 2. Left, 3. Right) for maximum stage & side-profile recall. "
-                    "Opened from WhatsApp/Instagram? Tap **⋮ → Open in Chrome / Safari** if the camera stays blank."
+                    "Snap up to 3 angles (Front, Left, Right) for candid stage shots. "
+                    "In WhatsApp/Instagram? Tap ⋮ → Open in Chrome / Safari if blank."
                 )
-                cam_angles = ("1. Front Face", "2. Left Angle (Optional)", "3. Right Angle (Optional)")
+                cam_angles = ("1. Front", "2. Left", "3. Right")
                 cam_shots: dict[str, bytes] = st.session_state.setdefault("camera_angle_shots", {})
                 cam_gen = int(st.session_state.get("camera_reset_gen", 0))
 
@@ -775,14 +758,13 @@ def main() -> None:
                     key="camera_angle_selector",
                 )
                 live_cam_snap = st.camera_input(
-                    f"Snap {cam_slot} right from your phone or webcam",
+                    f"Snap {cam_slot}",
                     key=f"camera_input_{cam_slot}_{cam_gen}",
                 )
                 if live_cam_snap is not None:
                     raw_cam = live_cam_snap.getvalue()
                     if raw_cam:
                         cam_shots[cam_slot] = raw_cam
-                        use_sample_selfie = False
 
                 if cam_shots:
                     slot_cols = st.columns(3)
@@ -791,7 +773,7 @@ def main() -> None:
                             if angle_lbl in cam_shots:
                                 st.image(cam_shots[angle_lbl], caption=f"{angle_lbl} · Ready", width=115)
                             else:
-                                st.caption(f"{angle_lbl}: Not snapped")
+                                st.caption(f"{angle_lbl}: Empty")
                     if st.button("Clear Camera Shots", key="clear_camera_shots_btn"):
                         st.session_state["camera_angle_shots"] = {}
                         st.session_state["camera_reset_gen"] = cam_gen + 1
@@ -804,9 +786,6 @@ def main() -> None:
                         buf.name = f"camera_angle_{idx + 1}.jpg"  # type: ignore[attr-defined]
                         buf.size = len(raw_b)  # type: ignore[attr-defined]
                         camera_photos.append(buf)
-                        use_sample_selfie = False
-
-            render_clipboard_paste_bridge()
 
             with st.expander("Match Sensitivity (Optional)", expanded=False):
                 t_col1, t_col2 = st.columns([2, 1])
@@ -831,7 +810,7 @@ def main() -> None:
             primary_check_file = (camera_photos[0] if camera_photos else None) or (
                 uploaded_selfies[0] if uploaded_selfies else None
             )
-            if primary_check_file is not None and not use_sample_selfie:
+            if primary_check_file is not None:
                 try:
                     file_sig = (
                         getattr(primary_check_file, "file_id", None),
@@ -883,8 +862,8 @@ def main() -> None:
         elif mode == MODE_CULRAV_26 and not culrav26_path:
             st.info("Culrav '26 photos haven't been published yet—check back soon!")
             valid_to_run = False
-        elif not use_sample_selfie and not target_selfie_files:
-            st.warning("Please upload or snap at least a Front Face selfie above (or tick Try 1-click sample).")
+        elif not target_selfie_files:
+            st.warning("Please upload or snap at least a Front Face selfie above.")
             valid_to_run = False
 
         if valid_to_run:
@@ -926,21 +905,11 @@ def main() -> None:
                     pipe_box.markdown(build_live_pipeline_html(3, live_stats), unsafe_allow_html=True)
                     loaded_engine = get_cached_engine(active_engine_name)
 
-                    if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
-                        sample_img = load_image_from_path(DEMO_SELFIE_PATH)
-                        selfie_vectors = extract_embeddings(
-                            sample_img,
-                            loaded_engine=loaded_engine,
-                            engine_name=active_engine_name,
-                            enforce_detection=True,
-                            use_tta=True,
-                        )[:1]
-                    else:
-                        selfie_vectors = extract_selfie_embeddings(
-                            target_selfie_files,
-                            loaded_engine=loaded_engine,
-                            engine_name=active_engine_name,
-                        )
+                    selfie_vectors = extract_selfie_embeddings(
+                        target_selfie_files,
+                        loaded_engine=loaded_engine,
+                        engine_name=active_engine_name,
+                    )
 
                     pipe_box.markdown(build_live_pipeline_html(4, live_stats), unsafe_allow_html=True)
                     effective_threshold = calibrate_threshold_for_engine(threshold, active_engine_name)
@@ -962,8 +931,8 @@ def main() -> None:
                         memory_thumbnails = thumbs or None
 
                     search_id_now = str(time.time_ns())
-                    is_sample_run = bool(use_sample_selfie)
-                    probe_count_now = 1 if is_sample_run else max(1, len(target_selfie_files))
+                    is_sample_run = False
+                    probe_count_now = max(1, len(target_selfie_files))
                     matched_folders_now: list[str] = []
                     for m_item in matches:
                         f_name, _ = split_folder_and_name(m_item["path"])
