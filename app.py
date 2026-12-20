@@ -29,10 +29,7 @@ from facefind.config import (
     CULRAV_26_THUMBS_PATH,
     DATABASES_DIR,
     DEFAULT_DB_PATH,
-    DEMO_GALLERY_DIR,
-    DEMO_INDEX_PATH,
     DEMO_SELFIE_PATH,
-    LEGACY_DEMO_INDEX_PATH,
     MAX_SELFIE_FILES,
     MAX_THRESHOLD,
     MIN_THRESHOLD,
@@ -76,7 +73,6 @@ from facefind.vision import (
     load_thumbnails_from_sqlite,
 )
 
-MODE_DEMO = "Demo Gallery"
 MODE_CULRAV_25 = "Culrav '25"
 MODE_CULRAV_26 = "Culrav '26"
 
@@ -534,24 +530,6 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         st.markdown(build_live_pipeline_html(active_stage=5, stats=pipeline_stats), unsafe_allow_html=True)
 
 
-def _list_demo_gallery_paths() -> list[str]:
-    if not os.path.isdir(DEMO_GALLERY_DIR):
-        return []
-    return sorted(
-        os.path.join(DEMO_GALLERY_DIR, name)
-        for name in os.listdir(DEMO_GALLERY_DIR)
-        if name.lower().endswith((".jpg", ".jpeg", ".png"))
-    )
-
-
-def _resolve_demo_index_path() -> str | None:
-    if os.path.exists(DEMO_INDEX_PATH):
-        return DEMO_INDEX_PATH
-    if os.path.exists(LEGACY_DEMO_INDEX_PATH):
-        return LEGACY_DEMO_INDEX_PATH
-    return None
-
-
 def _resolve_culrav25_path() -> str | None:
     if os.path.exists(CULRAV_25_NPZ_PATH):
         return CULRAV_25_NPZ_PATH
@@ -602,8 +580,6 @@ def _init_session_telemetry() -> tuple[str, str | None, str]:
 def main() -> None:
     session_id, utm_source, device_type = _init_session_telemetry()
 
-    demo_index_path = _resolve_demo_index_path()
-    demo_available = demo_index_path is not None and bool(_list_demo_gallery_paths())
     culrav25_path = _resolve_culrav25_path()
     culrav26_path = _resolve_culrav26_path()
 
@@ -654,14 +630,13 @@ def main() -> None:
 
     render_apple_hero()
     render_landing_proof_strip()
-    render_culrav_collage()
 
-    modes = [MODE_DEMO, MODE_CULRAV_25, MODE_CULRAV_26]
+    modes = [MODE_CULRAV_25, MODE_CULRAV_26]
     if st.session_state.get("active_mode") not in modes:
-        st.session_state["active_mode"] = MODE_DEMO if demo_available else (MODE_CULRAV_25 if culrav25_path else MODE_DEMO)
+        st.session_state["active_mode"] = MODE_CULRAV_25
 
     with st.container(key="ff_mode_bar"):
-        nav_cols = st.columns(3)
+        nav_cols = st.columns(2)
         for idx, label in enumerate(modes):
             with nav_cols[idx]:
                 is_active = st.session_state["active_mode"] == label
@@ -704,7 +679,7 @@ def main() -> None:
                           <div class="bento-title">Culrav '26 — Drops Right After Fest Photography Wraps</div>
                           <div class="bento-copy">
                             Full-resolution DSLR frames from Culrav '26 will be indexed with <b>SCRFD-10G + ArcFace R50</b> here so you can locate every frame of yourself in milliseconds.<br/>
-                            Want to test right now? Switch to <b>Demo Gallery</b> (default tab) or <b>Culrav '25</b> above.
+                            Want to test right now? Switch to <b>Culrav '25</b> above.
                           </div>
                         </div>
                         """,
@@ -750,29 +725,6 @@ def main() -> None:
             return [f for f in (f_front, f_left, f_right) if f is not None]
 
         with tab_upload:
-            if mode == MODE_DEMO:
-                c_chk, c_prev = st.columns([1.45, 1], vertical_alignment="center")
-                with c_chk:
-                    st.markdown(
-                        '<div class="ff-demo-pill"><span class="ff-demo-pill-dot"></span>Instant Sample • Pre-loaded Stage Portrait</div>',
-                        unsafe_allow_html=True,
-                    )
-                    use_sample_selfie = st.checkbox(
-                        "Use built-in sample portrait (1-click demo)",
-                        value=os.path.exists(DEMO_SELFIE_PATH),
-                    )
-                    st.caption(
-                        "Try FaceFind in one click with this pre-loaded festival portrait—or uncheck to test with your own selfie."
-                    )
-                with c_prev:
-                    if use_sample_selfie and os.path.exists(DEMO_SELFIE_PATH):
-                        st.markdown('<div class="ff-demo-img-marker"></div>', unsafe_allow_html=True)
-                        st.image(
-                            DEMO_SELFIE_PATH,
-                            caption="Sample Stage Portrait",
-                            width=235,
-                        )
-
             if mode == MODE_CULRAV_25 and os.path.exists(DEMO_SELFIE_PATH):
                 upload_col, corner_col = st.columns([2.65, 0.95], vertical_alignment="top")
                 with corner_col:
@@ -909,15 +861,6 @@ def main() -> None:
 
         search_clicked = st.button("Find My Photos", type="primary", width="stretch")
 
-    if mode == MODE_DEMO and demo_available:
-        demo_paths = _list_demo_gallery_paths()
-        with st.expander(f"Preview Sample Gallery ({len(demo_paths)} Stage Photos Ready)", expanded=False):
-            n_cols = 3 if len(demo_paths) >= 3 and len(demo_paths) % 3 == 0 else min(4, max(1, len(demo_paths)))
-            preview_cols = st.columns(n_cols)
-            for idx, img_path in enumerate(demo_paths):
-                with preview_cols[idx % len(preview_cols)]:
-                    st.image(img_path, caption=os.path.basename(img_path), width="stretch")
-
     target_selfie_files: list[Any] = []
     if camera_photos:
         target_selfie_files.extend(camera_photos)
@@ -926,17 +869,14 @@ def main() -> None:
 
     if search_clicked:
         valid_to_run = True
-        if mode == MODE_DEMO and not demo_available:
-            st.error("Sample gallery photos are missing under `sample_data/`.")
-            valid_to_run = False
-        elif mode == MODE_CULRAV_25 and not culrav25_path:
+        if mode == MODE_CULRAV_25 and not culrav25_path:
             st.error("Culrav '25 archive is not configured on this server.")
             valid_to_run = False
         elif mode == MODE_CULRAV_26 and not culrav26_path:
             st.info("Culrav '26 photos haven't been published yet—check back soon!")
             valid_to_run = False
         elif not use_sample_selfie and not target_selfie_files:
-            st.warning("Please upload or snap a selfie above (or check the sample selfie in Demo Gallery).")
+            st.warning("Please upload or snap at least a Front Face selfie above (or tick Try 1-click sample).")
             valid_to_run = False
 
         if valid_to_run:
@@ -956,14 +896,7 @@ def main() -> None:
                 verify_paths = False
                 thumbs_db_candidate: str | None = None
 
-                if mode == MODE_DEMO and demo_index_path:
-                    pipe_box.markdown(build_live_pipeline_html(1, live_stats), unsafe_allow_html=True)
-                    database = get_cached_index(demo_index_path)
-                    active_db_path = demo_index_path
-                    verify_paths = True
-                    live_stats["faces_detected"] = len(database)
-                    live_stats["vectors_total"] = len(database)
-                elif mode == MODE_CULRAV_25 and culrav25_path:
+                if mode == MODE_CULRAV_25 and culrav25_path:
                     pipe_box.markdown(build_live_pipeline_html(1, live_stats), unsafe_allow_html=True)
                     database = get_cached_index(culrav25_path)
                     active_db_path = culrav25_path
@@ -1127,10 +1060,9 @@ def main() -> None:
         if tracker_html:
             st.html(tracker_html, unsafe_allow_javascript=True)
 
-    # Keep Culrav '25 and Culrav '26 focused strictly on student photo search
-    if mode == MODE_DEMO:
-        st.divider()
-        render_neural_deep_dive()
+    # Place the editorial photo showcase below the search tool & results so mobile users land directly on action
+    st.divider()
+    render_culrav_collage()
 
 
 if __name__ == "__main__":

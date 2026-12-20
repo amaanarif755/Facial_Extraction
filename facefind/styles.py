@@ -323,11 +323,13 @@ APPLE_CSS = """
         line-height: 1.35;
     }
     @media (max-width: 720px) {
-        .ff-hero-stage { padding: 20px 18px 18px; border-radius: 20px; }
-        .ff-hero-top { margin-bottom: 12px; }
-        .ff-hero-lead { font-size: 13.8px; }
-        .ff-step-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
-        .ff-step-card { padding: 10px 11px; }
+        .ff-hero-stage { padding: 16px 15px 14px; border-radius: 18px; margin-bottom: 10px; }
+        .ff-hero-top { margin-bottom: 10px; gap: 6px 10px; }
+        .ff-hero-title { font-size: 1.55rem !important; }
+        .ff-hero-lead { font-size: 13.2px; margin-top: 8px; }
+        .ff-step-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+        .ff-step-card { padding: 9px 10px; border-radius: 12px; }
+        .ff-step-desc { font-size: 10.8px; }
     }
 
     /* Keep dropzones clean & invite drag-drop + copy/paste even in compact 3-column layouts */
@@ -386,6 +388,11 @@ APPLE_CSS = """
         background: rgba(56, 189, 248, 0.26);
         border-color: rgba(125, 211, 252, 0.75);
         color: #ffffff;
+    }
+    @media (hover: none) and (pointer: coarse) {
+        .ff-paste-btn {
+            display: none !important;
+        }
     }
 
     /* Culrav Dynamic Editorial Bento Collage */
@@ -526,11 +533,11 @@ APPLE_CSS = """
         animation: livePulse 2s ease-in-out infinite;
     }
     @media (max-width: 780px) {
-        .ff-mosaic-wrap { padding: 14px; border-radius: 18px; }
+        .ff-mosaic-wrap { padding: 12px; border-radius: 18px; }
         .ff-mosaic-strip {
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: 295px 145px 145px 165px 255px 145px 145px 165px;
-            gap: 9px;
+            grid-template-rows: 245px 125px 125px 140px 215px 125px 125px 140px;
+            gap: 8px;
         }
         .ff-mosaic-card.slot-1  { grid-column: 1 / 3; grid-row: 1 / 2; }
         .ff-mosaic-card.slot-2  { grid-column: 1 / 2; grid-row: 2 / 3; }
@@ -777,10 +784,10 @@ APPLE_CSS = """
         line-height: 1.45;
     }
 
-    /* Mode Selector Pill Bar (3x1 on desktop, clean 2-col + full-width upcoming pill on mobile) */
+    /* Mode Selector Pill Bar (2 clean tabs: Culrav '25 default + Culrav '26 upcoming) */
     div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] {
         display: grid !important;
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 8px !important;
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid var(--border-hairline);
@@ -788,15 +795,6 @@ APPLE_CSS = """
         padding: 6px;
         margin-bottom: 14px;
         backdrop-filter: blur(22px);
-    }
-    @media (max-width: 720px) {
-        div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            gap: 6px !important;
-        }
-        div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) {
-            grid-column: 1 / -1 !important;
-        }
     }
     div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div {
         width: 100% !important;
@@ -825,8 +823,8 @@ APPLE_CSS = """
         box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.40) !important;
         cursor: default !important;
     }
-    /* Distinct "Upcoming" styling on 3rd mode pill (Culrav '26) */
-    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) button {
+    /* Distinct "Upcoming" styling on 2nd mode pill (Culrav '26) */
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(2) button {
         border: 1px dashed rgba(251, 191, 36, 0.48) !important;
         background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(255, 77, 109, 0.07)) !important;
         color: #fde68a !important;
@@ -835,7 +833,7 @@ APPLE_CSS = """
         justify-content: center !important;
         gap: 7px !important;
     }
-    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) button::after {
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(2) button::after {
         content: "SOON";
         padding: 1px 6px;
         border-radius: 999px;
@@ -846,8 +844,8 @@ APPLE_CSS = """
         font-weight: 800;
         letter-spacing: 0.07em;
     }
-    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) button:hover,
-    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(3) button:disabled {
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(2) button:hover,
+    div.st-key-ff_mode_bar div[data-testid="stHorizontalBlock"] > div:nth-child(2) button:disabled {
         background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(123, 97, 255, 0.18)) !important;
         border: 1px solid rgba(251, 191, 36, 0.72) !important;
         color: #fffbeb !important;
