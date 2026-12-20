@@ -654,11 +654,15 @@ def main() -> None:
     use_sample_selfie = False
     uploaded_selfies: list[Any] = []
     camera_photos: list[io.BytesIO] = []
+    preset = "Balanced (Recommended)"
+    default_show_boxes = True
+    threshold = SENSITIVITY_PRESETS[preset]
+    search_clicked = False
 
     with st.container(border=True):
         if mode == MODE_CULRAV_25:
             if culrav25_path:
-                st.success("Culrav '25 archive is ready — add a selfie below to find your photos.")
+                st.success("Culrav '25 archive is ready — add your selfie below to find your photos.")
             else:
                 st.warning("Culrav '25 archive is currently unavailable on this server.")
             st.caption(
@@ -694,172 +698,176 @@ def main() -> None:
                         width="stretch",
                     )
 
-        st.markdown("#### Add Your Selfie")
-        _render_selfie_guide()
-
-        tab_upload, tab_camera = st.tabs(["Upload Photo", "Camera Selfie"])
-
-        def _render_selfie_uploaders() -> list[Any]:
-            st.caption(
-                "Drag & drop, browse, or **paste (`Ctrl+V` / `Paste`)** your photos into any slot below."
-            )
-            u_front, u_left, u_right = st.columns(3)
-            with u_front:
-                f_front = st.file_uploader(
-                    "1. Front Face",
-                    type=["jpg", "jpeg", "png"],
-                    key="selfie_front",
-                )
-            with u_left:
-                f_left = st.file_uploader(
-                    "2. Left Angle (Optional)",
-                    type=["jpg", "jpeg", "png"],
-                    key="selfie_left",
-                )
-            with u_right:
-                f_right = st.file_uploader(
-                    "3. Right Angle (Optional)",
-                    type=["jpg", "jpeg", "png"],
-                    key="selfie_right",
-                )
-            return [f for f in (f_front, f_left, f_right) if f is not None]
-
-        with tab_upload:
-            if mode == MODE_CULRAV_25 and os.path.exists(DEMO_SELFIE_PATH):
-                upload_col, corner_col = st.columns([2.65, 0.95], vertical_alignment="top")
-                with corner_col:
-                    with st.container(border=True):
-                        st.markdown(
-                            '<div class="ff-demo-pill"><span class="ff-demo-pill-dot"></span>Sample</div>',
-                            unsafe_allow_html=True,
-                        )
-                        st.markdown('<div class="ff-demo-img-marker"></div>', unsafe_allow_html=True)
-                        st.image(DEMO_SELFIE_PATH, width=135)
-                        use_sample_selfie = st.checkbox(
-                            "Try 1-click sample",
-                            value=False,
-                            key="culrav25_use_sample_selfie",
-                            help="Test searching all 2,023 Culrav '25 photos using this pre-loaded stage portrait.",
-                        )
-                with upload_col:
-                    if use_sample_selfie:
-                        st.info(
-                            "**Sample Stage Portrait active** — click **Find My Photos** below to search across all 2,023 Culrav '25 photos, or uncheck in the corner to upload your own selfie."
-                        )
-                    else:
-                        uploaded_selfies = _render_selfie_uploaders()
-            elif not use_sample_selfie:
-                uploaded_selfies = _render_selfie_uploaders()
-
-        with tab_camera:
-            st.caption(
-                "Snap up to **3 angles** (1. Front Face, 2. Left, 3. Right) for maximum stage & side-profile recall. "
-                "Opened from WhatsApp/Instagram? Tap **⋮ → Open in Chrome / Safari** if the camera stays blank."
-            )
-            cam_angles = ("1. Front Face", "2. Left Angle (Optional)", "3. Right Angle (Optional)")
-            cam_shots: dict[str, bytes] = st.session_state.setdefault("camera_angle_shots", {})
-            cam_gen = int(st.session_state.get("camera_reset_gen", 0))
-
-            cam_slot = st.radio(
-                "Angle to Capture",
-                options=list(cam_angles),
-                horizontal=True,
-                key="camera_angle_selector",
-            )
-            live_cam_snap = st.camera_input(
-                f"Snap {cam_slot} right from your phone or webcam",
-                key=f"camera_input_{cam_slot}_{cam_gen}",
-            )
-            if live_cam_snap is not None:
-                raw_cam = live_cam_snap.getvalue()
-                if raw_cam:
-                    cam_shots[cam_slot] = raw_cam
-                    use_sample_selfie = False
-
-            if cam_shots:
-                slot_cols = st.columns(3)
-                for idx, angle_lbl in enumerate(cam_angles):
-                    with slot_cols[idx]:
-                        if angle_lbl in cam_shots:
-                            st.image(cam_shots[angle_lbl], caption=f"{angle_lbl} · Ready", width=115)
-                        else:
-                            st.caption(f"{angle_lbl}: Not snapped")
-                if st.button("Clear Camera Shots", key="clear_camera_shots_btn"):
-                    st.session_state["camera_angle_shots"] = {}
-                    st.session_state["camera_reset_gen"] = cam_gen + 1
-                    st.rerun()
-
-            for idx, angle_lbl in enumerate(cam_angles):
-                if angle_lbl in cam_shots:
-                    raw_b = cam_shots[angle_lbl]
-                    buf = io.BytesIO(raw_b)
-                    buf.name = f"camera_angle_{idx + 1}.jpg"  # type: ignore[attr-defined]
-                    buf.size = len(raw_b)  # type: ignore[attr-defined]
-                    camera_photos.append(buf)
-                    use_sample_selfie = False
-
-        render_clipboard_paste_bridge()
-
-        with st.expander("Match Sensitivity (Optional)", expanded=False):
-            t_col1, t_col2 = st.columns([2, 1])
-            with t_col1:
-                preset = st.selectbox(
-                    "Match Mode",
-                    options=list(SENSITIVITY_PRESETS.keys()),
-                    index=1,
-                )
-            with t_col2:
-                default_show_boxes = st.toggle("Show Face Boxes", value=True)
-
-            threshold = st.slider(
-                "Search Flexibility",
-                min_value=MIN_THRESHOLD,
-                max_value=MAX_THRESHOLD,
-                value=SENSITIVITY_PRESETS[preset],
-                step=0.01,
-                help="Slide right to catch harder side-angles & dim stage lighting; slide left for stricter matches.",
-            )
-
-        primary_check_file = (camera_photos[0] if camera_photos else None) or (
-            uploaded_selfies[0] if uploaded_selfies else None
+        archive_ready = (mode == MODE_CULRAV_25 and culrav25_path is not None) or (
+            mode == MODE_CULRAV_26 and culrav26_path is not None
         )
-        if primary_check_file is not None and not use_sample_selfie:
-            try:
-                file_sig = (
-                    getattr(primary_check_file, "file_id", None),
-                    getattr(primary_check_file, "name", ""),
-                    getattr(primary_check_file, "size", 0),
-                )
-                cached_q = st.session_state.get("selfie_quality_cache")
-                if cached_q and cached_q.get("sig") == file_sig:
-                    q_report = cached_q["report"]
-                else:
-                    primary_check_file.seek(0)
-                    q_report = assess_selfie_quality(
-                        primary_check_file.read(),
-                        loaded_engine=get_cached_engine(PRIMARY_ENGINE),
-                    )
-                    primary_check_file.seek(0)
-                    st.session_state["selfie_quality_cache"] = {"sig": file_sig, "report": q_report}
-                    track_event(
-                        session_id=session_id,
-                        event_name="selfie_checked",
-                        mode=mode,
-                        is_sample_demo=False,
-                        action_target="passed" if q_report.get("ok") else "failed",
-                        utm_source=utm_source,
-                        device_type=device_type,
-                    )
-                if not q_report["ok"]:
-                    st.error(q_report["message"])
-                elif q_report["warnings"]:
-                    st.warning(f"{q_report['message']} " + " ".join(q_report["warnings"]))
-                else:
-                    st.success(q_report["message"])
-            except Exception:
-                pass
+        if archive_ready:
+            st.markdown("#### Add Your Selfie")
+            _render_selfie_guide()
 
-        search_clicked = st.button("Find My Photos", type="primary", width="stretch")
+            tab_upload, tab_camera = st.tabs(["Upload Photo", "Camera Selfie"])
+
+            def _render_selfie_uploaders() -> list[Any]:
+                st.caption(
+                    "Upload at least a **Front Face** photo (add **Left** & **Right** angles to catch dramatic stage & side shots)."
+                )
+                u_front, u_left, u_right = st.columns(3)
+                with u_front:
+                    f_front = st.file_uploader(
+                        "1. Front Face",
+                        type=["jpg", "jpeg", "png"],
+                        key="selfie_front",
+                    )
+                with u_left:
+                    f_left = st.file_uploader(
+                        "2. Left Angle (Optional)",
+                        type=["jpg", "jpeg", "png"],
+                        key="selfie_left",
+                    )
+                with u_right:
+                    f_right = st.file_uploader(
+                        "3. Right Angle (Optional)",
+                        type=["jpg", "jpeg", "png"],
+                        key="selfie_right",
+                    )
+                return [f for f in (f_front, f_left, f_right) if f is not None]
+
+            with tab_upload:
+                if mode == MODE_CULRAV_25 and os.path.exists(DEMO_SELFIE_PATH):
+                    upload_col, corner_col = st.columns([2.65, 0.95], vertical_alignment="top")
+                    with corner_col:
+                        with st.container(border=True):
+                            st.markdown(
+                                '<div class="ff-demo-pill"><span class="ff-demo-pill-dot"></span>Sample</div>',
+                                unsafe_allow_html=True,
+                            )
+                            st.markdown('<div class="ff-demo-img-marker"></div>', unsafe_allow_html=True)
+                            st.image(DEMO_SELFIE_PATH, width=135)
+                            use_sample_selfie = st.checkbox(
+                                "Try 1-click sample",
+                                value=False,
+                                key="culrav25_use_sample_selfie",
+                                help="Test searching all 2,023 Culrav '25 photos using this pre-loaded stage portrait.",
+                            )
+                    with upload_col:
+                        if use_sample_selfie:
+                            st.info(
+                                "**Sample Stage Portrait active** — click **Find My Photos** below to search across all 2,023 Culrav '25 photos, or uncheck in the corner to upload your own selfie."
+                            )
+                        else:
+                            uploaded_selfies = _render_selfie_uploaders()
+                elif not use_sample_selfie:
+                    uploaded_selfies = _render_selfie_uploaders()
+
+            with tab_camera:
+                st.caption(
+                    "Snap up to **3 angles** (1. Front Face, 2. Left, 3. Right) for maximum stage & side-profile recall. "
+                    "Opened from WhatsApp/Instagram? Tap **⋮ → Open in Chrome / Safari** if the camera stays blank."
+                )
+                cam_angles = ("1. Front Face", "2. Left Angle (Optional)", "3. Right Angle (Optional)")
+                cam_shots: dict[str, bytes] = st.session_state.setdefault("camera_angle_shots", {})
+                cam_gen = int(st.session_state.get("camera_reset_gen", 0))
+
+                cam_slot = st.radio(
+                    "Angle to Capture",
+                    options=list(cam_angles),
+                    horizontal=True,
+                    key="camera_angle_selector",
+                )
+                live_cam_snap = st.camera_input(
+                    f"Snap {cam_slot} right from your phone or webcam",
+                    key=f"camera_input_{cam_slot}_{cam_gen}",
+                )
+                if live_cam_snap is not None:
+                    raw_cam = live_cam_snap.getvalue()
+                    if raw_cam:
+                        cam_shots[cam_slot] = raw_cam
+                        use_sample_selfie = False
+
+                if cam_shots:
+                    slot_cols = st.columns(3)
+                    for idx, angle_lbl in enumerate(cam_angles):
+                        with slot_cols[idx]:
+                            if angle_lbl in cam_shots:
+                                st.image(cam_shots[angle_lbl], caption=f"{angle_lbl} · Ready", width=115)
+                            else:
+                                st.caption(f"{angle_lbl}: Not snapped")
+                    if st.button("Clear Camera Shots", key="clear_camera_shots_btn"):
+                        st.session_state["camera_angle_shots"] = {}
+                        st.session_state["camera_reset_gen"] = cam_gen + 1
+                        st.rerun()
+
+                for idx, angle_lbl in enumerate(cam_angles):
+                    if angle_lbl in cam_shots:
+                        raw_b = cam_shots[angle_lbl]
+                        buf = io.BytesIO(raw_b)
+                        buf.name = f"camera_angle_{idx + 1}.jpg"  # type: ignore[attr-defined]
+                        buf.size = len(raw_b)  # type: ignore[attr-defined]
+                        camera_photos.append(buf)
+                        use_sample_selfie = False
+
+            render_clipboard_paste_bridge()
+
+            with st.expander("Match Sensitivity (Optional)", expanded=False):
+                t_col1, t_col2 = st.columns([2, 1])
+                with t_col1:
+                    preset = st.selectbox(
+                        "Match Mode",
+                        options=list(SENSITIVITY_PRESETS.keys()),
+                        index=1,
+                    )
+                with t_col2:
+                    default_show_boxes = st.toggle("Show Face Boxes", value=True)
+
+                threshold = st.slider(
+                    "Search Flexibility",
+                    min_value=MIN_THRESHOLD,
+                    max_value=MAX_THRESHOLD,
+                    value=SENSITIVITY_PRESETS[preset],
+                    step=0.01,
+                    help="Slide right to catch harder side-angles & dim stage lighting; slide left for stricter matches.",
+                )
+
+            primary_check_file = (camera_photos[0] if camera_photos else None) or (
+                uploaded_selfies[0] if uploaded_selfies else None
+            )
+            if primary_check_file is not None and not use_sample_selfie:
+                try:
+                    file_sig = (
+                        getattr(primary_check_file, "file_id", None),
+                        getattr(primary_check_file, "name", ""),
+                        getattr(primary_check_file, "size", 0),
+                    )
+                    cached_q = st.session_state.get("selfie_quality_cache")
+                    if cached_q and cached_q.get("sig") == file_sig:
+                        q_report = cached_q["report"]
+                    else:
+                        primary_check_file.seek(0)
+                        q_report = assess_selfie_quality(
+                            primary_check_file.read(),
+                            loaded_engine=get_cached_engine(PRIMARY_ENGINE),
+                        )
+                        primary_check_file.seek(0)
+                        st.session_state["selfie_quality_cache"] = {"sig": file_sig, "report": q_report}
+                        track_event(
+                            session_id=session_id,
+                            event_name="selfie_checked",
+                            mode=mode,
+                            is_sample_demo=False,
+                            action_target="passed" if q_report.get("ok") else "failed",
+                            utm_source=utm_source,
+                            device_type=device_type,
+                        )
+                    if not q_report["ok"]:
+                        st.error(q_report["message"])
+                    elif q_report["warnings"]:
+                        st.warning(f"{q_report['message']} " + " ".join(q_report["warnings"]))
+                    else:
+                        st.success(q_report["message"])
+                except Exception:
+                    pass
+
+            search_clicked = st.button("Find My Photos", type="primary", width="stretch")
 
     target_selfie_files: list[Any] = []
     if camera_photos:
