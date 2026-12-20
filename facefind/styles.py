@@ -332,66 +332,133 @@ APPLE_CSS = """
         .ff-step-desc { font-size: 10.8px; }
     }
 
-    /* Keep dropzones clean & invite drag-drop + copy/paste even in compact 3-column layouts */
-    div[data-testid="stFileUploaderDropzoneInstructions"] small {
-        color: #94a3b8 !important;
-        font-size: 0.74rem !important;
+    /* Hide verbose Drag-and-drop / Paste hints — keep uploaders clean & minimal */
+    [data-testid="stFileUploaderDropzoneInstructions"],
+    .ff-paste-btn {
+        display: none !important;
     }
 
-    /* Interactive Drag & Drop + Clipboard Paste Dropzones */
+    /* Compact Archive Ready strip & tight section header */
+    .ff-archive-banner {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 13px;
+        margin-bottom: 8px;
+        border-radius: 12px;
+        background: rgba(16, 185, 129, 0.10);
+        border: 1px solid rgba(52, 211, 153, 0.30);
+        color: #d1fae5;
+        font-size: 0.84rem;
+        line-height: 1.35;
+    }
+    .ff-archive-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+        flex-shrink: 0;
+    }
+    .ff-archive-text b {
+        color: #ecfdf5;
+        font-weight: 700;
+    }
+    .ff-selfie-heading {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 1.08rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin: 2px 0 6px;
+        letter-spacing: -0.015em;
+    }
+
+    /* Single horizontal 3-column row for Front / Left / Right uploaders (even on mobile) */
+    div.st-key-ff_angle_row div[data-testid="stHorizontalBlock"] {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        align-items: start !important;
+    }
+    div.st-key-ff_angle_row div[data-testid="stHorizontalBlock"] > div {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+    div.st-key-ff_angle_row [data-testid="stFileUploader"] label {
+        min-height: 0 !important;
+        margin-bottom: 4px !important;
+    }
+    div.st-key-ff_angle_row [data-testid="stFileUploader"] label p {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        color: #e2e8f0 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
     section[data-testid="stFileUploaderDropzone"],
     div[data-testid="stFileUploaderDropzone"] {
         position: relative !important;
         display: flex !important;
-        flex-wrap: wrap !important;
+        flex-wrap: nowrap !important;
         align-items: center !important;
-        justify-content: space-between !important;
-        gap: 8px !important;
-        padding: 14px 16px !important;
+        justify-content: center !important;
+        padding: 8px 6px !important;
+        min-height: 46px !important;
         border: 1.5px dashed rgba(56, 189, 248, 0.36) !important;
         background: rgba(12, 17, 29, 0.62) !important;
-        border-radius: 16px !important;
-        transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease !important;
+        border-radius: 13px !important;
+        transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease !important;
     }
     section[data-testid="stFileUploaderDropzone"]:hover,
-    div[data-testid="stFileUploaderDropzone"]:hover,
-    section[data-testid="stFileUploaderDropzone"].ff-paste-target,
-    div[data-testid="stFileUploaderDropzone"].ff-paste-target,
-    section[data-testid="stFileUploaderDropzone"].ff-drag-over,
-    div[data-testid="stFileUploaderDropzone"].ff-drag-over {
+    div[data-testid="stFileUploaderDropzone"]:hover {
         border-color: rgba(56, 189, 248, 0.85) !important;
         background: rgba(56, 189, 248, 0.11) !important;
         box-shadow: 0 10px 26px -14px rgba(56, 189, 248, 0.55) !important;
     }
-    section[data-testid="stFileUploaderDropzone"].ff-drag-over,
-    div[data-testid="stFileUploaderDropzone"].ff-drag-over {
-        transform: scale(1.01) !important;
+    div.st-key-ff_angle_row [data-testid="stFileUploaderDropzone"] button {
+        padding: 5px 10px !important;
+        min-height: 32px !important;
+        font-size: 0.78rem !important;
+        white-space: nowrap !important;
+        border-radius: 10px !important;
     }
-    .ff-paste-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        flex-shrink: 0;
-        white-space: nowrap;
-        padding: 6px 12px;
-        border-radius: 999px;
-        background: rgba(56, 189, 248, 0.14);
-        border: 1px solid rgba(125, 211, 252, 0.36);
-        color: #bae6fd;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 0.75rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.18s ease;
+    div.st-key-ff_angle_row [data-testid="stFileUploaderFile"] {
+        padding: 4px 6px !important;
+        gap: 4px !important;
+        min-height: 0 !important;
     }
-    .ff-paste-btn:hover {
-        background: rgba(56, 189, 248, 0.26);
-        border-color: rgba(125, 211, 252, 0.75);
-        color: #ffffff;
+    div.st-key-ff_angle_row [data-testid="stFileUploaderFileData"] {
+        min-width: 0 !important;
     }
-    @media (hover: none) and (pointer: coarse) {
-        .ff-paste-btn {
-            display: none !important;
+    div.st-key-ff_angle_row [data-testid="stFileUploaderFileName"] {
+        font-size: 0.68rem !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+    div.st-key-ff_angle_row [data-testid="stFileUploaderFile"] small {
+        display: none !important;
+    }
+    @media (max-width: 560px) {
+        .ff-archive-banner { padding: 7px 10px; font-size: 0.78rem; margin-bottom: 6px; }
+        .ff-selfie-heading { font-size: 1rem; margin: 0 0 4px; }
+        div.st-key-ff_angle_row div[data-testid="stHorizontalBlock"] {
+            gap: 6px !important;
+        }
+        div.st-key-ff_angle_row [data-testid="stFileUploader"] label p {
+            font-size: 0.71rem !important;
+        }
+        div.st-key-ff_angle_row [data-testid="stFileUploaderDropzone"] {
+            padding: 6px 4px !important;
+            min-height: 42px !important;
+            border-radius: 11px !important;
+        }
+        div.st-key-ff_angle_row [data-testid="stFileUploaderDropzone"] button {
+            padding: 4px 7px !important;
+            min-height: 28px !important;
+            font-size: 0.72rem !important;
         }
     }
 
@@ -858,6 +925,12 @@ APPLE_CSS = """
         border: 1px solid rgba(148, 163, 184, 0.14) !important;
         border-radius: 24px !important;
         backdrop-filter: blur(24px) saturate(160%);
+    }
+    @media (max-width: 720px) {
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            border-radius: 18px !important;
+            padding: 10px 11px !important;
+        }
     }
 
     div[data-testid="stMetric"] {
