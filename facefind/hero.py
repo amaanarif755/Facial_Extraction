@@ -645,10 +645,14 @@ NEURAL_DEEP_DIVE_HTML = """
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = canvas.parentElement.clientWidth;
     h = canvas.parentElement.clientHeight;
+    if (!w || !h) return;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     syncHeight();
+  }
+  if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+    new ResizeObserver(resize).observe(canvas.parentElement);
   }
   window.addEventListener('resize', resize);
   resize();
