@@ -1473,6 +1473,229 @@ APPLE_CSS = """
         color: #7dd3fc;
         margin: 8px 0 2px;
     }
+
+    /* Responsive Matched Photo Grid: 5 cols on desktop, 2 cols on mobile */
+    .ff-gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+        margin: 6px 0 14px;
+    }
+    @media (max-width: 980px) {
+        .ff-gallery-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 680px) {
+        .ff-gallery-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+    }
+    .ff-gallery-card {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        background: rgba(11, 15, 25, 0.88);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        text-align: left;
+        cursor: zoom-in;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .ff-gallery-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(56, 189, 248, 0.56);
+        box-shadow: 0 16px 34px -14px rgba(56, 189, 248, 0.42);
+    }
+    .ff-gallery-media {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        background: #070a12;
+        overflow: hidden;
+    }
+    .ff-gallery-media img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 22%;
+        transition: transform 0.35s ease;
+    }
+    .ff-gallery-card:hover .ff-gallery-media img {
+        transform: scale(1.04);
+    }
+    .ff-gallery-zoom-pill {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(3, 6, 14, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        color: #f8fafc;
+        font-size: 13px;
+        font-weight: 700;
+        backdrop-filter: blur(8px);
+    }
+    .ff-gallery-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 7px 9px;
+        background: rgba(9, 12, 22, 0.94);
+        border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .ff-gallery-title {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 0.72rem;
+        font-weight: 500;
+        color: #cbd5e1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+    }
+    .ff-gallery-score {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: #7dd3fc;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(125, 211, 252, 0.28);
+        border-radius: 999px;
+        padding: 1px 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    /* Fullscreen Photo Lightbox with Bright Close (X) & Safe-Area Support */
+    #ff-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: none;
+        flex-direction: column;
+        background: rgba(3, 4, 10, 0.95);
+        backdrop-filter: blur(18px);
+    }
+    #ff-lightbox.open {
+        display: flex;
+    }
+    .ff-lb-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: max(12px, env(safe-area-inset-top)) 16px 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+        background: rgba(6, 9, 18, 0.85);
+        flex-shrink: 0;
+    }
+    .ff-lb-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+    .ff-lb-caption {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: #f8fafc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .ff-lb-count {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        color: #7dd3fc;
+    }
+    .ff-lb-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 255, 255, 0.65);
+        background: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+        transition: background 0.18s ease, transform 0.18s ease;
+    }
+    .ff-lb-close:hover {
+        background: rgba(255, 255, 255, 0.28);
+        transform: scale(1.06);
+    }
+    .ff-lb-stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 14px max(16px, env(safe-area-inset-bottom));
+    }
+    .ff-lb-img {
+        max-width: 96vw;
+        max-height: calc(100dvh - 108px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 12px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+        user-select: none;
+    }
+    .ff-lb-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(10, 14, 24, 0.78);
+        color: #ffffff;
+        font-size: 24px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        backdrop-filter: blur(10px);
+    }
+    .ff-lb-prev { left: 12px; }
+    .ff-lb-next { right: 12px; }
+    .ff-lb-nav:hover { background: rgba(56, 189, 248, 0.35); }
+
+    /* Fallback visibility fix for Streamlit's own fullscreen frame button */
+    div[data-testid="stFullScreenFrame"] {
+        z-index: 2147483600 !important;
+        background: rgba(3, 4, 10, 0.96) !important;
+    }
+    div[data-testid="stFullScreenFrame"] button {
+        background: rgba(255, 255, 255, 0.18) !important;
+        color: #ffffff !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+        border-radius: 999px !important;
+        z-index: 2147483605 !important;
+    }
 </style>
 
 <div class="aurora-backdrop">
