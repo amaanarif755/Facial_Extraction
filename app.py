@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import gc
 import html
 import io
@@ -40,6 +41,7 @@ from facefind.hero import (
     build_live_pipeline_html,
     render_apple_hero,
     render_culrav_collage,
+    render_lightbox_bridge,
     render_mid_neural_card,
     render_neural_deep_dive,
     render_old_vs_new_section,
@@ -164,6 +166,15 @@ def _render_what_changed_overview() -> None:
         render_mid_neural_card()
 
 
+def _pil_to_jpeg_data_uri(pil_img: Image.Image) -> str:
+    """Encode a PIL RGB image to a compact base64 JPEG data URI for the gallery grid."""
+    buf = io.BytesIO()
+    rgb = pil_img.convert("RGB") if pil_img.mode != "RGB" else pil_img
+    rgb.save(buf, format="JPEG", quality=86, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
+
+
 def _render_photo_grid(
     items: list[dict[str, Any]],
     show_boxes: bool,
@@ -171,8 +182,9 @@ def _render_photo_grid(
     source_shapes: dict[str, tuple[int, int]] | None,
     zoom_face: bool = False,
 ) -> None:
-    cols = st.columns(4)
-    for idx, match in enumerate(items):
+    cards_html: list[str] = []
+    failed_names: list[str] = []
+    for match in items:
         path = match["path"]
         score = match["score_percent"]
         bbox = match.get("bbox")
@@ -181,40 +193,58 @@ def _render_photo_grid(
             path,
             default_folder="Uploaded" if is_mem else "Gallery",
         )
-        with cols[idx % 4]:
-            try:
-                if is_mem:
-                    with Image.open(io.BytesIO(memory_thumbnails[path])) as im:  # type: ignore[index]
-                        pil_img = im.convert("RGB")
-                    src_shape = source_shapes.get(path) if source_shapes else None
-                    caption_folder = folder_name if "/" in path or "\\" in path else "Uploaded"
+        try:
+            if is_mem:
+                with Image.open(io.BytesIO(memory_thumbnails[path])) as im:  # type: ignore[index]
+                    pil_img = im.convert("RGB")
+                src_shape = source_shapes.get(path) if source_shapes else None
+                caption_folder = folder_name if "/" in path or "\\" in path else "Uploaded"
+            else:
+                with Image.open(path) as im:
+                    orig_shape = (im.height, im.width)
+                    pil_img = im.convert("RGB")
+                    pil_img.thumbnail(THUMBNAIL_MAX_SIZE)
+                scale_ref = max(orig_shape)
+                if scale_ref > 1600:
+                    s = 1600.0 / scale_ref
+                    src_shape = (int(orig_shape[0] * s), int(orig_shape[1] * s))
                 else:
-                    with Image.open(path) as im:
-                        orig_shape = (im.height, im.width)
-                        pil_img = im.convert("RGB")
-                        pil_img.thumbnail(THUMBNAIL_MAX_SIZE)
-                    scale_ref = max(orig_shape)
-                    if scale_ref > 1600:
-                        s = 1600.0 / scale_ref
-                        src_shape = (int(orig_shape[0] * s), int(orig_shape[1] * s))
-                    else:
-                        src_shape = orig_shape
-                    caption_folder = folder_name
+                    src_shape = orig_shape
+                caption_folder = folder_name
 
-                if zoom_face and bbox is not None:
-                    pil_img = crop_face_preview(pil_img, bbox, source_shape=src_shape)
-                elif show_boxes and bbox is not None:
-                    pil_img = draw_face_box_overlay(
-                        pil_img,
-                        bbox,
-                        score_percent=score,
-                        source_shape=src_shape,
-                    )
+            if zoom_face and bbox is not None:
+                pil_img = crop_face_preview(pil_img, bbox, source_shape=src_shape)
+            elif show_boxes and bbox is not None:
+                pil_img = draw_face_box_overlay(
+                    pil_img,
+                    bbox,
+                    score_percent=score,
+                    source_shape=src_shape,
+                )
 
-                st.image(pil_img, width="stretch")
-                st.caption(f"{caption_folder} / {file_name} · {score}% match")
-            except Exception:
-                st.warning(f"Could not preview `{file_name}`.")
+            data_uri = _pil_to_jpeg_data_uri(pil_img)
+            cap_text = html.escape(f"{caption_folder} / {file_name}")
+            score_text = html.escape(f"{score}%")
+            cards_html.append(
+                f'<button type="button" class="ff-gallery-card" '
+                f'data-ff-caption="{cap_text}" data-ff-score="{score_text} match">'
+                f'<div class="ff-gallery-media">'
+                f'<img src="{data_uri}" alt="{cap_text}" loading="lazy" />'
+                f'<span class="ff-gallery-zoom-pill" aria-hidden="true">&#x2922;</span>'
+                f'</div>'
+                f'<div class="ff-gallery-meta">'
+                f'<span class="ff-gallery-title">{cap_text}</span>'
+                f'<span class="ff-gallery-score">{score_text}</span>'
+                f'</div>'
+                f'</button>'
+            )
+        except Exception:
+            failed_names.append(file_name)
+
+    if cards_html:
+        st.markdown(f'<div class="ff-gallery-grid">{"".join(cards_html)}</div>', unsafe_allow_html=True)
+    for bad in failed_names:
+        st.warning(f"Could not preview `{bad}`.")
 
 
 def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> None:
@@ -305,8 +335,8 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         extra_high: list[dict[str, Any]] = []
         if renderable_high:
             st.markdown("#### Best Matches")
-            top_preview = renderable_high[:8]
-            extra_high = renderable_high[8:]
+            top_preview = renderable_high[:10]
+            extra_high = renderable_high[10:]
             _render_photo_grid(
                 top_preview,
                 show_boxes_inline,
@@ -320,7 +350,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                 st.markdown('<div class="ff-more-matches-marker"></div>', unsafe_allow_html=True)
                 if extra_high:
                     with st.expander(
-                        f"View {len(extra_high)} More Best Matches ({len(renderable_high)} total found)",
+                        f"See More ({len(extra_high)} more Best Matches · {len(renderable_high)} total)",
                         expanded=False,
                     ):
                         _render_photo_grid(
@@ -343,6 +373,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                             source_shapes,
                             zoom_face=zoom_face_inline,
                         )
+        render_lightbox_bridge()
     else:
         st.info(
             "**Where to grab your HD photos:** Copy any file name below to jump straight to the full-resolution photo in the drive."

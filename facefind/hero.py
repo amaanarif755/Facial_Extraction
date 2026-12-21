@@ -1258,3 +1258,176 @@ def render_clipboard_paste_bridge() -> None:
     import streamlit as st
 
     st.html(CLIPBOARD_PASTE_BRIDGE_HTML, unsafe_allow_javascript=True)
+
+
+LIGHTBOX_BRIDGE_HTML = """
+<div class="ff-lightbox-hook" style="display:none;height:0;overflow:hidden;"></div>
+<script>
+(function () {
+  try {
+    const win = window;
+    const doc = document;
+    if (!doc || !doc.body) return;
+
+    function ensureModal() {
+      let modal = doc.getElementById("ff-lightbox");
+      if (modal) return modal;
+
+      modal = doc.createElement("div");
+      modal.id = "ff-lightbox";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-label", "Photo preview");
+      modal.innerHTML =
+        '<div class="ff-lb-top">' +
+          '<div class="ff-lb-info">' +
+            '<div class="ff-lb-caption" id="ff-lb-caption"></div>' +
+            '<div class="ff-lb-count" id="ff-lb-count"></div>' +
+          "</div>" +
+          '<button type="button" class="ff-lb-close" id="ff-lb-close" aria-label="Close zoomed photo">&#10005;</button>' +
+        "</div>" +
+        '<div class="ff-lb-stage" id="ff-lb-stage">' +
+          '<button type="button" class="ff-lb-nav ff-lb-prev" id="ff-lb-prev" aria-label="Previous photo">&#8249;</button>' +
+          '<img class="ff-lb-img" id="ff-lb-img" src="" alt="Matched photo" />' +
+          '<button type="button" class="ff-lb-nav ff-lb-next" id="ff-lb-next" aria-label="Next photo">&#8250;</button>' +
+        "</div>";
+      doc.body.appendChild(modal);
+
+      const closeBtn = modal.querySelector("#ff-lb-close");
+      const stageEl = modal.querySelector("#ff-lb-stage");
+      const prevBtn = modal.querySelector("#ff-lb-prev");
+      const nextBtn = modal.querySelector("#ff-lb-next");
+
+      function closeModal() {
+        modal.classList.remove("open");
+        doc.body.style.overflow = "";
+      }
+
+      function showAt(idx) {
+        const cards = win.__ffLightboxCards || [];
+        if (!cards.length) return;
+        const safeIdx = ((idx % cards.length) + cards.length) % cards.length;
+        win.__ffLightboxIdx = safeIdx;
+        const card = cards[safeIdx];
+        const imgEl = card.querySelector("img");
+        const lbImg = modal.querySelector("#ff-lb-img");
+        const lbCap = modal.querySelector("#ff-lb-caption");
+        const lbCnt = modal.querySelector("#ff-lb-count");
+        if (lbImg && imgEl) {
+          lbImg.src = imgEl.getAttribute("src") || "";
+          lbImg.alt = card.getAttribute("data-ff-caption") || "Matched photo";
+        }
+        if (lbCap) {
+          lbCap.textContent = card.getAttribute("data-ff-caption") || "";
+        }
+        if (lbCnt) {
+          const score = card.getAttribute("data-ff-score") || "";
+          lbCnt.textContent = (score ? score + " · " : "") + (safeIdx + 1) + " / " + cards.length;
+        }
+        const multi = cards.length > 1;
+        if (prevBtn) prevBtn.style.display = multi ? "inline-flex" : "none";
+        if (nextBtn) nextBtn.style.display = multi ? "inline-flex" : "none";
+      }
+
+      win.__ffOpenLightboxAt = function (cards, idx) {
+        win.__ffLightboxCards = cards;
+        showAt(idx);
+        modal.classList.add("open");
+        doc.body.style.overflow = "hidden";
+      };
+      win.__ffCloseLightbox = closeModal;
+      win.__ffShowLightboxAt = showAt;
+
+      if (closeBtn) {
+        closeBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          closeModal();
+        });
+      }
+      if (stageEl) {
+        stageEl.addEventListener("click", (ev) => {
+          if (ev.target === stageEl) {
+            closeModal();
+          }
+        });
+      }
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) {
+          closeModal();
+        }
+      });
+      if (prevBtn) {
+        prevBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          showAt((win.__ffLightboxIdx || 0) - 1);
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          showAt((win.__ffLightboxIdx || 0) + 1);
+        });
+      }
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+      modal.addEventListener("touchstart", (ev) => {
+        if (ev.touches && ev.touches.length === 1) {
+          touchStartX = ev.touches[0].clientX;
+          touchStartY = ev.touches[0].clientY;
+        }
+      }, { passive: true });
+      modal.addEventListener("touchend", (ev) => {
+        if (!ev.changedTouches || ev.changedTouches.length !== 1) return;
+        const dx = ev.changedTouches[0].clientX - touchStartX;
+        const dy = ev.changedTouches[0].clientY - touchStartY;
+        if (dy > 70 && Math.abs(dy) > Math.abs(dx)) {
+          closeModal();
+        } else if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
+          showAt((win.__ffLightboxIdx || 0) + (dx < 0 ? 1 : -1));
+        }
+      }, { passive: true });
+
+      return modal;
+    }
+
+    ensureModal();
+
+    if (!win.__ffLightboxBound) {
+      win.__ffLightboxBound = true;
+      doc.addEventListener("click", (ev) => {
+        const card = ev.target && ev.target.closest ? ev.target.closest(".ff-gallery-card") : null;
+        if (!card) return;
+        ev.preventDefault();
+        const modal = ensureModal();
+        const allCards = Array.from(doc.querySelectorAll(".ff-gallery-card"));
+        const idx = Math.max(0, allCards.indexOf(card));
+        if (modal && typeof win.__ffOpenLightboxAt === "function") {
+          win.__ffOpenLightboxAt(allCards, idx);
+        }
+      });
+
+      doc.addEventListener("keydown", (ev) => {
+        const modal = doc.getElementById("ff-lightbox");
+        if (!modal || !modal.classList.contains("open")) return;
+        if (ev.key === "Escape") {
+          win.__ffCloseLightbox && win.__ffCloseLightbox();
+        } else if (ev.key === "ArrowLeft") {
+          win.__ffShowLightboxAt && win.__ffShowLightboxAt((win.__ffLightboxIdx || 0) - 1);
+        } else if (ev.key === "ArrowRight") {
+          win.__ffShowLightboxAt && win.__ffShowLightboxAt((win.__ffLightboxIdx || 0) + 1);
+        }
+      });
+    }
+  } catch (_) {}
+})();
+</script>
+"""
+
+
+def render_lightbox_bridge() -> None:
+    """Attach an interactive fullscreen lightbox with bright X close & swipe navigation."""
+    import streamlit as st
+
+    st.html(LIGHTBOX_BRIDGE_HTML, unsafe_allow_javascript=True)
