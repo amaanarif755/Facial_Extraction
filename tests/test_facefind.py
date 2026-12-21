@@ -896,6 +896,9 @@ def test_live_proof_pill_html_desktop_and_mobile():
 
 
 def test_top10_see_more_lowlight_and_lightbox():
+    import io
+
+    from PIL import Image
     from streamlit.testing.v1 import AppTest
 
     from facefind.hero import LIGHTBOX_BRIDGE_HTML
@@ -939,7 +942,7 @@ def test_top10_see_more_lowlight_and_lightbox():
     }
     at_a.run()
     assert not at_a.exception
-    grid_mds_a = [m.value for m in at_a.markdown if "ff-gallery-grid" in m.value]
+    grid_mds_a = [m.value for m in at_a.markdown if m.value.startswith('<div class="ff-gallery-grid">')]
     assert len(grid_mds_a) == 3
     assert grid_mds_a[0].count('class="ff-gallery-card"') == 10
     assert grid_mds_a[1].count('class="ff-gallery-card"') == 4
@@ -963,7 +966,7 @@ def test_top10_see_more_lowlight_and_lightbox():
     }
     at_b.run()
     assert not at_b.exception
-    grid_mds_b = [m.value for m in at_b.markdown if "ff-gallery-grid" in m.value]
+    grid_mds_b = [m.value for m in at_b.markdown if m.value.startswith('<div class="ff-gallery-grid">')]
     assert len(grid_mds_b) == 2
     assert grid_mds_b[0].count('class="ff-gallery-card"') == 4
     assert grid_mds_b[1].count('class="ff-gallery-card"') == 5
