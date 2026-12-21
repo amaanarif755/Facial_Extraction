@@ -950,7 +950,7 @@ def test_top10_see_more_lowlight_and_lightbox():
     exp_labels_a = [e.label for e in at_a.expander]
     assert any("See More (4 more Best Matches · 14 total)" in lbl for lbl in exp_labels_a)
     assert any("More Possible Matches (3 Low-Light & Side Angles)" in lbl for lbl in exp_labels_a)
-    assert any("ff-lightbox-hook" in str(h.value) for h in at_a.get("html"))
+    assert any("ff-lightbox-hook" in str(h) for h in at_a.get("html"))
 
     # Case B: only 4 Best Matches + 5 Possible -> strictly 4 upfront (no padding), no See More, 5 in Low-Light
     matches_b, thumbs_b = _make_matches(4, 5)
