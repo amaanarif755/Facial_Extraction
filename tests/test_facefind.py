@@ -893,3 +893,80 @@ def test_live_proof_pill_html_desktop_and_mobile():
     assert "ff-proof-chip" in mobile_html
     assert "6 Reviews" in mobile_html and "61.8 ms" in mobile_html
     assert not any(ln.startswith("    ") for ln in mobile_html.splitlines())
+
+
+def test_top10_see_more_lowlight_and_lightbox():
+    from streamlit.testing.v1 import AppTest
+
+    from facefind.hero import LIGHTBOX_BRIDGE_HTML
+    from facefind.styles import APPLE_CSS
+
+    assert "ff-lightbox" in LIGHTBOX_BRIDGE_HTML
+    assert "ff-lb-close" in LIGHTBOX_BRIDGE_HTML
+    assert "ff-gallery-card" in LIGHTBOX_BRIDGE_HTML
+    assert "Escape" in LIGHTBOX_BRIDGE_HTML
+    assert "repeat(5, minmax(0, 1fr))" in APPLE_CSS
+    assert "repeat(2, minmax(0, 1fr))" in APPLE_CSS
+
+    buf = io.BytesIO()
+    Image.new("RGB", (120, 90), color=(40, 110, 180)).save(buf, format="JPEG")
+    thumb_bytes = buf.getvalue()
+
+    def _make_matches(n_high: int, n_low: int):
+        items = []
+        thumbs = {}
+        for i in range(n_high):
+            p = f"Desi Sync/best_{i:02d}.jpg"
+            items.append({"path": p, "distance": 0.25 + i * 0.005, "score_percent": round(90.0 - i, 1), "bbox": [10, 10, 60, 60]})
+            thumbs[p] = thumb_bytes
+        for j in range(n_low):
+            p = f"Nukkad/low_{j:02d}.jpg"
+            items.append({"path": p, "distance": 0.62 + j * 0.005, "score_percent": round(65.0 - j, 1), "bbox": [10, 10, 60, 60]})
+            thumbs[p] = thumb_bytes
+        return items, thumbs
+
+    # Case A: 14 Best Matches + 3 Possible -> 10 in top grid, 4 in See More, 3 in More Possible Matches
+    matches_a, thumbs_a = _make_matches(14, 3)
+    at_a = AppTest.from_file("app.py", default_timeout=60)
+    at_a.session_state["last_results"] = {
+        "search_id": "test_a",
+        "mode": "Culrav '25",
+        "is_sample_demo": False,
+        "matches": matches_a,
+        "threshold": 0.66,
+        "memory_thumbnails": thumbs_a,
+        "pipeline_stats": {"search_ms": 12.0},
+    }
+    at_a.run()
+    assert not at_a.exception
+    grid_mds_a = [m.value for m in at_a.markdown if "ff-gallery-grid" in m.value]
+    assert len(grid_mds_a) == 3
+    assert grid_mds_a[0].count('class="ff-gallery-card"') == 10
+    assert grid_mds_a[1].count('class="ff-gallery-card"') == 4
+    assert grid_mds_a[2].count('class="ff-gallery-card"') == 3
+    exp_labels_a = [e.label for e in at_a.expander]
+    assert any("See More (4 more Best Matches · 14 total)" in lbl for lbl in exp_labels_a)
+    assert any("More Possible Matches (3 Low-Light & Side Angles)" in lbl for lbl in exp_labels_a)
+    assert any("ff-lightbox-hook" in str(h.value) for h in at_a.get("html"))
+
+    # Case B: only 4 Best Matches + 5 Possible -> strictly 4 upfront (no padding), no See More, 5 in Low-Light
+    matches_b, thumbs_b = _make_matches(4, 5)
+    at_b = AppTest.from_file("app.py", default_timeout=60)
+    at_b.session_state["last_results"] = {
+        "search_id": "test_b",
+        "mode": "Culrav '25",
+        "is_sample_demo": False,
+        "matches": matches_b,
+        "threshold": 0.66,
+        "memory_thumbnails": thumbs_b,
+        "pipeline_stats": {"search_ms": 9.0},
+    }
+    at_b.run()
+    assert not at_b.exception
+    grid_mds_b = [m.value for m in at_b.markdown if "ff-gallery-grid" in m.value]
+    assert len(grid_mds_b) == 2
+    assert grid_mds_b[0].count('class="ff-gallery-card"') == 4
+    assert grid_mds_b[1].count('class="ff-gallery-card"') == 5
+    exp_labels_b = [e.label for e in at_b.expander]
+    assert not any("See More" in lbl for lbl in exp_labels_b)
+    assert any("More Possible Matches (5 Low-Light & Side Angles)" in lbl for lbl in exp_labels_b)
