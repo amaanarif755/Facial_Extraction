@@ -336,6 +336,10 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         unsafe_allow_html=True,
     )
 
+    submitted_ids = st.session_state.get("submitted_feedback_ids") or {}
+    review_done = search_id in submitted_ids
+    locked_extra_count = 0
+
     if renderable:
         renderable_high = [m for m in high_conf if m in renderable]
         renderable_possible = [m for m in possible if m in renderable]
@@ -353,13 +357,32 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
                 zoom_face=zoom_face_inline,
             )
 
-        if extra_high or renderable_possible:
+        hidden_sections_unlocked = review_done or (len(renderable_high) == 0)
+        if not hidden_sections_unlocked and (extra_high or renderable_possible):
+            locked_extra_count = len(extra_high) + len(renderable_possible)
+            parts: list[str] = []
+            if extra_high:
+                parts.append(f"{len(extra_high)} more Best Matches")
+            if renderable_possible:
+                parts.append(f"{len(renderable_possible)} Low-Light &amp; Side Angles")
+            summary_txt = " · ".join(parts)
+            st.markdown(
+                f'<div class="ff-unlock-gate">'
+                f'<div>'
+                f'<div class="ff-unlock-title">See {locked_extra_count} More Photo(s) ({summary_txt})</div>'
+                f'<div class="ff-unlock-sub">Give a quick star rating &amp; review below first to unlock all remaining photos.</div>'
+                f'</div>'
+                f'<span class="ff-unlock-pill">RATE BELOW TO UNLOCK</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+        elif extra_high or renderable_possible:
             with st.container():
                 st.markdown('<div class="ff-more-matches-marker"></div>', unsafe_allow_html=True)
                 if extra_high:
                     with st.expander(
                         f"See More ({len(extra_high)} more Best Matches · {len(renderable_high)} total)",
-                        expanded=False,
+                        expanded=bool(review_done and extra_high),
                     ):
                         _render_photo_grid(
                             extra_high,
@@ -483,6 +506,7 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
         device_type=str(st.session_state.get("ff_device_type", "unknown")),
         folder_options=folder_map,
         zero_match=False,
+        locked_extra_count=locked_extra_count,
     )
 
     if renderable:
