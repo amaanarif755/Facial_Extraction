@@ -1696,6 +1696,43 @@ APPLE_CSS = """
         border-radius: 999px !important;
         z-index: 2147483605 !important;
     }
+
+    .ff-unlock-gate {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 10px 0 12px;
+        padding: 13px 16px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.13), rgba(99, 102, 241, 0.12));
+        border: 1.5px solid rgba(56, 189, 248, 0.45);
+        box-shadow: 0 10px 26px -14px rgba(56, 189, 248, 0.48);
+    }
+    .ff-unlock-title {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.96rem;
+        font-weight: 700;
+        color: #f0f9ff;
+    }
+    .ff-unlock-sub {
+        font-size: 0.82rem;
+        color: #cbd5e1;
+        margin-top: 2px;
+    }
+    .ff-unlock-pill {
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.18);
+        border: 1px solid rgba(125, 211, 252, 0.45);
+        color: #bae6fd;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+    }
 </style>
 
 <div class="aurora-backdrop">

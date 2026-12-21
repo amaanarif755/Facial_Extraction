@@ -36,6 +36,7 @@ from facefind.config import (
 from facefind.hero import build_live_pipeline_html, render_neural_deep_dive
 
 MISS_REASONS = (
+    "Wrong person / look-alike matched",
     "Side angle / stage drama",
     "Dark / colored lighting",
     "Crowd / far away",
@@ -43,9 +44,9 @@ MISS_REASONS = (
 )
 EDITION_OPTIONS = ("All Real Traffic", "Culrav '26", "Culrav '25", "Live Search")
 VERDICT_LABEL_TO_CODE = {
-    "Found All": "nailed_it",
-    "Missed Some": "missed_few",
-    "No Match": "missed_all",
+    "Found My Photos": "nailed_it",
+    "Mixed in Someone Else": "missed_few",
+    "Didn't Find Me": "missed_all",
 }
 RATING_LABELS = ("5 ★", "4 ★", "3 ★", "2 ★", "1 ★")
 
@@ -262,6 +263,7 @@ def render_post_results_feedback(
     device_type: str,
     folder_options: list[str],
     zero_match: bool,
+    locked_extra_count: int = 0,
 ) -> None:
     """Render enlarged gallery-scale cat review card + full-width share strip cleanly."""
     share_url = get_config_value("PUBLIC_APP_URL", DEFAULT_PUBLIC_APP_URL).rstrip("/") + "/?src=student_share"
@@ -313,16 +315,15 @@ def render_post_results_feedback(
                         unsafe_allow_html=True,
                     )
             with form_col:
-                prompt_title = (
-                    "Missed your photos? Tell us what happened."
-                    if zero_match
-                    else "Got your photos? Drop a quick review."
-                )
-                prompt_sub = (
-                    "A 5-second note tells us which stage lights or angles to tune next."
-                    if zero_match
-                    else "Your quick rating & 1-line note directly helps us tune FaceFind for Culrav '26."
-                )
+                if zero_match:
+                    prompt_title = "Didn't spot yourself? Tell us what happened."
+                    prompt_sub = "A 5-second note tells us which stage lights or angles to tune next."
+                elif locked_extra_count > 0:
+                    prompt_title = f"Unlock {locked_extra_count} more photo(s) — rate your Top 10!"
+                    prompt_sub = "Give a quick star rating below to unlock See More & Low-Light / Side-Angle matches."
+                else:
+                    prompt_title = "Got your photos? Drop a quick review."
+                    prompt_sub = "Your quick rating & 1-line note directly helps us tune FaceFind for Culrav '26."
                 st.markdown(
                     _compact_html(
                         f"""
@@ -337,13 +338,13 @@ def render_post_results_feedback(
 
                 default_verdict_idx = 2 if zero_match else 0
                 chosen_label = st.radio(
-                    "How did the search do?",
+                    "How did these results do?",
                     options=list(VERDICT_LABEL_TO_CODE.keys()),
                     index=default_verdict_idx,
                     horizontal=True,
                     key=f"fb_verdict_radio_{search_id}",
                 )
-                verdict_code = VERDICT_LABEL_TO_CODE.get(chosen_label or "Found All", "nailed_it")
+                verdict_code = VERDICT_LABEL_TO_CODE.get(chosen_label or "Found My Photos", "nailed_it")
 
                 reason_tag: str | None = None
                 event_folder: str | None = None
@@ -351,7 +352,7 @@ def render_post_results_feedback(
                     r1, r2 = st.columns(2)
                     with r1:
                         picked_reason = st.selectbox(
-                            "What was tricky? (Optional)",
+                            "What happened? (Optional)",
                             options=["(Skip)"] + list(MISS_REASONS),
                             key=f"fb_reason_{search_id}",
                         )
@@ -366,37 +367,45 @@ def render_post_results_feedback(
                         event_folder = None if picked_folder == "(Any / Not sure)" else picked_folder
 
                 rating_pick = st.radio(
-                    "Quick Rating (Optional)",
-                    options=["Skip"] + list(RATING_LABELS),
-                    index=0,
+                    "Rate Your Results *",
+                    options=list(RATING_LABELS),
+                    index=None,
                     horizontal=True,
                     key=f"fb_rating_radio_{search_id}",
                 )
-                rating_val = None if (not rating_pick or rating_pick == "Skip") else int(rating_pick.split()[0])
 
                 review_text = st.text_area(
                     f"One quick line (Optional, max {MAX_REVIEW_CHARS} chars)",
                     max_chars=MAX_REVIEW_CHARS,
                     height=84,
-                    placeholder="e.g., Caught my Natyamanch stage photos in 2 seconds!",
+                    placeholder="e.g., Found my Natyamanch photos cleanly (or had a look-alike in frame 4)",
                     key=f"fb_text_{search_id}",
                 )
 
-                if st.button("Submit Review", type="primary", key=f"fb_submit_{search_id}", width="stretch"):
-                    _, msg = submit_feedback(
-                        session_id=session_id,
-                        search_id=search_id,
-                        mode=mode,
-                        verdict=verdict_code,
-                        reason_tag=reason_tag,
-                        event_folder=event_folder,
-                        rating=rating_val,
-                        review_text=review_text,
-                        utm_source=utm_source,
-                        device_type=device_type,
-                    )
-                    submitted_ids[search_id] = msg
-                    st.rerun()
+                submit_label = (
+                    f"Submit Rating & Unlock {locked_extra_count} More Photos"
+                    if locked_extra_count > 0
+                    else "Submit Review"
+                )
+                if st.button(submit_label, type="primary", key=f"fb_submit_{search_id}", width="stretch"):
+                    if rating_pick is None:
+                        st.warning("Please pick a star rating (1–5 ★) before submitting.")
+                    else:
+                        rating_val = int(rating_pick.split()[0])
+                        _, msg = submit_feedback(
+                            session_id=session_id,
+                            search_id=search_id,
+                            mode=mode,
+                            verdict=verdict_code,
+                            reason_tag=reason_tag,
+                            event_folder=event_folder,
+                            rating=rating_val,
+                            review_text=review_text,
+                            utm_source=utm_source,
+                            device_type=device_type,
+                        )
+                        submitted_ids[search_id] = msg
+                        st.rerun()
 
     with st.container(border=True):
         s_txt, s_url, s_btn = st.columns([1.15, 1.55, 0.95], vertical_alignment="center")
