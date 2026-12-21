@@ -799,9 +799,9 @@ def test_review_cat_mascot_asset_loads():
     ty_uri = _get_thankyou_cat_data_uri()
     assert ty_uri.startswith("data:image/png;base64,")
     assert VERDICT_LABEL_TO_CODE == {
-        "Found All": "nailed_it",
-        "Missed Some": "missed_few",
-        "No Match": "missed_all",
+        "Found My Photos": "nailed_it",
+        "Mixed in Someone Else": "missed_few",
+        "Didn't Find Me": "missed_all",
     }
 
 
@@ -928,7 +928,8 @@ def test_top10_see_more_lowlight_and_lightbox():
             thumbs[p] = thumb_bytes
         return items, thumbs
 
-    # Case A: 14 Best Matches + 3 Possible -> 10 in top grid, 4 in See More, 3 in More Possible Matches
+    # Case A: 14 Best Matches + 3 Possible
+    # 1) Before submitting review: strictly Top 10 visible + unlock banner (remaining 7 gated)
     matches_a, thumbs_a = _make_matches(14, 3)
     at_a = AppTest.from_file("app.py", default_timeout=60)
     at_a.session_state["last_results"] = {
@@ -942,19 +943,37 @@ def test_top10_see_more_lowlight_and_lightbox():
     }
     at_a.run()
     assert not at_a.exception
-    grid_mds_a = [m.value for m in at_a.markdown if m.value.startswith('<div class="ff-gallery-grid">')]
-    assert len(grid_mds_a) == 3
-    assert grid_mds_a[0].count('class="ff-gallery-card"') == 10
-    assert grid_mds_a[1].count('class="ff-gallery-card"') == 4
-    assert grid_mds_a[2].count('class="ff-gallery-card"') == 3
+    grid_mds_locked = [m.value for m in at_a.markdown if m.value.startswith('<div class="ff-gallery-grid">')]
+    assert len(grid_mds_locked) == 1
+    assert grid_mds_locked[0].count('class="ff-gallery-card"') == 10
+    assert any("ff-unlock-gate" in m.value and "See 7 More Photo(s)" in m.value for m in at_a.markdown)
+    assert any("ff-lightbox-hook" in str(h.proto) for h in at_a.get("html"))
+
+    # 2) Mandatory star rating: clicking submit without picking a rating warns & keeps locked
+    sub_btn = [b for b in at_a.button if b.key == "fb_submit_test_a"][0]
+    at_a = sub_btn.click().run()
+    assert any("star rating" in w.value.lower() for w in at_a.warning)
+    assert len([m.value for m in at_a.markdown if m.value.startswith('<div class="ff-gallery-grid">')]) == 1
+
+    # 3) Pick a star rating ("5 ★") and submit -> unlocks See More (4) & More Possible Matches (3)
+    rating_radio = [r for r in at_a.radio if r.key == "fb_rating_radio_test_a"][0]
+    at_a = rating_radio.set_value("5 ★").run()
+    sub_btn2 = [b for b in at_a.button if b.key == "fb_submit_test_a"][0]
+    at_a = sub_btn2.click().run()
+    assert not at_a.exception
+    grid_mds_unlocked = [m.value for m in at_a.markdown if m.value.startswith('<div class="ff-gallery-grid">')]
+    assert len(grid_mds_unlocked) == 3
+    assert grid_mds_unlocked[0].count('class="ff-gallery-card"') == 10
+    assert grid_mds_unlocked[1].count('class="ff-gallery-card"') == 4
+    assert grid_mds_unlocked[2].count('class="ff-gallery-card"') == 3
     exp_labels_a = [e.label for e in at_a.expander]
     assert any("See More (4 more Best Matches · 14 total)" in lbl for lbl in exp_labels_a)
     assert any("More Possible Matches (3 Low-Light & Side Angles)" in lbl for lbl in exp_labels_a)
-    assert any("ff-lightbox-hook" in str(h.proto) for h in at_a.get("html"))
 
-    # Case B: only 4 Best Matches + 5 Possible -> strictly 4 upfront (no padding), no See More, 5 in Low-Light
+    # Case B: only 4 Best Matches + 5 Possible -> strictly 4 upfront (no padding), no See More, 5 in Low-Light once unlocked
     matches_b, thumbs_b = _make_matches(4, 5)
     at_b = AppTest.from_file("app.py", default_timeout=60)
+    at_b.session_state["submitted_feedback_ids"] = {"test_b": "Saved"}
     at_b.session_state["last_results"] = {
         "search_id": "test_b",
         "mode": "Culrav '25",
