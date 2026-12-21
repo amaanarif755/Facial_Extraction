@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import gc
 import html
+import importlib
 import io
 import os
 import time
@@ -14,6 +15,13 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 from PIL import Image
+
+import facefind.hero as _hero_mod
+import facefind.styles as _styles_mod
+
+if not hasattr(_hero_mod, "render_lightbox_bridge"):
+    importlib.reload(_styles_mod)
+    importlib.reload(_hero_mod)
 
 from facefind.analytics import (
     build_drive_click_tracker_html,
