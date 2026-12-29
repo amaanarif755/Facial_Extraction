@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import streamlit as st
-from PIL import Image
+from PIL import Image, ImageOps
 
 import facefind.hero as _hero_mod
 import facefind.styles as _styles_mod
@@ -183,6 +183,47 @@ def _pil_to_jpeg_data_uri(pil_img: Image.Image) -> str:
     return f"data:image/jpeg;base64,{b64}"
 
 
+def _build_selfie_preview_strip_html(slots: list[tuple[str, Any]]) -> str:
+    """Render a compact 3-slot visual confirmation strip for uploaded Front/Left/Right selfies."""
+    cards: list[str] = []
+    for label, uploaded in slots:
+        safe_lbl = html.escape(label)
+        if uploaded is None:
+            cards.append(
+                f'<div class="ff-selfie-chip empty">'
+                f'<span class="ff-selfie-placeholder">+</span>'
+                f'<div class="ff-selfie-meta">'
+                f'<span class="ff-selfie-slot">{safe_lbl}</span>'
+                f'<span class="ff-selfie-state">Optional</span>'
+                f"</div></div>"
+            )
+            continue
+
+        thumb_html = '<span class="ff-selfie-placeholder">&#10003;</span>'
+        try:
+            uploaded.seek(0)
+            raw = uploaded.read()
+            uploaded.seek(0)
+            if raw:
+                with Image.open(io.BytesIO(raw)) as im:
+                    im = ImageOps.exif_transpose(im).convert("RGB")
+                    im.thumbnail((96, 96))
+                    uri = _pil_to_jpeg_data_uri(im)
+                    thumb_html = f'<img class="ff-selfie-thumb" src="{uri}" alt="{safe_lbl}" />'
+        except Exception:
+            pass
+
+        cards.append(
+            f'<div class="ff-selfie-chip">'
+            f"{thumb_html}"
+            f'<div class="ff-selfie-meta">'
+            f'<span class="ff-selfie-slot">{safe_lbl}</span>'
+            f'<span class="ff-selfie-state">Ready &#10003;</span>'
+            f"</div></div>"
+        )
+    return f'<div class="ff-selfie-strip">{"".join(cards)}</div>'
+
+
 def _render_photo_grid(
     items: list[dict[str, Any]],
     show_boxes: bool,
@@ -270,31 +311,31 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
             folder_map.append(folder)
 
     search_id = str(payload.get("search_id", "default"))
-    ctrl1, ctrl2, ctrl3 = st.columns([2, 1, 1])
-    with ctrl1:
-        selected_folders = (
-            st.multiselect(
-                "Filter by Event Folder",
-                options=folder_map,
-                default=folder_map,
-                key=f"event_folder_filter_{search_id}",
+    selected_folders = (
+        st.multiselect(
+            "Filter by Event Folder",
+            options=folder_map,
+            default=folder_map,
+            key=f"event_folder_filter_{search_id}",
+        )
+        if len(folder_map) > 1
+        else folder_map
+    )
+    with st.container(key="ff_toggle_row"):
+        ctrl2, ctrl3 = st.columns(2)
+        with ctrl2:
+            show_boxes_inline = st.toggle(
+                "Show Face Boxes",
+                value=show_boxes,
+                key="show_boxes_inline",
             )
-            if len(folder_map) > 1
-            else folder_map
-        )
-    with ctrl2:
-        show_boxes_inline = st.toggle(
-            "Show Face Boxes",
-            value=show_boxes,
-            key="show_boxes_inline",
-        )
-    with ctrl3:
-        zoom_face_inline = st.toggle(
-            "Zoom to Face",
-            value=False,
-            key="zoom_face_inline",
-            help="Crop tightly to the detected face so you can verify crowd shots cleanly on mobile.",
-        )
+        with ctrl3:
+            zoom_face_inline = st.toggle(
+                "Zoom to Face",
+                value=False,
+                key="zoom_face_inline",
+                help="Crop tightly to the detected face so you can verify crowd shots cleanly on mobile.",
+            )
 
     filtered = [
         m
@@ -440,63 +481,64 @@ def _render_results(payload: dict[str, Any], top_n: int, show_boxes: bool) -> No
 
     active_mode_str = str(payload.get("mode") or "")
     drive_url = get_drive_url_for_mode(active_mode_str)
-    dl_cols = st.columns(3 if drive_url else 2)
-    with dl_cols[0]:
-        csv_buf = io.StringIO()
-        df.to_csv(csv_buf, index=False)
-        if st.download_button(
-            label="Photo List (.csv)",
-            data=csv_buf.getvalue(),
-            file_name="facefind_matches.csv",
-            mime="text/csv",
-            width="stretch",
-        ):
-            track_event(
-                session_id=str(st.session_state.get("ff_session_id", "")),
-                search_id=search_id,
-                event_name="value_action",
-                mode=active_mode_str,
-                is_sample_demo=bool(payload.get("is_sample_demo", False)),
-                action_target="csv",
-                utm_source=st.session_state.get("ff_utm_source"),
-                device_type=str(st.session_state.get("ff_device_type", "unknown")),
-            )
-    with dl_cols[1]:
-        if renderable:
-            zip_key = tuple(m["path"] for m in renderable)
-            if payload.get("_zip_cache_key") != zip_key:
-                payload["_zip_cache_bytes"] = build_matches_zip(
-                    renderable,
-                    memory_thumbnails=memory_thumbnails,
-                )
-                payload["_zip_cache_key"] = zip_key
-            zip_bytes = payload.get("_zip_cache_bytes")
-            if zip_bytes:
-                if st.download_button(
-                    label="Preview Photos (.zip)",
-                    data=zip_bytes,
-                    file_name="facefind_matched_photos.zip",
-                    mime="application/zip",
-                    width="stretch",
-                ):
-                    track_event(
-                        session_id=str(st.session_state.get("ff_session_id", "")),
-                        search_id=search_id,
-                        event_name="value_action",
-                        mode=active_mode_str,
-                        is_sample_demo=bool(payload.get("is_sample_demo", False)),
-                        action_target="zip",
-                        utm_source=st.session_state.get("ff_utm_source"),
-                        device_type=str(st.session_state.get("ff_device_type", "unknown")),
-                    )
-    if drive_url:
-        with dl_cols[2]:
-            st.link_button(
-                "Open Drive Originals",
-                drive_url,
-                type="secondary",
+    with st.container(key="ff_dl_row"):
+        dl_cols = st.columns(3 if drive_url else 2)
+        with dl_cols[0]:
+            csv_buf = io.StringIO()
+            df.to_csv(csv_buf, index=False)
+            if st.download_button(
+                label="Photo List (.csv)",
+                data=csv_buf.getvalue(),
+                file_name="facefind_matches.csv",
+                mime="text/csv",
                 width="stretch",
-            )
+            ):
+                track_event(
+                    session_id=str(st.session_state.get("ff_session_id", "")),
+                    search_id=search_id,
+                    event_name="value_action",
+                    mode=active_mode_str,
+                    is_sample_demo=bool(payload.get("is_sample_demo", False)),
+                    action_target="csv",
+                    utm_source=st.session_state.get("ff_utm_source"),
+                    device_type=str(st.session_state.get("ff_device_type", "unknown")),
+                )
+        with dl_cols[1]:
+            if renderable:
+                zip_key = tuple(m["path"] for m in renderable)
+                if payload.get("_zip_cache_key") != zip_key:
+                    payload["_zip_cache_bytes"] = build_matches_zip(
+                        renderable,
+                        memory_thumbnails=memory_thumbnails,
+                    )
+                    payload["_zip_cache_key"] = zip_key
+                zip_bytes = payload.get("_zip_cache_bytes")
+                if zip_bytes:
+                    if st.download_button(
+                        label="Preview Photos (.zip)",
+                        data=zip_bytes,
+                        file_name="facefind_matched_photos.zip",
+                        mime="application/zip",
+                        width="stretch",
+                    ):
+                        track_event(
+                            session_id=str(st.session_state.get("ff_session_id", "")),
+                            search_id=search_id,
+                            event_name="value_action",
+                            mode=active_mode_str,
+                            is_sample_demo=bool(payload.get("is_sample_demo", False)),
+                            action_target="zip",
+                            utm_source=st.session_state.get("ff_utm_source"),
+                            device_type=str(st.session_state.get("ff_device_type", "unknown")),
+                        )
+        if drive_url:
+            with dl_cols[2]:
+                st.link_button(
+                    "Open Drive Originals",
+                    drive_url,
+                    type="secondary",
+                    width="stretch",
+                )
 
     render_post_results_feedback(
         session_id=str(st.session_state.get("ff_session_id", "")),
@@ -804,6 +846,13 @@ def main() -> None:
                             key="selfie_right",
                         )
                 uploaded_selfies = [f for f in (f_front, f_left, f_right) if f is not None]
+                if uploaded_selfies:
+                    st.markdown(
+                        _build_selfie_preview_strip_html(
+                            [("1. Front", f_front), ("2. Left", f_left), ("3. Right", f_right)]
+                        ),
+                        unsafe_allow_html=True,
+                    )
 
             with tab_camera:
                 st.caption(
@@ -850,13 +899,14 @@ def main() -> None:
                         buf.size = len(raw_b)  # type: ignore[attr-defined]
                         camera_photos.append(buf)
 
+            wide_retry_active = bool(st.session_state.pop("ff_force_wide_search", False))
             with st.expander("Match Sensitivity (Optional)", expanded=False):
                 t_col1, t_col2 = st.columns([2, 1])
                 with t_col1:
                     preset = st.selectbox(
                         "Match Mode",
                         options=list(SENSITIVITY_PRESETS.keys()),
-                        index=1,
+                        index=2 if wide_retry_active else 1,
                     )
                 with t_col2:
                     default_show_boxes = st.toggle("Show Face Boxes", value=True)
@@ -869,6 +919,8 @@ def main() -> None:
                     step=0.01,
                     help="Slide right to catch harder side-angles & dim stage lighting; slide left for stricter matches.",
                 )
+            if wide_retry_active:
+                threshold = SENSITIVITY_PRESETS["Wide Search (Stage / Drama / Low-Light)"]
 
             primary_check_file = (camera_photos[0] if camera_photos else None) or (
                 uploaded_selfies[0] if uploaded_selfies else None
@@ -909,7 +961,7 @@ def main() -> None:
                 except Exception:
                     pass
 
-            search_clicked = st.button("Find My Photos", type="primary", width="stretch")
+            search_clicked = st.button("Find My Photos", type="primary", width="stretch") or wide_retry_active
 
     target_selfie_files: list[Any] = []
     if camera_photos:
@@ -1068,8 +1120,17 @@ def main() -> None:
     elif cached_zero and cached_zero.get("mode") == mode:
         st.info(
             "No matches found with the current setting. "
-            "Open Match Sensitivity above and try Wide Search, or add another angle."
+            "Try Wide Search below for dark stage lighting, or add a Left / Right angle photo above."
         )
+        if target_selfie_files:
+            if st.button(
+                "Retry with Wide Search (Stage & Low-Light)",
+                type="primary",
+                key="zero_retry_wide_btn",
+                width="stretch",
+            ):
+                st.session_state["ff_force_wide_search"] = True
+                st.rerun()
         render_post_results_feedback(
             session_id=session_id,
             search_id=str(cached_zero["search_id"]),

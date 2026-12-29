@@ -1284,12 +1284,16 @@ LIGHTBOX_BRIDGE_HTML = """
             '<div class="ff-lb-caption" id="ff-lb-caption"></div>' +
             '<div class="ff-lb-count" id="ff-lb-count"></div>' +
           "</div>" +
-          '<button type="button" class="ff-lb-close" id="ff-lb-close" aria-label="Close zoomed photo">&#10005;</button>' +
+          '<div class="ff-lb-actions">' +
+            '<a class="ff-lb-save" id="ff-lb-save" href="#" download="facefind_photo.jpg">&#8595; Save</a>' +
+            '<button type="button" class="ff-lb-close" id="ff-lb-close" aria-label="Close zoomed photo">&#10005;</button>' +
+          "</div>" +
         "</div>" +
         '<div class="ff-lb-stage" id="ff-lb-stage">' +
           '<button type="button" class="ff-lb-nav ff-lb-prev" id="ff-lb-prev" aria-label="Previous photo">&#8249;</button>' +
           '<img class="ff-lb-img" id="ff-lb-img" src="" alt="Matched photo" />' +
           '<button type="button" class="ff-lb-nav ff-lb-next" id="ff-lb-next" aria-label="Next photo">&#8250;</button>' +
+          '<div class="ff-lb-hint">Tap &#10005;, swipe down, or tap background to close</div>' +
         "</div>";
       doc.body.appendChild(modal);
 
@@ -1297,6 +1301,7 @@ LIGHTBOX_BRIDGE_HTML = """
       const stageEl = modal.querySelector("#ff-lb-stage");
       const prevBtn = modal.querySelector("#ff-lb-prev");
       const nextBtn = modal.querySelector("#ff-lb-next");
+      const saveBtn = modal.querySelector("#ff-lb-save");
 
       function closeModal() {
         modal.classList.remove("open");
@@ -1313,12 +1318,19 @@ LIGHTBOX_BRIDGE_HTML = """
         const lbImg = modal.querySelector("#ff-lb-img");
         const lbCap = modal.querySelector("#ff-lb-caption");
         const lbCnt = modal.querySelector("#ff-lb-count");
+        const capTxt = card.getAttribute("data-ff-caption") || "";
+        const srcVal = imgEl ? (imgEl.getAttribute("src") || "") : "";
         if (lbImg && imgEl) {
-          lbImg.src = imgEl.getAttribute("src") || "";
-          lbImg.alt = card.getAttribute("data-ff-caption") || "Matched photo";
+          lbImg.src = srcVal;
+          lbImg.alt = capTxt || "Matched photo";
+        }
+        if (saveBtn && srcVal) {
+          saveBtn.setAttribute("href", srcVal);
+          const cleanName = (capTxt.split("/").pop() || "facefind_photo.jpg").trim();
+          saveBtn.setAttribute("download", cleanName || "facefind_photo.jpg");
         }
         if (lbCap) {
-          lbCap.textContent = card.getAttribute("data-ff-caption") || "";
+          lbCap.textContent = capTxt;
         }
         if (lbCnt) {
           const score = card.getAttribute("data-ff-score") || "";

@@ -323,13 +323,13 @@ APPLE_CSS = """
         line-height: 1.35;
     }
     @media (max-width: 720px) {
-        .ff-hero-stage { padding: 16px 15px 14px; border-radius: 18px; margin-bottom: 10px; }
-        .ff-hero-top { margin-bottom: 10px; gap: 6px 10px; }
-        .ff-hero-title { font-size: 1.55rem !important; }
-        .ff-hero-lead { font-size: 13.2px; margin-top: 8px; }
-        .ff-step-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
-        .ff-step-card { padding: 9px 10px; border-radius: 12px; }
-        .ff-step-desc { font-size: 10.8px; }
+        .ff-hero-stage { padding: 14px 14px 12px; border-radius: 18px; margin-bottom: 8px; }
+        .ff-hero-top { margin-bottom: 8px; gap: 6px 10px; }
+        .ff-hero-title { font-size: 1.44rem !important; }
+        .ff-hero-lead { font-size: 12.8px; margin-top: 6px; line-height: 1.48; }
+        .ff-step-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+        .ff-step-card { padding: 8px 9px; border-radius: 11px; }
+        .ff-step-desc { font-size: 10.6px; }
     }
 
     /* Hide verbose Drag-and-drop / Paste hints — keep uploaders clean & minimal */
@@ -1004,12 +1004,141 @@ APPLE_CSS = """
         border-color: rgba(56, 189, 248, 0.48);
     }
 
+    /* Unified Segmented Glass Tabs across Upload, Impact & Changelog */
+    div[data-baseweb="tab-list"] {
+        gap: 6px !important;
+        padding: 4px !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+        border: 1px solid rgba(148, 163, 184, 0.14) !important;
+        border-radius: 14px !important;
+        width: fit-content !important;
+        max-width: 100% !important;
+    }
+    div[data-baseweb="tab-list"] button[role="tab"] {
+        border-radius: 10px !important;
+        padding: 7px 14px !important;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
+        color: #94a3b8 !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        transition: all 0.2s ease !important;
+    }
+    div[data-baseweb="tab-list"] button[role="tab"][aria-selected="true"] {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(41, 151, 255, 0.14)) !important;
+        border-color: rgba(125, 211, 252, 0.36) !important;
+        color: #f8fafc !important;
+    }
+    div[data-baseweb="tab-highlight"],
+    div[data-baseweb="tab-border"] {
+        display: none !important;
+    }
+
+    /* Compact Uploaded Selfie Preview Strip */
+    .ff-selfie-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 8px 0 6px;
+    }
+    .ff-selfie-chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 12px;
+        background: rgba(14, 20, 34, 0.78);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        min-width: 0;
+    }
+    .ff-selfie-chip.empty {
+        border: 1px dashed rgba(148, 163, 184, 0.20);
+        background: rgba(14, 18, 28, 0.42);
+        opacity: 0.72;
+    }
+    .ff-selfie-thumb {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        object-fit: cover;
+        object-position: center 20%;
+        flex-shrink: 0;
+        border: 1px solid rgba(125, 211, 252, 0.35);
+    }
+    .ff-selfie-placeholder {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(148, 163, 184, 0.08);
+        color: #64748b;
+        font-size: 0.72rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .ff-selfie-meta {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .ff-selfie-slot {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #f1f5f9;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .ff-selfie-state {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.64rem;
+        color: #34d399;
+    }
+    .ff-selfie-chip.empty .ff-selfie-state {
+        color: #64748b;
+    }
+    @media (max-width: 560px) {
+        .ff-selfie-strip { gap: 6px; }
+        .ff-selfie-chip { padding: 5px 6px; gap: 6px; }
+        .ff-selfie-thumb, .ff-selfie-placeholder { width: 28px; height: 28px; }
+        .ff-selfie-slot { font-size: 0.67rem; }
+        .ff-selfie-state { font-size: 0.60rem; }
+    }
+
+    /* Side-by-side Result Toggles & Download Buttons on Mobile */
+    div.st-key-ff_toggle_row div[data-testid="stHorizontalBlock"] {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        align-items: center !important;
+    }
+    div.st-key-ff_dl_row div[data-testid="stHorizontalBlock"] {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
+        gap: 8px !important;
+        align-items: center !important;
+    }
+    div.st-key-ff_toggle_row div[data-testid="stHorizontalBlock"] > div,
+    div.st-key-ff_dl_row div[data-testid="stHorizontalBlock"] > div {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
     div[data-testid="stExpander"] {
         background: rgba(16, 18, 28, 0.66) !important;
         border: 1px solid var(--border-hairline) !important;
-        border-radius: 18px !important;
+        border-radius: 14px !important;
         backdrop-filter: blur(18px);
         overflow: hidden;
+    }
+    div[data-testid="stExpander"] details summary {
+        padding-top: 0.52rem !important;
+        padding-bottom: 0.52rem !important;
+        font-size: 0.88rem !important;
     }
     div[data-testid="stElementContainer"]:has(.ff-more-matches-marker) {
         height: 0 !important;
@@ -1621,7 +1750,50 @@ APPLE_CSS = """
         font-size: 0.72rem;
         color: #7dd3fc;
     }
+    .ff-lb-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+    .ff-lb-save {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(125, 211, 252, 0.50);
+        background: rgba(56, 189, 248, 0.16);
+        color: #e0f2fe !important;
+        text-decoration: none !important;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.80rem;
+        font-weight: 700;
+        transition: background 0.18s ease, transform 0.18s ease;
+    }
+    .ff-lb-save:hover {
+        background: rgba(56, 189, 248, 0.30);
+        transform: scale(1.03);
+    }
+    .ff-lb-hint {
+        position: absolute;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(6, 9, 18, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        color: #94a3b8;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.70rem;
+        white-space: nowrap;
+        pointer-events: none;
+    }
     .ff-lb-close {
+        appearance: none;
+        -webkit-appearance: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;

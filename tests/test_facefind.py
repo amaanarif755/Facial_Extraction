@@ -906,14 +906,28 @@ def test_top10_see_more_lowlight_and_lightbox():
 
     assert "ff-lightbox" in LIGHTBOX_BRIDGE_HTML
     assert "ff-lb-close" in LIGHTBOX_BRIDGE_HTML
+    assert "ff-lb-save" in LIGHTBOX_BRIDGE_HTML
+    assert "ff-lb-hint" in LIGHTBOX_BRIDGE_HTML
     assert "ff-gallery-card" in LIGHTBOX_BRIDGE_HTML
     assert "Escape" in LIGHTBOX_BRIDGE_HTML
     assert "repeat(5, minmax(0, 1fr))" in APPLE_CSS
     assert "repeat(2, minmax(0, 1fr))" in APPLE_CSS
+    assert "ff-selfie-strip" in APPLE_CSS
+    assert "ff_toggle_row" in APPLE_CSS
+    assert "ff_dl_row" in APPLE_CSS
 
     buf = io.BytesIO()
     Image.new("RGB", (120, 90), color=(40, 110, 180)).save(buf, format="JPEG")
     thumb_bytes = buf.getvalue()
+
+    import app as ff_app
+
+    fake_upload = io.BytesIO(thumb_bytes)
+    strip_html = ff_app._build_selfie_preview_strip_html([("1. Front", fake_upload), ("2. Left", None), ("3. Right", None)])
+    assert "ff-selfie-strip" in strip_html
+    assert "Ready" in strip_html
+    assert strip_html.count("Optional") == 2
+    assert not any(ln.startswith("    ") for ln in strip_html.splitlines())
 
     def _make_matches(n_high: int, n_low: int):
         items = []
