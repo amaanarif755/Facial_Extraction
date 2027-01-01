@@ -81,10 +81,35 @@ python scripts/export_index.py your_large_index.pkl databases/culrav_26_index.np
 
 ---
 
+## Dual Deployment (Streamlit Cloud + Vercel Next.js)
+
+FaceFind supports **both** deployments cleanly from the same repository without breaking Streamlit Cloud:
+
+1. **Streamlit Cloud (Single-Server Mode — Untouched):**
+   - Deploys directly from repo root (`app.py` + lean `requirements.txt`).
+2. **Vercel Frontend (`web/`) + Stateless Python ML API (`api/main.py`):**
+   - **Step A — Deploy Python ML API (`Dockerfile.api`, port `7860`):**
+     - Push to a Docker host such as **Hugging Face Spaces (Docker SDK, 16 GB RAM, $0, no card)**, **Azure Container Apps**, **Render**, or **Railway** using `Dockerfile.api` (`requirements-api.txt` keeps Streamlit's `requirements.txt` untouched).
+     - Set optional env vars on the backend: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANALYTICS_PIN`, `CULRAV_25_DRIVE_URL`, `CULRAV_26_DRIVE_URL`, `ALLOWED_ORIGINS`.
+   - **Step B — Deploy Next.js Frontend on Vercel:**
+     - Import `amaanarif755/Facial_Extraction` in Vercel and set **Root Directory** to `web`.
+     - Add Environment Variable `NEXT_PUBLIC_API_URL=https://YOUR_ML_BACKEND_URL` (no trailing slash).
+     - Deploy: static hero/collage/mascot assets serve from Vercel Edge CDN while selfies resize in-browser and query `api/main.py`.
+
+---
+
 ## Local Setup & Tests
 
 ```bash
+# 1. Core + Streamlit + FastAPI tests
 pip install -r requirements-dev.txt
+pip install -r requirements-api.txt
 pytest -v
+
+# 2. Run Streamlit locally
 streamlit run app.py
+
+# 3. Run FastAPI ML backend + Next.js Vercel frontend locally
+uvicorn api.main:app --reload --port 7860
+cd web && npm install && npm run build && npm run dev
 ```

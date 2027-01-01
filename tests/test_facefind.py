@@ -1006,3 +1006,77 @@ def test_top10_see_more_lowlight_and_lightbox():
     exp_labels_b = [e.label for e in at_b.expander]
     assert not any("See More" in lbl for lbl in exp_labels_b)
     assert any("More Possible Matches (5 Low-Light & Side Angles)" in lbl for lbl in exp_labels_b)
+
+
+def test_fastapi_backend_endpoints_and_zip_guard(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    import io
+
+    from fastapi.testclient import TestClient
+    from PIL import Image
+
+    from api import main as api_main
+    from facefind.matcher import FaceIndex
+    from facefind.vision import save_thumbnails_to_sqlite
+
+    # Prepare tiny isolated index + SQLite preview pack
+    vec = np.zeros((2, 512), dtype=np.float32)
+    vec[0, 0] = 1.0
+    vec[1, 1] = 1.0
+    fake_db = FaceIndex(
+        paths=["Desi Sync/p1.jpg", "Nukkad/p2.jpg"],
+        embeddings=vec,
+        engine=PRIMARY_ENGINE,
+        bboxes=[[20, 20, 100, 100], [30, 30, 90, 90]],
+    )
+    thumbs_db = tmp_path / "thumbs.db"
+    img_buf = io.BytesIO()
+    Image.new("RGB", (160, 120), color=(30, 90, 160)).save(img_buf, format="JPEG")
+    save_thumbnails_to_sqlite(str(thumbs_db), {"Desi Sync/p1.jpg": img_buf.getvalue()})
+
+    monkeypatch.setattr(api_main, "_resolve_mode_assets", lambda mode: ("fake.npz", str(thumbs_db)) if mode == "Culrav '25" else (None, None))
+    monkeypatch.setattr(api_main, "get_cached_index", lambda _p: fake_db)
+    monkeypatch.setattr(api_main, "get_cached_engine", lambda _e=PRIMARY_ENGINE: {"engine": PRIMARY_ENGINE})
+    monkeypatch.setattr(api_main, "extract_selfie_embeddings", lambda *args, **kwargs: [vec[0]])
+
+    client = TestClient(api_main.app)
+
+    h = client.get("/health")
+    assert h.status_code == 200
+    assert h.json()["ok"] is True
+    assert h.json()["modes"]["Culrav '25"]["ready"] is True
+
+    cfg = client.get("/api/config")
+    assert cfg.status_code == 200
+    assert cfg.json()["modes"][0]["id"] == "Culrav '25"
+
+    search_resp = client.post(
+        "/api/search",
+        data={"mode": "Culrav '25", "threshold": "0.66", "preset": "Balanced (Recommended)", "session_id": "s_api"},
+        files=[("files", ("front.jpg", img_buf.getvalue(), "image/jpeg"))],
+    )
+    assert search_resp.status_code == 200
+    sjson = search_resp.json()
+    assert len(sjson["matches"]) == 1
+    assert sjson["matches"][0]["path"] == "Desi Sync/p1.jpg"
+    assert sjson["matches"][0]["tier"] == "best"
+    assert sjson["matches"][0]["preview_b64"].startswith("data:image/jpeg;base64,")
+    assert sjson["matches"][0]["bbox_pct"] is not None
+
+    # Path traversal guard on /api/zip
+    bad_zip = client.post("/api/zip", json={"mode": "Culrav '25", "paths": ["../../etc/passwd"]})
+    assert bad_zip.status_code == 400
+
+    good_zip = client.post("/api/zip", json={"mode": "Culrav '25", "paths": ["Desi Sync/p1.jpg"]})
+    assert good_zip.status_code == 200
+    assert good_zip.headers["content-type"] == "application/zip"
+
+    # Mandatory rating validation on /api/feedback
+    bad_fb = client.post(
+        "/api/feedback",
+        json={"session_id": "s_api", "search_id": "123", "mode": "Culrav '25", "verdict": "nailed_it"},
+    )
+    assert bad_fb.status_code == 422
+
+    # Admin auth rejection when unconfigured or invalid PIN
+    admin_unauth = client.post("/api/admin/verify", json={"pin": "wrong"})
+    assert admin_unauth.status_code in (401, 503)
