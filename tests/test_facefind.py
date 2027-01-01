@@ -1016,7 +1016,7 @@ def test_fastapi_backend_endpoints_and_zip_guard(monkeypatch: pytest.MonkeyPatch
 
     from api import main as api_main
     from facefind.matcher import FaceIndex
-    from facefind.vision import save_thumbnails_to_sqlite
+    from facefind.vision import init_thumbnail_db, save_thumbnail_record
 
     # Prepare tiny isolated index + SQLite preview pack
     vec = np.zeros((2, 512), dtype=np.float32)
@@ -1029,9 +1029,13 @@ def test_fastapi_backend_endpoints_and_zip_guard(monkeypatch: pytest.MonkeyPatch
         bboxes=[[20, 20, 100, 100], [30, 30, 90, 90]],
     )
     thumbs_db = tmp_path / "thumbs.db"
+    conn = init_thumbnail_db(thumbs_db)
+    save_thumbnail_record(conn, "Desi Sync/p1.jpg", np.full((120, 160, 3), 90, dtype=np.uint8))
+    conn.commit()
+    conn.close()
+
     img_buf = io.BytesIO()
     Image.new("RGB", (160, 120), color=(30, 90, 160)).save(img_buf, format="JPEG")
-    save_thumbnails_to_sqlite(str(thumbs_db), {"Desi Sync/p1.jpg": img_buf.getvalue()})
 
     monkeypatch.setattr(api_main, "_resolve_mode_assets", lambda mode: ("fake.npz", str(thumbs_db)) if mode == "Culrav '25" else (None, None))
     monkeypatch.setattr(api_main, "get_cached_index", lambda _p: fake_db)
